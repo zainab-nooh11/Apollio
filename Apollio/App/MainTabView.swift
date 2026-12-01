@@ -25,7 +25,6 @@ struct MainTabView: View {
         }
         .environment(\.symbolVariants, .none)
         .tint(Color.appPrimaryButton)
-        .tint(Color.appPrimaryButton)
     }
 
     @ViewBuilder
