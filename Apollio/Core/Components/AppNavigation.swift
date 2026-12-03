@@ -16,9 +16,11 @@ extension View {
 }
 
 /// "APOLLIO" eyebrow plus large title shown under the toolbar (Figma login/sign-up headers).
+/// Optional subtitle line underneath (Figma: Sign Up, Forgot Password).
 struct ScreenHeader: View {
     var eyebrow: String = "APOLLIO"
     let title: String
+    var subtitle: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -28,9 +30,15 @@ struct ScreenHeader: View {
             Text(title)
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.appSubheadline)
+                    .foregroundStyle(Color.appTextPrimary)
+                    .padding(.top, 4)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 

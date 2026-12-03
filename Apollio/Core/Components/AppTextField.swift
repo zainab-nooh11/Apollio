@@ -15,6 +15,8 @@ struct AppTextField: View {
     var isSecure = false
     var errorMessage: String? = nil
     var keyboard: UIKeyboardType = .default
+    /// Use .words for names. Emails and usernames keep the default (.never).
+    var autocapitalization: TextInputAutocapitalization = .never
 
     @State private var isRevealed = false
 
@@ -35,7 +37,7 @@ struct AppTextField: View {
                     } else {
                         TextField(title, text: $text, prompt: prompt)
                             .keyboardType(keyboard)
-                            .textInputAutocapitalization(.never)
+                            .textInputAutocapitalization(autocapitalization)
                             .autocorrectionDisabled()
                     }
                 }
@@ -55,7 +57,8 @@ struct AppTextField: View {
             .background(RoundedRectangle(cornerRadius: AppRadius.field).fill(Color.appFieldFill))
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.field)
-                    .stroke(Color.appError, lineWidth: errorMessage == nil ? 0 : 1)
+                    // Figma: thin light border at rest, red border on error.
+                    .stroke(errorMessage == nil ? Color.appBorder.opacity(0.6) : Color.appError, lineWidth: 1)
             )
 
             if let errorMessage {

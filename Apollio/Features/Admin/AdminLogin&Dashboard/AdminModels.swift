@@ -2,7 +2,7 @@
 //  AdminModels.swift
 //  Apollio
 //
-//  Created by Zahra
+//  Created by Zahra on 01/12/2026.
 //
 
 import Foundation
@@ -26,6 +26,7 @@ struct AdminStats: Equatable, Sendable {
 /// Every screen the admin can navigate to from the dashboard.
 enum AdminRoute: Hashable {
     case users, quizzes, reports, categories, challenges, settings
+    case changePassword, deleteAccount, forgotPassword
 
     /// The rows shown in the "Manage Apollio" card, in order.
     static let manageable: [AdminRoute] = [.users, .quizzes, .reports, .categories, .challenges]
@@ -38,6 +39,9 @@ enum AdminRoute: Hashable {
         case .categories: "Categories"
         case .challenges: "Challenges"
         case .settings:   "Settings"
+        case .changePassword: "Change password"
+        case .deleteAccount:  "Delete account"
+        case .forgotPassword: "Forgot password"
         }
     }
 
@@ -49,6 +53,9 @@ enum AdminRoute: Hashable {
         case .categories: "tray.full"
         case .challenges: "trophy"
         case .settings:   "gearshape"
+        case .changePassword: "key"
+        case .deleteAccount:  "trash"
+        case .forgotPassword: "questionmark.circle"
         }
     }
 }
@@ -56,12 +63,14 @@ enum AdminRoute: Hashable {
 enum AdminAuthError: LocalizedError {
     case invalidCredentials
     case notAnAdministrator
+    case wrongPassword
     case network
 
     var errorDescription: String? {
         switch self {
         case .invalidCredentials: "The email or password is incorrect."
         case .notAnAdministrator: "This account doesn't have administrator access."
+        case .wrongPassword:      "That password is incorrect."
         case .network:            "Check your internet connection and try again."
         }
     }

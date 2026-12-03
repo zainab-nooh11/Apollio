@@ -7,15 +7,11 @@
 
 import SwiftUI
 
+/// Decides which flow the app shows.
+/// Stage 1: always the Welcome screen. Session-based routing (Splash → Auth → MainTabView) comes in Stage 5.
 struct RootView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
-        }
-        .padding()
+        WelcomeView()
     }
 }
 
