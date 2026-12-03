@@ -7,15 +7,73 @@
 
 import SwiftUI
 
-/// Decides which flow the app shows.
-/// Stage 1: always the Welcome screen. Session-based routing (Splash → Auth → MainTabView) comes in Stage 5.
+/// Decides which flow the app shows:
+/// Splash (restoring the session) → player auth / admin login → main tabs.
+/// Signing in or out through SessionManager switches screens automatically.
 struct RootView: View {
+    @Environment(SessionManager.self) private var session
+
+    @State private var hasFinishedLaunch = false
+    @State private var showsAdminFlow = false
+    /// After "Login as Player" on the admin screen, open the player Login directly.
+    @State private var playerStartsAtLogin = false
+
+    /// Keeps the splash up briefly so the branding doesn't just flash past.
+    private let minimumSplashDuration: Duration = .seconds(1)
+
+    private enum Screen: Equatable {
+        case splash, playerAuth, admin, main
+    }
+
+    private var screen: Screen {
+        if !hasFinishedLaunch { return .splash }
+        if session.isSignedIn { return .main }
+        return showsAdminFlow ? .admin : .playerAuth
+    }
+
+    // ZStack (not Group): modifiers below must attach once to the container,
+    // not to each screen, so the launch task runs only once.
     var body: some View {
-        WelcomeView()
+        ZStack {
+            switch screen {
+            case .splash:
+                SplashView()
+            case .playerAuth:
+                WelcomeView(initialPath: playerStartsAtLogin ? [.login] : [],
+                            onAdminLogin: { showsAdminFlow = true })
+            case .admin:
+                // Zahra's admin flow manages its own admin session and navigation.
+                AdminFlowView(onLoginAsPlayer: {
+                    playerStartsAtLogin = true
+                    showsAdminFlow = false
+                })
+            case .main:
+                MainTabView()
+            }
+        }
+        // Cross-fade whenever the flow changes (splash, auth, admin, main tabs).
+        .transition(.opacity)
+        .animation(.easeInOut(duration: 0.35), value: screen)
+        .task { await finishLaunch() }
+        .onChange(of: session.isSignedIn) { _, isSignedIn in
+            // After signing out, start again from the Welcome screen.
+            if isSignedIn { playerStartsAtLogin = false }
+        }
+    }
+
+    /// Restores the previous session, keeping the splash up for at least `minimumSplashDuration`.
+    private func finishLaunch() async {
+        let start = ContinuousClock.now
+        await session.restoreSession()
+        let remaining = minimumSplashDuration - (ContinuousClock.now - start)
+        if remaining > .zero { try? await Task.sleep(for: remaining) }
+        hasFinishedLaunch = true
     }
 }
 
 #Preview {
     RootView()
         .environment(SessionManager.preview)
+        .environment(ToastCenter())
+        .appToastHost()
 }

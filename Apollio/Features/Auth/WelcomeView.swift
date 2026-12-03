@@ -20,7 +20,17 @@ struct WelcomeView: View {
     @Environment(SessionManager.self) private var session
     /// Optional, so previews without a ToastCenter still work.
     @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
-    @State private var path: [AuthRoute] = []
+    @State private var path: [AuthRoute]
+    private let onAdminLogin: () -> Void
+
+    /// - Parameters:
+    ///   - initialPath: Screens to open on top of Welcome, e.g. `[.login]` when
+    ///     returning from the admin login.
+    ///   - onAdminLogin: "Login as Administrator" on the Login screen (RootView shows the admin flow).
+    init(initialPath: [AuthRoute] = [], onAdminLogin: @escaping () -> Void = {}) {
+        _path = State(initialValue: initialPath)
+        self.onAdminLogin = onAdminLogin
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -36,13 +46,16 @@ struct WelcomeView: View {
                     // Replace (not push) so Back always returns to Welcome.
                     LoginView(session: session,
                               onSignUp: { path = [.signUp] },
-                              onForgotPassword: { email in path.append(.forgotPassword(email: email)) })
+                              onForgotPassword: { email in path.append(.forgotPassword(email: email)) },
+                              onAdminLogin: onAdminLogin)
+                    // Success needs no callback: RootView switches to the main tabs
+                    // as soon as SessionManager has a signed-in user.
                 case .signUp:
                     SignUpView(session: session,
                                onLogin: { path = [.login] },
                                onSignUpSuccess: {
-                                   // Hosted at the app root, so it stays visible when
-                                   // Stage 5 swaps this flow for the main tabs.
+                                   // Hosted at the app root, so it stays visible while
+                                   // RootView swaps this flow for the main tabs.
                                    toastCenter?.show("Account created successfully!")
                                })
                 case .forgotPassword(let email):

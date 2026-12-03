@@ -17,7 +17,7 @@ struct SignUpView: View {
 
     init(session: SessionManager,
          onLogin: @escaping () -> Void = {},
-         onSignUpSuccess: @escaping () -> Void = {}) {   // Stage 5: go to MainTabView
+         onSignUpSuccess: @escaping () -> Void = {}) {
         self.onLogin = onLogin
         _viewModel = State(initialValue: SignUpViewModel(session: session, onSuccess: onSignUpSuccess))
     }

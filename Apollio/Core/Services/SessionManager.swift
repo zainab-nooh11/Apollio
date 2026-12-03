@@ -11,7 +11,7 @@ import Observation
 /// Single source of truth for who is signed in. Created once in ApollioApp and
 /// shared through the SwiftUI environment:
 ///     @Environment(SessionManager.self) private var session
-/// Root navigation (Stage 5) watches `currentUser` to switch between the
+/// RootView watches `currentUser` to switch between the
 /// Welcome flow and the main tabs.
 @Observable
 final class SessionManager {

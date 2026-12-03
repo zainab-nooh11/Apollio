@@ -36,15 +36,18 @@ final class AdminSession {
 struct AdminFlowView: View {
     @State private var session: AdminSession
     private let statsService: any AdminStatsService
+    private let onLoginAsPlayer: () -> Void
 
     // Swap the defaults for FirebaseAdminAuthService() (and a Firestore-backed
     // stats service) once Firebase is configured in the app.
     init(
         authService: any AdminAuthService = MockAdminAuthService(),
-        statsService: any AdminStatsService = MockAdminStatsService()
+        statsService: any AdminStatsService = MockAdminStatsService(),
+        onLoginAsPlayer: @escaping () -> Void = {}
     ) {
         _session = State(initialValue: AdminSession(authService: authService))
         self.statsService = statsService
+        self.onLoginAsPlayer = onLoginAsPlayer
     }
 
     var body: some View {
@@ -64,7 +67,7 @@ struct AdminFlowView: View {
                         onSuccess: { session.signIn($0) }
                     ),
                     onForgotPassword: { /* TODO: navigate to ForgotPassword */ },
-                    onLoginAsPlayer: { /* TODO: switch to the player login */ }
+                    onLoginAsPlayer: onLoginAsPlayer
                 )
             }
         }

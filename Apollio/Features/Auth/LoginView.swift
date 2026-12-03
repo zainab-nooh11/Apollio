@@ -12,7 +12,7 @@ struct LoginView: View {
     private let onSignUp: () -> Void
     /// Receives the email typed so far, so Forgot Password can pre-fill it.
     private let onForgotPassword: (String) -> Void
-    private let onAdminLogin: () -> Void       // Stage 5
+    private let onAdminLogin: () -> Void
 
     @State private var viewModel: LoginViewModel
     /// Which field has the cursor. Passed to each AppTextField through `focus(_:)`.
@@ -22,7 +22,7 @@ struct LoginView: View {
          onSignUp: @escaping () -> Void = {},
          onForgotPassword: @escaping (String) -> Void = { _ in },
          onAdminLogin: @escaping () -> Void = {},
-         onLoginSuccess: @escaping () -> Void = {}) {   // Stage 5: go to MainTabView
+         onLoginSuccess: @escaping () -> Void = {}) {
         self.onSignUp = onSignUp
         self.onForgotPassword = onForgotPassword
         self.onAdminLogin = onAdminLogin
