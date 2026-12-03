@@ -25,13 +25,19 @@ final class ForgotPasswordViewModel {
     private(set) var sendError: String?
     private(set) var isLoading = false
 
+    private let sendReset: (String) async throws -> Void
     private let onSent: (String) -> Void
 
     /// - Parameters:
     ///   - email: Pre-filled address, e.g. what the user typed on the Login screen.
+    ///   - sendReset: Sends the reset email. Players pass SessionManager; the admin
+    ///     flow can pass its own service, so this screen works for both.
     ///   - onSent: Called with the address once the link is sent (go to Check Email).
-    init(email: String = "", onSent: @escaping (String) -> Void = { _ in }) {
+    init(email: String = "",
+         sendReset: @escaping (String) async throws -> Void,
+         onSent: @escaping (String) -> Void = { _ in }) {
         self.email = email
+        self.sendReset = sendReset
         self.onSent = onSent
     }
 
@@ -50,7 +56,7 @@ final class ForgotPasswordViewModel {
 
         let address = InputValidator.trimmed(email)
         do {
-            try await sendPasswordReset(to: address)
+            try await sendReset(address)
             onSent(address)
         } catch is CancellationError {
             // The screen was closed while sending. Nothing to show.
@@ -59,11 +65,5 @@ final class ForgotPasswordViewModel {
                 ?? "We couldn't send the email. Please try again."
         }
         return true
-    }
-
-    /// Placeholder until the shared AuthService is added (Stage 4).
-    /// It waits briefly so the loading state can be tested, then succeeds.
-    private func sendPasswordReset(to email: String) async throws {
-        try await Task.sleep(for: .seconds(1))
     }
 }

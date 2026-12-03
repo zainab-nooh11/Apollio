@@ -36,12 +36,15 @@ final class LoginViewModel {
     private(set) var authError: String?
     private(set) var isLoading = false
 
-    /// When the sign-in attempt fails, both fields get a red border (Figma: Login-InvalidCredentials).
-    var highlightsFields: Bool { authError != nil }
+    /// Wrong email or password: both fields get a red border (Figma: Login-InvalidCredentials).
+    /// Other failures (e.g. no connection) only show the banner.
+    private(set) var highlightsFields = false
 
+    private let session: SessionManager
     private let onSuccess: () -> Void
 
-    init(onSuccess: @escaping () -> Void = {}) {
+    init(session: SessionManager, onSuccess: @escaping () -> Void = {}) {
+        self.session = session
         self.onSuccess = onSuccess
     }
 
@@ -53,6 +56,7 @@ final class LoginViewModel {
     func login() async -> Field? {
         guard !isLoading else { return nil }
         authError = nil
+        highlightsFields = false
 
         if let invalidField = validate() { return invalidField }
 
@@ -60,13 +64,13 @@ final class LoginViewModel {
         defer { isLoading = false }
 
         do {
-            try await authenticate()
+            try await session.signIn(email: email, password: password)
             onSuccess()
         } catch is CancellationError {
             // The screen was closed while signing in. Nothing to show.
         } catch {
-            authError = (error as? LocalizedError)?.errorDescription
-                ?? "Something went wrong. Please try again."
+            authError = (error as? LocalizedError)?.errorDescription ?? AuthError.unknown.errorDescription
+            highlightsFields = (error as? AuthError) == .invalidCredentials
         }
         return nil
     }
@@ -95,18 +99,11 @@ final class LoginViewModel {
 
     private func inputChanged(_ field: Field) {
         authError = nil
+        highlightsFields = false
         switch field {
         case .email where emailError != nil: emailError = emailMessage()
         case .password where passwordError != nil: passwordError = passwordMessage()
         default: break
         }
-    }
-
-    // MARK: Authentication
-
-    /// Placeholder until the shared AuthService is added (Stage 4).
-    /// It waits briefly so the loading state can be tested, then succeeds.
-    private func authenticate() async throws {
-        try await Task.sleep(for: .seconds(1))
     }
 }

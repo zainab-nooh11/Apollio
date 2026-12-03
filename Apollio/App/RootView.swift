@@ -17,4 +17,5 @@ struct RootView: View {
 
 #Preview {
     RootView()
+        .environment(SessionManager.preview)
 }

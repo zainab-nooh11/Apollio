@@ -15,9 +15,12 @@ struct ForgotPasswordView: View {
 
     /// - Parameters:
     ///   - email: Pre-filled address (e.g. from the Login screen).
+    ///   - sendReset: Sends the reset email (players: SessionManager.sendPasswordReset).
     ///   - onEmailSent: Called with the address after the link is sent.
-    init(email: String = "", onEmailSent: @escaping (String) -> Void = { _ in }) {
-        _viewModel = State(initialValue: ForgotPasswordViewModel(email: email, onSent: onEmailSent))
+    init(email: String = "",
+         sendReset: @escaping (String) async throws -> Void,
+         onEmailSent: @escaping (String) -> Void = { _ in }) {
+        _viewModel = State(initialValue: ForgotPasswordViewModel(email: email, sendReset: sendReset, onSent: onEmailSent))
     }
 
     var body: some View {
@@ -60,5 +63,5 @@ struct ForgotPasswordView: View {
     }
 }
 
-#Preview("Light") { NavigationStack { ForgotPasswordView() }.preferredColorScheme(.light) }
-#Preview("Dark") { NavigationStack { ForgotPasswordView(email: "alex@gmail.com") }.preferredColorScheme(.dark) }
+#Preview("Light") { NavigationStack { ForgotPasswordView(sendReset: { _ in }) }.preferredColorScheme(.light) }
+#Preview("Dark") { NavigationStack { ForgotPasswordView(email: "alex@gmail.com", sendReset: { _ in }) }.preferredColorScheme(.dark) }

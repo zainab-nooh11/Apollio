@@ -17,6 +17,9 @@ enum AuthRoute: Hashable {
 /// First screen for signed-out users (Figma: WelcomeScreen).
 /// Owns the auth NavigationStack so Login and Sign Up get the native glass back button.
 struct WelcomeView: View {
+    @Environment(SessionManager.self) private var session
+    /// Optional, so previews without a ToastCenter still work.
+    @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
     @State private var path: [AuthRoute] = []
 
     var body: some View {
@@ -31,19 +34,34 @@ struct WelcomeView: View {
                 switch route {
                 case .login:
                     // Replace (not push) so Back always returns to Welcome.
-                    LoginView(onSignUp: { path = [.signUp] },
+                    LoginView(session: session,
+                              onSignUp: { path = [.signUp] },
                               onForgotPassword: { email in path.append(.forgotPassword(email: email)) })
                 case .signUp:
-                    SignUpView(onLogin: { path = [.login] })
+                    SignUpView(session: session,
+                               onLogin: { path = [.login] },
+                               onSignUpSuccess: {
+                                   // Hosted at the app root, so it stays visible when
+                                   // Stage 5 swaps this flow for the main tabs.
+                                   toastCenter?.show("Account created successfully!")
+                               })
                 case .forgotPassword(let email):
                     ForgotPasswordView(email: email,
+                                       sendReset: sendPasswordReset,
                                        onEmailSent: { sentTo in path.append(.checkEmail(email: sentTo)) })
                 case .checkEmail(let email):
                     // Back to login drops Forgot Password and Check Email from the stack.
-                    CheckEmailView(email: email, onBackToLogin: { path = [.login] })
+                    CheckEmailView(email: email,
+                                   sendReset: sendPasswordReset,
+                                   onBackToLogin: { path = [.login] })
                 }
             }
         }
+    }
+
+    /// Player password reset through the shared session.
+    private func sendPasswordReset(to email: String) async throws {
+        try await session.sendPasswordReset(to: email)
     }
 
     private var content: some View {
@@ -96,5 +114,5 @@ struct WelcomeView: View {
     }
 }
 
-#Preview("Light") { WelcomeView().preferredColorScheme(.light) }
-#Preview("Dark") { WelcomeView().preferredColorScheme(.dark) }
+#Preview("Light") { WelcomeView().environment(SessionManager.preview).preferredColorScheme(.light) }
+#Preview("Dark") { WelcomeView().environment(SessionManager.preview).preferredColorScheme(.dark) }

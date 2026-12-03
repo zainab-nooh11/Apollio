@@ -15,10 +15,11 @@ struct SignUpView: View {
     /// Which field has the cursor. Passed to each AppTextField through `focus(_:)`.
     @State private var focusedField: SignUpViewModel.Field?
 
-    init(onLogin: @escaping () -> Void = {},
+    init(session: SessionManager,
+         onLogin: @escaping () -> Void = {},
          onSignUpSuccess: @escaping () -> Void = {}) {   // Stage 5: go to MainTabView
         self.onLogin = onLogin
-        _viewModel = State(initialValue: SignUpViewModel(onSuccess: onSignUpSuccess))
+        _viewModel = State(initialValue: SignUpViewModel(session: session, onSuccess: onSignUpSuccess))
     }
 
     var body: some View {
@@ -61,14 +62,19 @@ struct SignUpView: View {
                 AppTextField(title: "Email address", placeholder: "Enter your email address",
                              text: $viewModel.email, errorMessage: viewModel.emailError,
                              keyboard: .emailAddress, isFocused: focus(.email))
-                    .textContentType(.username)
+                    // Not .username / .newPassword on this form: without an associated
+                    // domain, iOS's "Strong Password" AutoFill still opens and corrupts
+                    // typing (on iPad it copies the first key into Confirm and drops the
+                    // rest). Plain email + no content type on the passwords avoids it.
+                    // Revisit when Firebase + associated domains are set up.
+                    .textContentType(.emailAddress)
                     .submitLabel(.next)
                     .onSubmit { focusedField = .password }
 
                 AppTextField(title: "Password", placeholder: "Enter your password",
                              text: $viewModel.password, isSecure: true,
                              errorMessage: viewModel.passwordError, isFocused: focus(.password))
-                    .textContentType(.newPassword)
+                    .textContentType(nil)
                     .submitLabel(.next)
                     .onSubmit { focusedField = .confirmPassword }
 
@@ -76,9 +82,6 @@ struct SignUpView: View {
                              text: $viewModel.confirmPassword, isSecure: true,
                              errorMessage: viewModel.confirmPasswordError,
                              isFocused: focus(.confirmPassword))
-                    // No .newPassword here: with two .newPassword fields iOS tries to
-                    // auto-fill a strong password into this one when it gains focus, which
-                    // needs an associated domain we don't have and can insert a stray character.
                     .textContentType(nil)
                     .submitLabel(.join)
                     .onSubmit(submit)
@@ -107,5 +110,5 @@ struct SignUpView: View {
     }
 }
 
-#Preview("Light") { NavigationStack { SignUpView() }.preferredColorScheme(.light) }
-#Preview("Dark") { NavigationStack { SignUpView() }.preferredColorScheme(.dark) }
+#Preview("Light") { NavigationStack { SignUpView(session: .preview) }.preferredColorScheme(.light) }
+#Preview("Dark") { NavigationStack { SignUpView(session: .preview) }.preferredColorScheme(.dark) }

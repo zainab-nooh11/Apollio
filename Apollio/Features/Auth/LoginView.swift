@@ -18,14 +18,15 @@ struct LoginView: View {
     /// Which field has the cursor. Passed to each AppTextField through `focus(_:)`.
     @State private var focusedField: LoginViewModel.Field?
 
-    init(onSignUp: @escaping () -> Void = {},
+    init(session: SessionManager,
+         onSignUp: @escaping () -> Void = {},
          onForgotPassword: @escaping (String) -> Void = { _ in },
          onAdminLogin: @escaping () -> Void = {},
          onLoginSuccess: @escaping () -> Void = {}) {   // Stage 5: go to MainTabView
         self.onSignUp = onSignUp
         self.onForgotPassword = onForgotPassword
         self.onAdminLogin = onAdminLogin
-        _viewModel = State(initialValue: LoginViewModel(onSuccess: onLoginSuccess))
+        _viewModel = State(initialValue: LoginViewModel(session: session, onSuccess: onLoginSuccess))
     }
 
     var body: some View {
@@ -107,5 +108,5 @@ struct LoginView: View {
     }
 }
 
-#Preview("Light") { NavigationStack { LoginView() }.preferredColorScheme(.light) }
-#Preview("Dark") { NavigationStack { LoginView() }.preferredColorScheme(.dark) }
+#Preview("Light") { NavigationStack { LoginView(session: .preview) }.preferredColorScheme(.light) }
+#Preview("Dark") { NavigationStack { LoginView(session: .preview) }.preferredColorScheme(.dark) }

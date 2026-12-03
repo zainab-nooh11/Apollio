@@ -12,8 +12,10 @@ struct CheckEmailView: View {
     @State private var viewModel: CheckEmailViewModel
     private let onBackToLogin: () -> Void
 
-    init(email: String, onBackToLogin: @escaping () -> Void = {}) {
-        _viewModel = State(initialValue: CheckEmailViewModel(email: email))
+    init(email: String,
+         sendReset: @escaping (String) async throws -> Void,
+         onBackToLogin: @escaping () -> Void = {}) {
+        _viewModel = State(initialValue: CheckEmailViewModel(email: email, sendReset: sendReset))
         self.onBackToLogin = onBackToLogin
     }
 
@@ -89,8 +91,8 @@ struct CheckEmailView: View {
 }
 
 #Preview("Light") {
-    NavigationStack { CheckEmailView(email: "alex@gmail.com") }.preferredColorScheme(.light)
+    NavigationStack { CheckEmailView(email: "alex@gmail.com", sendReset: { _ in }) }.preferredColorScheme(.light)
 }
 #Preview("Dark") {
-    NavigationStack { CheckEmailView(email: "alex@gmail.com") }.preferredColorScheme(.dark)
+    NavigationStack { CheckEmailView(email: "alex@gmail.com", sendReset: { _ in }) }.preferredColorScheme(.dark)
 }

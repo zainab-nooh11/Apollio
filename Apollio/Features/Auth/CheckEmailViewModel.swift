@@ -24,8 +24,12 @@ final class CheckEmailViewModel {
     /// When the Resend button becomes available. The first email was just sent.
     private(set) var canResendAt: Date
 
-    init(email: String) {
+    private let sendReset: (String) async throws -> Void
+
+    /// - Parameter sendReset: Sends the reset email (same closure as ForgotPasswordViewModel).
+    init(email: String, sendReset: @escaping (String) async throws -> Void) {
         self.email = email
+        self.sendReset = sendReset
         canResendAt = .now.addingTimeInterval(Self.resendCooldown)
     }
 
@@ -41,7 +45,7 @@ final class CheckEmailViewModel {
         defer { isResending = false }
 
         do {
-            try await sendPasswordReset(to: email)
+            try await sendReset(email)
             canResendAt = .now.addingTimeInterval(Self.resendCooldown)
             showsResentToast = true
         } catch is CancellationError {
@@ -50,10 +54,5 @@ final class CheckEmailViewModel {
             resendError = (error as? LocalizedError)?.errorDescription
                 ?? "We couldn't resend the email. Please try again."
         }
-    }
-
-    /// Placeholder until the shared AuthService is added (Stage 4).
-    private func sendPasswordReset(to email: String) async throws {
-        try await Task.sleep(for: .seconds(1))
     }
 }

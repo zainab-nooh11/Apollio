@@ -54,14 +54,17 @@ final class SignUpViewModel {
 
     /// Supporting line under the title. Changes to guide the user (Figma: SignUp error states).
     var subtitle: String {
+        if emailError == AuthError.emailAlreadyInUse.errorDescription { return "Try logging in instead." }
         if passwordError == Message.passwordWeak { return "Choose a stronger password." }
         if confirmPasswordError == Message.passwordsMismatch { return "Make sure both passwords match." }
         return "Sign up to start learning and challenging."
     }
 
+    private let session: SessionManager
     private let onSuccess: () -> Void
 
-    init(onSuccess: @escaping () -> Void = {}) {
+    init(session: SessionManager, onSuccess: @escaping () -> Void = {}) {
+        self.session = session
         self.onSuccess = onSuccess
     }
 
@@ -80,13 +83,19 @@ final class SignUpViewModel {
         defer { isLoading = false }
 
         do {
-            try await createAccount()
+            try await session.signUp(fullName: fullName, email: email, password: password)
             onSuccess()
         } catch is CancellationError {
             // The screen was closed while signing up. Nothing to show.
+        } catch AuthError.emailAlreadyInUse {
+            // Shown on the field itself (Figma: SignUp-EmailError).
+            emailError = AuthError.emailAlreadyInUse.errorDescription
+            return .email
+        } catch AuthError.weakPassword {
+            passwordError = Message.passwordWeak
+            return .password
         } catch {
-            authError = (error as? LocalizedError)?.errorDescription
-                ?? "Something went wrong. Please try again."
+            authError = (error as? LocalizedError)?.errorDescription ?? AuthError.unknown.errorDescription
         }
         return nil
     }
@@ -147,13 +156,5 @@ final class SignUpViewModel {
         if field == .password, confirmPasswordError != nil {
             setError(message(for: .confirmPassword), for: .confirmPassword)
         }
-    }
-
-    // MARK: Account creation
-
-    /// Placeholder until the shared AuthService is added (Stage 4).
-    /// It waits briefly so the loading state can be tested, then succeeds.
-    private func createAccount() async throws {
-        try await Task.sleep(for: .seconds(1))
     }
 }
