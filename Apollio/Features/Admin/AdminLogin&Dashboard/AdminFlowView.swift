@@ -2,7 +2,7 @@
 //  AdminFlowView.swift
 //  Apollio
 //
-//  Created by Zahra
+//  Created by Zahra on 01/12/2026.
 //
 
 import SwiftUI
@@ -26,6 +26,11 @@ final class AdminSession {
         try? authService.signOut()
         admin = nil
     }
+
+    /// Used after the account was deleted: nothing to sign out of, just go back to the login screen.
+    func endSession() {
+        admin = nil
+    }
 }
 
 struct AdminFlowView: View {
@@ -47,7 +52,9 @@ struct AdminFlowView: View {
             if let admin = session.admin {
                 AdminDashboardView(
                     viewModel: AdminDashboardViewModel(admin: admin, statsService: statsService),
-                    onSignOut: { session.signOut() }
+                    authService: session.authService,
+                    onSignOut: { session.signOut() },
+                    onAccountDeleted: { session.endSession() }
                 )
                 .id(admin.id)
             } else {
