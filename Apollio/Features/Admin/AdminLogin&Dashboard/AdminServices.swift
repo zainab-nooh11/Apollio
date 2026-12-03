@@ -2,7 +2,7 @@
 //  AdminServices.swift
 //  Apollio
 //
-//  Created by Zahra
+//  Created by Zahra on 01/12/2026.
 //
 
 import Foundation
@@ -12,6 +12,10 @@ import Foundation
 protocol AdminAuthService: Sendable {
     func signIn(email: String, password: String) async throws -> AdminUser
     func signOut() throws
+    /// Checks the current password, then sets the new one. Throws .wrongPassword if the current one is wrong.
+    func changePassword(current: String, new: String) async throws
+    /// Checks the password, then permanently deletes the signed-in account.
+    func deleteAccount(password: String) async throws
 }
 
 protocol AdminStatsService: Sendable {
@@ -20,17 +24,35 @@ protocol AdminStatsService: Sendable {
 
 // MARK: - Mock implementations (demo / previews)
 
-struct MockAdminAuthService: AdminAuthService {
-    /// Demo credentials:  admin@apollio.com  /  Admin123!
+/// Remembers the password while the app is running, so you can:
+/// change it → log out → log in with the NEW password.
+/// Demo login:  admin@apollio.com  /  Admin123!
+actor MockAdminAuthService: AdminAuthService {
+    private let adminEmail = "admin@apollio.com"
+    private var password = "Admin123!"
+    private var isDeleted = false
+
     func signIn(email: String, password: String) async throws -> AdminUser {
         try await Task.sleep(for: .milliseconds(900))
-        guard email.lowercased() == "admin@apollio.com", password == "Admin123!" else {
+        guard !isDeleted, email.lowercased() == adminEmail, password == self.password else {
             throw AdminAuthError.invalidCredentials
         }
-        return AdminUser(id: "admin-001", displayName: "Admin", email: email)
+        return AdminUser(id: "admin-001", displayName: "Admin", email: adminEmail)
     }
 
-    func signOut() throws {}
+    nonisolated func signOut() throws {}
+
+    func changePassword(current: String, new: String) async throws {
+        try await Task.sleep(for: .milliseconds(700))
+        guard current == password else { throw AdminAuthError.wrongPassword }
+        password = new
+    }
+
+    func deleteAccount(password: String) async throws {
+        try await Task.sleep(for: .milliseconds(700))
+        guard password == self.password else { throw AdminAuthError.wrongPassword }
+        isDeleted = true
+    }
 }
 
 struct MockAdminStatsService: AdminStatsService {
@@ -43,7 +65,7 @@ struct MockAdminStatsService: AdminStatsService {
 // MARK: - Firebase implementation
 // Only compiled once the Firebase packages are added to the project.
 // ASSUMPTION: admins are stored in Firestore at users/{uid} with role == "admin".
-// Change the collection/field names to match your friend's data model.
+// Change the collection/field names to match your teammate's data model.
 
 #if canImport(FirebaseAuth) && canImport(FirebaseFirestore)
 import FirebaseAuth
@@ -71,6 +93,32 @@ struct FirebaseAdminAuthService: AdminAuthService {
 
     func signOut() throws {
         try Auth.auth().signOut()
+    }
+
+    func changePassword(current: String, new: String) async throws {
+        let user = try await reauthenticatedUser(password: current)
+        try await user.updatePassword(to: new)
+    }
+
+    func deleteAccount(password: String) async throws {
+        let user = try await reauthenticatedUser(password: password)
+        // Remove the profile document first, because after the account is gone we can't write any more.
+        try await Firestore.firestore().collection("users").document(user.uid).delete()
+        try await user.delete()
+    }
+
+    /// Firebase only allows these sensitive actions right after the user proves their password again.
+    private func reauthenticatedUser(password: String) async throws -> User {
+        guard let user = Auth.auth().currentUser, let email = user.email else {
+            throw AdminAuthError.invalidCredentials
+        }
+        do {
+            let credential = EmailAuthProvider.credential(withEmail: email, password: password)
+            _ = try await user.reauthenticate(with: credential)
+        } catch {
+            throw AdminAuthError.wrongPassword
+        }
+        return user
     }
 }
 #endif
