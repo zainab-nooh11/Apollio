@@ -2,7 +2,7 @@
 //  AdminLoginViewModel.swift
 //  Apollio
 //
-//  Created by Zahra
+//  Created by Zahra on 01/12/2026.
 //
 
 import Foundation
@@ -26,9 +26,9 @@ final class AdminLoginViewModel {
     private(set) var isLoading = false
 
     private let authService: any AdminAuthService
-    private let onSuccess: @MainActor (AdminUser) -> Void
+    private let onSuccess: (AdminUser) -> Void
 
-    init(authService: any AdminAuthService, onSuccess: @escaping @MainActor (AdminUser) -> Void) {
+    init(authService: any AdminAuthService, onSuccess: @escaping (AdminUser) -> Void) {
         self.authService = authService
         self.onSuccess = onSuccess
     }
