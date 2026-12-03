@@ -30,4 +30,10 @@ enum AppRadius {
 enum AppLayout {
     /// Keeps content readable on iPad instead of stretching across the whole screen.
     static let maxContentWidth: CGFloat = 600
+    /// Narrower width for single-column forms (login, sign up), so fields and buttons
+    /// don't stretch on iPad.
+    static let maxFormWidth: CGFloat = 480
+    /// On iPad, screens with flexible spacing (Welcome) stop growing past this height
+    /// and are centred instead, avoiding large empty gaps.
+    static let maxRegularContentHeight: CGFloat = 760
 }

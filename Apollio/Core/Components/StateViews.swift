@@ -53,7 +53,8 @@ struct ErrorBanner: View {
     }
 }
 
-/// Dims the screen and shows a spinner. Usage: .loadingOverlay(isLoading, message: "Logging in...")
+/// Fades the screen and shows a spinner (Figma: Login-Loading).
+/// Usage: .loadingOverlay(isLoading, message: "Checking your details…")
 private struct LoadingOverlayModifier: ViewModifier {
     let isLoading: Bool
     let message: String?
@@ -64,16 +65,27 @@ private struct LoadingOverlayModifier: ViewModifier {
             .overlay {
                 if isLoading {
                     ZStack {
-                        Color.black.opacity(0.35).ignoresSafeArea()
+                        // Uses the background colour, so it lightens in light mode and dims in dark mode.
+                        Color.appBackgroundTop.opacity(0.6).ignoresSafeArea()
                         VStack(spacing: AppSpacing.medium) {
-                            ProgressView().controlSize(.large)
-                            if let message { Text(message).font(.appSubheadline) }
+                            ProgressView()
+                                .controlSize(.large)
+                                .tint(Color.brandBlueText)
+                            if let message {
+                                Text(message)
+                                    .font(.appHeadline)
+                                    .foregroundStyle(Color.appTextPrimary)
+                                    .multilineTextAlignment(.center)
+                            }
                         }
                         .padding(AppSpacing.large)
-                        .background(RoundedRectangle(cornerRadius: AppRadius.card).fill(.regularMaterial))
                     }
+                    .transition(.opacity)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.updatesFrequently)
                 }
             }
+            .animation(.easeInOut(duration: 0.2), value: isLoading)
     }
 }
 

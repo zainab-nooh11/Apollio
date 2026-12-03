@@ -19,12 +19,9 @@ struct WelcomeView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GeometryReader { proxy in
-                ScrollView {
-                    content
-                        .frame(minHeight: proxy.size.height)
-                }
-                .scrollBounceBehavior(.basedOnSize)
+            AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth,
+                               regularMaxHeight: AppLayout.maxRegularContentHeight) {
+                content
             }
             .appScreenBackground()
             .toolbarVisibility(.hidden, for: .navigationBar)
@@ -44,44 +41,49 @@ struct WelcomeView: View {
         VStack(spacing: 0) {
             Spacer(minLength: AppSpacing.extraLarge)
 
-            // Logo and app name
-            VStack(spacing: AppSpacing.small) {
-                Image(.appLogo)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 88, height: 88)
-                    .clipShape(RoundedRectangle(cornerRadius: 23))
-                    .accessibilityHidden(true)
-
-                Text("Apollio")
-                    .font(.title.bold())
-                    .foregroundStyle(Color.appTextPrimary)
-                    .accessibilityAddTraits(.isHeader)
-            }
-
-            Text("Test your knowledge, challenge others, and climb the leaderboard!")
-                .font(.title.weight(.medium))
-                .foregroundStyle(Color.appTextPrimary)
-                .multilineTextAlignment(.center)
-                .padding(.top, 60)
+            branding
 
             Spacer(minLength: AppSpacing.extraLarge)
 
             // Actions
-            VStack(spacing: AppSpacing.medium) {
+            VStack(spacing: AppSpacing.small) {
                 Text("Login to continue or create an account to get started")
                     .font(.appSubheadline)
-                    .foregroundStyle(Color.appTextPrimary)
+                    .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.bottom, AppSpacing.small)
 
                 PrimaryButton(title: "Login") { path.append(.login) }
                 SecondaryButton(title: "Create an account") { path.append(.signUp) }
             }
-            .padding(.bottom, AppSpacing.extraLarge)
+            .padding(.bottom, AppSpacing.medium)
         }
-        .padding(.horizontal, AppSpacing.large)
-        .readableContentWidth()
+    }
+
+    /// Logo, app name and tagline, grouped so they read as one block.
+    private var branding: some View {
+        VStack(spacing: AppSpacing.large) {
+            VStack(spacing: AppSpacing.small) {
+                Image(.appLogo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 88, height: 88)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .appCardShadow()
+                    .accessibilityHidden(true)
+
+                Text("Apollio")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Color.appTextPrimary)
+                    .accessibilityAddTraits(.isHeader)
+            }
+
+            Text("Test your knowledge, challenge others, and climb the leaderboard!")
+                .font(.title2.weight(.medium))
+                .foregroundStyle(Color.appTextPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
