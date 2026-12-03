@@ -2,7 +2,7 @@
 //  AdminDashboardView.swift
 //  Apollio
 //
-//  Created by Zahra
+//  Created by Zahra on 01/12/2026.
 //
 
 import SwiftUI
@@ -12,11 +12,20 @@ struct AdminDashboardView: View {
     @State private var path: [AdminRoute] = []
     @State private var isConfirmingSignOut = false
 
+    private let authService: any AdminAuthService
     private let onSignOut: () -> Void
+    private let onAccountDeleted: () -> Void
 
-    init(viewModel: AdminDashboardViewModel, onSignOut: @escaping () -> Void) {
+    init(
+        viewModel: AdminDashboardViewModel,
+        authService: any AdminAuthService,
+        onSignOut: @escaping () -> Void,
+        onAccountDeleted: @escaping () -> Void
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.authService = authService
         self.onSignOut = onSignOut
+        self.onAccountDeleted = onAccountDeleted
     }
 
     var body: some View {
@@ -27,27 +36,24 @@ struct AdminDashboardView: View {
                     manageSection
                 }
             }
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .background { AppBackground() }
-            .navigationTitle("Dashboard")
-            .navigationBarTitleDisplayMode(.inline)
+            .scrollEdgeEffectHidden(true, for: .top)
+            .appScreenBackground()
+            .appNavigationBar("Dashboard")
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { path.append(.settings) } label: {
-                        Image(systemName: "gearshape")
+                    ToolbarIconButton(systemImage: "gearshape", label: "Settings") {
+                        path.append(.settings)
                     }
-                    .accessibilityLabel("Settings")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { isConfirmingSignOut = true } label: {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                    ToolbarIconButton(systemImage: "rectangle.portrait.and.arrow.right", label: "Log out") {
+                        isConfirmingSignOut = true
                     }
-                    .accessibilityLabel("Log out")
                 }
             }
             .navigationDestination(for: AdminRoute.self) { route in
-                AdminPlaceholderView(route: route)
+                destination(for: route)
             }
             .confirmationDialog(
                 "Log out of the admin panel?",
@@ -61,71 +67,97 @@ struct AdminDashboardView: View {
         }
     }
 
+    // MARK: Where each route goes
+
+    @ViewBuilder
+    private func destination(for route: AdminRoute) -> some View {
+        switch route {
+        case .settings:
+            AdminSettingsView(admin: viewModel.admin, onLogOut: onSignOut)
+        case .changePassword:
+            ChangePasswordView(
+                viewModel: ChangePasswordViewModel(authService: authService),
+                onForgotPassword: { path.append(.forgotPassword) }
+            )
+        case .deleteAccount:
+            DeleteAccountView(
+                viewModel: DeleteAccountViewModel(authService: authService, onDeleted: onAccountDeleted)
+            )
+        default:
+            // Replace each of these with the real screen as we build them.
+            ComingSoonView(title: route.title)
+        }
+    }
+
     // MARK: Header (greeting + stats)
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("ADMIN")
-                .font(.caption2.weight(.bold))
+                .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(.white)
                 .accessibilityHidden(true)
 
             Text(viewModel.greeting)
-                .font(.largeTitle.bold())
+                .font(.appLargeTitle)
                 .foregroundStyle(.white)
-                .padding(.top, 4)
+                .padding(.top, 2)
                 .accessibilityAddTraits(.isHeader)
 
             Text(viewModel.dateText)
-                .font(.footnote)
+                .font(.appFootnote)
                 .foregroundStyle(.white)
                 .padding(.top, 4)
 
             statsRow
-                .padding(.top, 28)
+                .padding(.top, AppSpacing.large)
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 8)
-        .padding(.bottom, 13)
-        .readableWidth()
+        .padding(.horizontal, AppSpacing.medium)
+        .padding(.top, AppSpacing.small)
+        .padding(.bottom, AppSpacing.medium)
+        .readableContentWidth()
         .background {
+            // The banner shape sticks out 140pt ABOVE the header (negative padding), so it
+            // fills the status bar + "Dashboard" title area. Change 140 to taste.
             UnevenRoundedRectangle(bottomLeadingRadius: 36, bottomTrailingRadius: 36, style: .continuous)
                 .fill(LinearGradient(
-                    colors: [Theme.headerTop, Theme.headerBottom],
+                    colors: [.brandBlue, Color.brandBlue.opacity(0.7)],
                     startPoint: .top,
                     endPoint: .bottom
                 ))
-                .ignoresSafeArea(edges: .top)
+                .padding(.top, -140)
         }
     }
 
     private var statsRow: some View {
         let stats = viewModel.stats ?? .placeholder
 
-        return HStack(spacing: 8) {
+        return HStack(spacing: AppSpacing.small) {
             DashboardStatCard(value: stats.users, title: "Users")
             DashboardStatCard(value: stats.openReports, title: "Open reports")
             DashboardStatCard(value: stats.liveChallenges, title: "Live challenges")
         }
+        .fixedSize(horizontal: false, vertical: true)   // all three cards get the same height
         .redacted(reason: viewModel.stats == nil ? .placeholder : [])
     }
 
     // MARK: "Manage Apollio" list
 
     private var manageSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
             Text("Manage Apollio")
-                .font(.title3.bold())
-                .padding(.top, 22)
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
+                .padding(.top, AppSpacing.large)
                 .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: 0) {
                 ForEach(AdminRoute.manageable, id: \.self) { route in
                     if route != AdminRoute.manageable.first {
                         Rectangle()
-                            .fill(Theme.separator)
+                            .fill(Color.appBorder)
                             .frame(height: 0.5)
-                            .padding(.horizontal, 16)
+                            .padding(.horizontal, AppSpacing.medium)
                     }
 
                     NavigationLink(value: route) {
@@ -138,43 +170,45 @@ struct AdminDashboardView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .cardStyle()
+            .background(RoundedRectangle(cornerRadius: AppRadius.card).fill(Color.appSurface))
+            .appCardShadow()
 
             if viewModel.loadFailed {
-                Text("Couldn't load the latest numbers. Pull down to try again.")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.error)
-                    .padding(.top, 4)
+                ErrorBanner(message: "Couldn't load the latest numbers. Pull down to try again.")
+                    .padding(.top, AppSpacing.small)
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.bottom, 32)
-        .readableWidth()
+        .padding(.horizontal, AppSpacing.medium)
+        .padding(.bottom, AppSpacing.extraLarge)
+        .readableContentWidth()
     }
 }
 
 // MARK: - Subviews
 
+/// Dashboard stat tile: built on AppCard, left-aligned like the Figma design.
+/// (The team's StatCard is centered and made for the player stats, so it isn't used here.)
 private struct DashboardStatCard: View {
     let value: Int
     let title: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(value.formatted())
-                .font(.title.bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+        AppCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(value.formatted())
+                    .font(.title.bold())
+                    .foregroundStyle(Color.appTextPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
 
-            Text(title)
-                .font(.footnote.weight(.medium))
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                Text(title)
+                    .font(.appFootnote.weight(.medium))
+                    .foregroundStyle(Color.appTextPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .foregroundStyle(.primary)
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: 87, alignment: .topLeading)
-        .cardStyle(cornerRadius: 20, shadowRadius: 8)
         .accessibilityElement(children: .combine)
     }
 }
@@ -188,24 +222,26 @@ private struct DashboardRow: View {
         HStack(spacing: 12) {
             Image(systemName: route.systemImage)
                 .font(.system(size: 20))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Color.brandBlue)
                 .frame(width: 48, height: 48)
-                .background(Theme.iconTile, in: .rect(cornerRadius: 16))
+                .background(Color.brandBlue.opacity(0.12), in: .rect(cornerRadius: AppRadius.field))
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(route.title)
-                    .font(.body)
+                    .font(.appBody)
+                    .foregroundStyle(Color.appTextPrimary)
                 Text(subtitle)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: AppSpacing.small)
 
             if let badge {
                 Text(badge.formatted())
-                    .font(.subheadline.weight(.medium))
+                    .font(.appSubheadline.weight(.medium))
+                    .foregroundStyle(Color.appTextPrimary)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .glassEffect(.regular, in: .capsule)
@@ -213,31 +249,15 @@ private struct DashboardRow: View {
             }
 
             Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Theme.chevron)
+                .font(.appFootnote.weight(.semibold))
+                .foregroundStyle(Color.appTextSecondary)
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, AppSpacing.medium)
         .padding(.vertical, 10)
         .frame(minHeight: 68)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Stand-in for the screens we haven't built yet (Users, Quizzes, Reports, ...).
-struct AdminPlaceholderView: View {
-    let route: AdminRoute
-
-    var body: some View {
-        ContentUnavailableView(
-            route.title,
-            systemImage: route.systemImage,
-            description: Text("This screen will be built next.")
-        )
-        .background { AppBackground() }
-        .navigationTitle(route.title)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -247,7 +267,9 @@ struct AdminPlaceholderView: View {
             admin: AdminUser(id: "1", displayName: "Admin", email: "admin@apollio.com"),
             statsService: MockAdminStatsService()
         ),
-        onSignOut: {}
+        authService: MockAdminAuthService(),
+        onSignOut: {},
+        onAccountDeleted: {}
     )
 }
 
@@ -257,8 +279,9 @@ struct AdminPlaceholderView: View {
             admin: AdminUser(id: "1", displayName: "Admin", email: "admin@apollio.com"),
             statsService: MockAdminStatsService()
         ),
-        onSignOut: {}
+        authService: MockAdminAuthService(),
+        onSignOut: {},
+        onAccountDeleted: {}
     )
     .preferredColorScheme(.dark)
 }
-
