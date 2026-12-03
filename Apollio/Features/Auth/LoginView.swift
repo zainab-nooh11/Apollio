@@ -10,7 +10,8 @@ import SwiftUI
 /// Player login form (Figma: Login, Login-EmptyFields, Login-InvalidCredentials, Login-Loading).
 struct LoginView: View {
     private let onSignUp: () -> Void
-    private let onForgotPassword: () -> Void   // Stage 3
+    /// Receives the email typed so far, so Forgot Password can pre-fill it.
+    private let onForgotPassword: (String) -> Void
     private let onAdminLogin: () -> Void       // Stage 5
 
     @State private var viewModel: LoginViewModel
@@ -18,7 +19,7 @@ struct LoginView: View {
     @State private var focusedField: LoginViewModel.Field?
 
     init(onSignUp: @escaping () -> Void = {},
-         onForgotPassword: @escaping () -> Void = {},
+         onForgotPassword: @escaping (String) -> Void = { _ in },
          onAdminLogin: @escaping () -> Void = {},
          onLoginSuccess: @escaping () -> Void = {}) {   // Stage 5: go to MainTabView
         self.onSignUp = onSignUp
@@ -35,7 +36,10 @@ struct LoginView: View {
                 VStack(spacing: AppSpacing.small) {
                     formCard
 
-                    AppLinkButton(title: "Forgot Password?", action: onForgotPassword)
+                    AppLinkButton(title: "Forgot Password?") {
+                        focusedField = nil
+                        onForgotPassword(InputValidator.trimmed(viewModel.email))
+                    }
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
 

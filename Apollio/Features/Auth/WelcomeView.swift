@@ -10,6 +10,8 @@ import SwiftUI
 /// Screens reachable from the Welcome screen.
 enum AuthRoute: Hashable {
     case login, signUp
+    case forgotPassword(email: String)
+    case checkEmail(email: String)
 }
 
 /// First screen for signed-out users (Figma: WelcomeScreen).
@@ -29,9 +31,16 @@ struct WelcomeView: View {
                 switch route {
                 case .login:
                     // Replace (not push) so Back always returns to Welcome.
-                    LoginView(onSignUp: { path = [.signUp] })
+                    LoginView(onSignUp: { path = [.signUp] },
+                              onForgotPassword: { email in path.append(.forgotPassword(email: email)) })
                 case .signUp:
                     SignUpView(onLogin: { path = [.login] })
+                case .forgotPassword(let email):
+                    ForgotPasswordView(email: email,
+                                       onEmailSent: { sentTo in path.append(.checkEmail(email: sentTo)) })
+                case .checkEmail(let email):
+                    // Back to login drops Forgot Password and Check Email from the stack.
+                    CheckEmailView(email: email, onBackToLogin: { path = [.login] })
                 }
             }
         }

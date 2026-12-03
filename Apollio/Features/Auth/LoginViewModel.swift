@@ -85,10 +85,7 @@ final class LoginViewModel {
     }
 
     private func emailMessage() -> String? {
-        let trimmedEmail = InputValidator.trimmed(email)
-        if trimmedEmail.isEmpty { return "Email address is required" }
-        if !InputValidator.isValidEmail(trimmedEmail) { return "Enter a valid email address" }
-        return nil
+        InputValidator.emailMessage(for: email)
     }
 
     /// Login only checks that a password was entered. Strength rules apply at sign up.

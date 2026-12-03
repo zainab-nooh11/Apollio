@@ -24,6 +24,14 @@ enum InputValidator {
         return (try? pattern.wholeMatch(in: trimmed(value))) != nil
     }
 
+    /// Standard email field message (Figma wording), or nil when the email is valid.
+    static func emailMessage(for value: String) -> String? {
+        let email = trimmed(value)
+        if email.isEmpty { return "Email address is required" }
+        if !isValidEmail(email) { return "Enter a valid email address" }
+        return nil
+    }
+
     /// At least 8 characters and at least one number.
     static func isStrongPassword(_ value: String) -> Bool {
         value.count >= minimumPasswordLength && value.contains(where: \.isNumber)

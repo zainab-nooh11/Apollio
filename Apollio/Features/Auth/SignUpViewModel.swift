@@ -18,8 +18,6 @@ final class SignUpViewModel {
     /// Messages from the Figma error states.
     private enum Message {
         static let fullNameRequired = "Full name is required"
-        static let emailRequired = "Email address is required"
-        static let emailInvalid = "Enter a valid email address"
         static let passwordRequired = "Password is required"
         static let passwordWeak = "Use at least \(InputValidator.minimumPasswordLength) characters with a number"
         static let confirmRequired = "Please confirm your password"
@@ -110,10 +108,7 @@ final class SignUpViewModel {
         case .fullName:
             return InputValidator.trimmed(fullName).isEmpty ? Message.fullNameRequired : nil
         case .email:
-            let trimmedEmail = InputValidator.trimmed(email)
-            if trimmedEmail.isEmpty { return Message.emailRequired }
-            if !InputValidator.isValidEmail(trimmedEmail) { return Message.emailInvalid }
-            return nil
+            return InputValidator.emailMessage(for: email)
         case .password:
             if password.isEmpty { return Message.passwordRequired }
             if !InputValidator.isStrongPassword(password) { return Message.passwordWeak }
