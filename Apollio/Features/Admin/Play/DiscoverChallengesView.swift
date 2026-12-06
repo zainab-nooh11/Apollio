@@ -60,11 +60,25 @@ struct DiscoverChallengesView: View {
                 .padding(.top, AppSpacing.large)
         } else if viewModel.results.isEmpty {
             // Figma: "No challenges found" state
-            EmptyStateView(systemImage: "magnifyingglass",
-                           title: "No challenges found",
-                           message: "We couldn't find any challenges matching your search. Try a different keyword.")
-                .frame(maxWidth: .infinity)
-                .padding(.top, AppSpacing.large)
+            VStack(spacing: AppSpacing.small) {
+                // #ICON empty-state icon
+                Image(systemName: PlayIcon.noResults)
+                    .font(.system(size: 20))
+                    .foregroundStyle(Color.brandBlueText)
+                    .frame(width: 48, height: 48)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.appSurface))
+
+                Text("No challenges found")
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.appTextPrimary)
+
+                Text("We couldn't find any challenges matching your search. Try a different keyword.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, AppSpacing.large)
         } else {
             AppCard {
                 VStack(spacing: 0) {
@@ -88,7 +102,8 @@ private struct ChallengeRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: AppSpacing.medium) {
-                Image(systemName: "trophy")
+                // #ICON challenge icon
+                Image(systemName: PlayIcon.challenge)
                     .foregroundStyle(Color.brandGold)
                     .frame(width: 36, height: 36)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.appFieldFill))

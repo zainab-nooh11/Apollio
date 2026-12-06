@@ -12,7 +12,7 @@ struct PlayRootView: View {
     let service: any PlayService
 
     @State private var mode: PlayMode = .join
-    /// The challenge the player joined or picked. Next sprint this opens the Waiting Room.
+    /// The challenge the player joined or picked. Setting it opens the challenge flow.
     @State private var selectedChallenge: Challenge?
 
     var body: some View {
@@ -35,9 +35,11 @@ struct PlayRootView: View {
         .readableContentWidth()
         .appScreenBackground()
         .appNavigationBar("Play")
-        // Placeholder until the Waiting Room is built in the next sprint.
+        // Waiting Room -> Live Question -> Completed -> Leaderboard all live inside one flow.
         .navigationDestination(item: $selectedChallenge) { challenge in
-            ComingSoonView(title: challenge.title)
+            ChallengeFlowView(challenge: challenge, service: service) {
+                selectedChallenge = nil      // back to the Play screen
+            }
         }
     }
 }
