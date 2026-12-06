@@ -1,0 +1,136 @@
+import Foundation
+import Observation
+
+/// Logic of the live question screen: loading questions, countdown, answering and submitting.
+/// It does not calculate points. The server does that when the answers are submitted.
+@Observable
+@MainActor
+final class LiveQuestionViewModel {
+    /// What the current question is showing.
+    enum Phase: Equatable { case answering, correct, wrong, timeUp }
+    enum LoadState { case loading, ready, failed }
+
+    let challenge: Challenge
+
+    private(set) var loadState: LoadState = .loading
+    private(set) var questions: [QuizQuestion] = []
+    private(set) var index = 0
+    private(set) var selected: Int?
+    private(set) var secondsLeft: Int
+    private(set) var phase: Phase = .answering
+    private(set) var isSubmitting = false
+    private(set) var submitFailed = false
+
+    private let service: any PlayService
+    private var answers: [SubmittedAnswer] = []
+    private var timerTask: Task<Void, Never>?
+
+    init(challenge: Challenge, service: any PlayService) {
+        self.challenge = challenge
+        self.service = service
+        self.secondsLeft = challenge.secondsPerQuestion
+    }
+
+    // MARK: Derived state for the view
+
+    /// The current question, or nil while loading.
+    var question: QuizQuestion? { questions.indices.contains(index) ? questions[index] : nil }
+    var total: Int { questions.count }
+    var progress: Double { questions.isEmpty ? 0 : Double(index + 1) / Double(questions.count) }
+    var isAnswered: Bool { phase != .answering }
+    var timerText: String { String(format: "%02d:%02d", secondsLeft / 60, secondsLeft % 60) }
+
+    // MARK: Loading
+
+    func load() async {
+        // Already loaded (the view appeared again): just make sure the timer is running.
+        guard questions.isEmpty else {
+            startTimer()
+            return
+        }
+
+        loadState = .loading
+        do {
+            questions = try await service.questions(for: challenge)
+            loadState = questions.isEmpty ? .failed : .ready
+            if loadState == .ready { startTimer() }
+        } catch is CancellationError {
+            // The view went away while loading.
+        } catch {
+            loadState = .failed
+        }
+    }
+
+    // MARK: Timer
+
+    private func startTimer() {
+        guard timerTask == nil else { return }
+        timerTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                self?.tick()
+            }
+        }
+    }
+
+    func stop() {
+        timerTask?.cancel()
+        timerTask = nil
+    }
+
+    /// Runs every second. Does nothing once the question was answered or time is up.
+    private func tick() {
+        guard phase == .answering else { return }
+        secondsLeft -= 1
+        if secondsLeft <= 0 {
+            secondsLeft = 0
+            phase = .timeUp
+            record(selected: nil, seconds: challenge.secondsPerQuestion)
+        }
+    }
+
+    // MARK: Actions
+
+    /// The player taps an option.
+    func select(_ option: Int) {
+        guard phase == .answering, let question else { return }
+        selected = option
+        record(selected: option, seconds: challenge.secondsPerQuestion - secondsLeft)
+        phase = (option == question.correctIndex) ? .correct : .wrong
+    }
+
+    /// "Continue" button. Moves to the next question, or submits everything after the last one.
+    /// Returns the server result after the last question, otherwise nil.
+    func advance() async -> ChallengeResult? {
+        if index + 1 < questions.count {
+            index += 1
+            selected = nil
+            secondsLeft = challenge.secondsPerQuestion
+            phase = .answering
+            return nil
+        }
+
+        // Last question: stop the timer and send the answers to the server.
+        stop()
+        isSubmitting = true
+        defer { isSubmitting = false }
+        do {
+            submitFailed = false
+            return try await service.submit(answers: answers, for: challenge)
+        } catch {
+            submitFailed = true     // The player can press Continue again to retry.
+            return nil
+        }
+    }
+
+    // MARK: Private
+
+    /// Stores the answer of the current question (nil selection = time ran out).
+    private func record(selected: Int?, seconds: Int) {
+        guard let question else { return }
+        answers.append(SubmittedAnswer(questionID: question.id,
+                                       selectedIndex: selected,
+                                       secondsTaken: seconds))
+    }
+}
