@@ -9,21 +9,24 @@ import SwiftUI
 
 struct AdminDashboardView: View {
     @State private var viewModel: AdminDashboardViewModel
-    @State private var path: [AdminRoute] = []
+    @State private var path = NavigationPath()
     @State private var isConfirmingSignOut = false
 
     private let authService: any AdminAuthService
+    private let contentService: any AdminContentService
     private let onSignOut: () -> Void
     private let onAccountDeleted: () -> Void
 
     init(
         viewModel: AdminDashboardViewModel,
         authService: any AdminAuthService,
+        contentService: any AdminContentService,
         onSignOut: @escaping () -> Void,
         onAccountDeleted: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.authService = authService
+        self.contentService = contentService
         self.onSignOut = onSignOut
         self.onAccountDeleted = onAccountDeleted
     }
@@ -43,7 +46,7 @@ struct AdminDashboardView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     ToolbarIconButton(systemImage: "gearshape", label: "Settings") {
-                        path.append(.settings)
+                        path.append(AdminRoute.settings)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -54,6 +57,22 @@ struct AdminDashboardView: View {
             }
             .navigationDestination(for: AdminRoute.self) { route in
                 destination(for: route)
+            }
+            .navigationDestination(for: UserDetailRoute.self) { route in
+                UserDetailView(viewModel: UserDetailViewModel(userID: route.userID, service: contentService))
+            }
+            .navigationDestination(for: QuizDetailRoute.self) { route in
+                QuizDetailView(viewModel: QuizDetailViewModel(quizID: route.quizID, service: contentService))
+            }
+            .navigationDestination(for: ReviewQuestionRoute.self) { route in
+                ReviewQuestionView(
+                    viewModel: ReviewQuestionViewModel(quizID: route.quizID, questionID: route.questionID, service: contentService)
+                )
+            }
+            .navigationDestination(for: QuestionFormRoute.self) { route in
+                QuestionFormView(
+                    viewModel: QuestionFormViewModel(quizID: route.quizID, questionID: route.questionID, service: contentService)
+                )
             }
             .confirmationDialog(
                 "Log out of the admin panel?",
@@ -72,12 +91,16 @@ struct AdminDashboardView: View {
     @ViewBuilder
     private func destination(for route: AdminRoute) -> some View {
         switch route {
+        case .users:
+            AdminUsersView(viewModel: AdminUsersViewModel(service: contentService))
+        case .quizzes:
+            AdminQuizzesView(viewModel: AdminQuizzesViewModel(service: contentService))
         case .settings:
             AdminSettingsView(admin: viewModel.admin, onLogOut: onSignOut)
         case .changePassword:
             ChangePasswordView(
                 viewModel: ChangePasswordViewModel(authService: authService),
-                onForgotPassword: { path.append(.forgotPassword) }
+                onForgotPassword: { path.append(AdminRoute.forgotPassword) }
             )
         case .deleteAccount:
             DeleteAccountView(
@@ -268,6 +291,7 @@ private struct DashboardRow: View {
             statsService: MockAdminStatsService()
         ),
         authService: MockAdminAuthService(),
+        contentService: MockAdminContentService(),
         onSignOut: {},
         onAccountDeleted: {}
     )
@@ -280,6 +304,7 @@ private struct DashboardRow: View {
             statsService: MockAdminStatsService()
         ),
         authService: MockAdminAuthService(),
+        contentService: MockAdminContentService(),
         onSignOut: {},
         onAccountDeleted: {}
     )
