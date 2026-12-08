@@ -27,6 +27,40 @@ extension View {
     func appButtonShadow() -> some View { modifier(AppShadowModifier(radius: 12, y: 4, opacity: 0.28)) }
 }
 
+/// Scrolling screen container used by forms and onboarding screens.
+/// - iPhone: content is top-aligned and scrolls when the keyboard or large text needs it.
+/// - iPad (regular width and height): content is centred vertically, so it doesn't sit
+///   at the top with a large empty area below.
+/// Content can use Spacers; they expand to fill the screen height (capped on iPad by
+/// `regularMaxHeight`).
+struct AdaptiveScrollView<Content: View>: View {
+    var maxWidth: CGFloat = AppLayout.maxContentWidth
+    var regularMaxHeight: CGFloat? = nil
+    @ViewBuilder var content: () -> Content
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var isRegular: Bool {
+        horizontalSizeClass == .regular && verticalSizeClass == .regular
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                content()
+                    .padding(.horizontal, AppSpacing.large)
+                    .padding(.vertical, AppSpacing.medium)
+                    .frame(maxWidth: maxWidth, maxHeight: isRegular ? regularMaxHeight : nil)
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height,
+                           alignment: isRegular ? .center : .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+        }
+    }
+}
+
 /// Gradient plus blurred circles (Figma: Atmosphere / Blue top-right, Atmosphere / Sky bottom-left).
 private struct AppScreenBackground: View {
     var body: some View {

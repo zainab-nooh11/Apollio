@@ -1,0 +1,116 @@
+import SwiftUI
+
+/// Waiting room (Figma: WaitingRoom and WaitingRoom-AllReady).
+struct WaitingRoomView: View {
+    /// Called when the host starts the challenge.
+    var onStart: () -> Void
+
+    @State private var viewModel: WaitingRoomViewModel
+
+    init(challenge: Challenge, service: any PlayService, onStart: @escaping () -> Void) {
+        self.onStart = onStart
+        _viewModel = State(initialValue: WaitingRoomViewModel(challenge: challenge, service: service))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.medium) {
+                ScreenHeader(eyebrow: "LIVE ROOM",
+                             title: viewModel.challenge.title,
+                             subtitle: viewModel.subtitle)
+
+                // Challenge code card
+                AppCard {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("CHALLENGE CODE")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(Color.brandBlueText)
+                            Text(viewModel.challenge.displayCode)
+                                .font(.appLargeTitle)
+                                .foregroundStyle(Color.appTextPrimary)
+                        }
+                        Spacer()
+                        // #ICON players icon (two people)
+                        Image(systemName: PlayIcon.players)
+                            .foregroundStyle(Color.brandBlueText)
+                    }
+                }
+
+                Text("Players · \(viewModel.readyCount)/\(viewModel.participants.count) ready")
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.appTextPrimary)
+
+                // Player list
+                AppCard {
+                    VStack(spacing: 0) {
+                        ForEach(viewModel.participants) { player in
+                            ParticipantRow(player: player)
+                            if player.id != viewModel.participants.last?.id { Divider() }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, AppSpacing.large)
+            .padding(.vertical, AppSpacing.medium)
+            .readableContentWidth()
+        }
+        // Ready button pinned at the bottom
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: AppSpacing.small) {
+                PrimaryButton(title: viewModel.buttonTitle, isEnabled: viewModel.canPressReady) {
+                    viewModel.imReady()
+                }
+                if let message = viewModel.errorMessage {
+                    Text(message)
+                        .font(.appFootnote)
+                        .foregroundStyle(Color.appError)
+                }
+                Text("Waiting for the host to start the challenge")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextPrimary)
+            }
+            .padding(.horizontal, AppSpacing.large)
+            .padding(.bottom, AppSpacing.medium)
+        }
+        .appScreenBackground()
+        .appNavigationBar("Waiting Room")
+        .toolbar(.hidden, for: .tabBar)
+        .onAppear { viewModel.start() }
+        .onDisappear { viewModel.stop() }
+        // Move to the first question when the host starts.
+        .onChange(of: viewModel.hasStarted) { _, started in
+            if started { onStart() }
+        }
+    }
+}
+
+/// One player row (avatar, name, status).
+private struct ParticipantRow: View {
+    let player: Participant
+
+    var body: some View {
+        HStack(spacing: AppSpacing.medium) {
+            // #ICON player avatar
+            Image(systemName: PlayIcon.player)
+                .foregroundStyle(Color.brandBlueText)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.appFieldFill))
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(player.name)
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.appTextPrimary)
+                Text(player.isReady ? "Ready to play" : "Joining room…")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+            Spacer()
+            Text(player.isReady ? "Ready" : "Waiting")
+                .font(.appFootnote)
+                .foregroundStyle(player.isReady ? Color.brandGreen : Color.appTextSecondary)
+        }
+        .padding(.vertical, AppSpacing.small)
+        .accessibilityElement(children: .combine)
+    }
+}

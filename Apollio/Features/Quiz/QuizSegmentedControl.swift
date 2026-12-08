@@ -1,0 +1,56 @@
+//
+//  QuizSegmentedControl.swift
+//  Apollio
+//
+//  Created by Ejlal Hashem
+//
+
+import SwiftUI
+
+struct QuizSegmentedControl: View {
+    let title: String
+    let options: [String]
+    @Binding var selection: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.appTextPrimary)
+
+            HStack(spacing: 0) {
+                ForEach(options, id: \.self) { option in
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            selection = option
+                        }
+                    } label: {
+                        Text(option)
+                            .font(.appFootnote.weight(.medium))
+                            .foregroundStyle(Color.appTextPrimary)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background {
+                                if selection == option {
+                                    Capsule().fill(Color.appSurface)
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selection == option ? .isSelected : [])
+                }
+            }
+            .padding(4)
+            .background(Capsule().fill(Color.appFieldFill))
+        }
+    }
+}
+
+#Preview {
+    @Previewable @State var difficulty = "Easy"
+    QuizSegmentedControl(
+        title: "Difficulty",
+        options: ["Easy", "Medium", "Hard"],
+        selection: $difficulty
+    )
+    .padding()
+}
