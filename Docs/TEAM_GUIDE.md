@@ -52,10 +52,12 @@ MyViewModel(quizService: services.quizzes, categoryService: services.categories)
 
 | Service | What it does |
 |---|---|
-| `QuizService` | Create, update and delete quizzes. List your own or public ones. Share codes |
+| `QuizService` | Create, update and delete quizzes. List your own or public ones. Share codes. Keeps correct answers private (see below) |
 | `CategoryService` | List categories. Admins add, edit and delete them, and count quizzes per category |
 | `ReportService` | Send a report (raises the item's `reportCount`) |
 | `SessionManager` | Current user, sign out, change password, delete account |
+
+**Correct answers are private.** They're stored apart from the quiz (`quizzes/{id}/private/answers`). Always read and save quizzes through `QuizService`, never Firestore directly, or the answers will be missing. When you can't see an answer (e.g. `publicQuizzes()`), `question.isAnswerHidden` is true.
 
 Feature-specific Firestore code (admin user management, challenge lobby, …) goes in a service inside your feature folder: a protocol plus a Firestore implementation. Use `FirestoreCoding` and `ServiceError` from `Core/Services`.
 
@@ -74,22 +76,43 @@ Feature-specific Firestore code (admin user management, challenge lobby, …) go
 
 | Who | Can start now | Waits for |
 |---|---|---|
-| **Zahra** (Admin, Settings) | Admin services on Firestore: users, quizzes, categories, reports, stats. Player settings | Challenge management waits for the challenges model (decision 1) |
+| **Zahra** (Admin, Settings) | Admin services on Firestore: users, quizzes, categories, reports, stats. Player settings | Challenge management waits for the shared `Challenge` model (start of Zainab's Feature 2) |
 | **Ejlal** (Quizzes) | Quiz creation, management and sharing with `QuizService` and `CategoryService` | AI generation can start any time (Firebase AI Logic, free) |
-| **Layal** (Play) | Categories from `CategoryService`. Clean-ups listed in her prompt | Real challenges: after Zainab's Feature 2/3 creates them and decisions 1 and 3 are made |
-| **Zainab** | Feature 2 (host setup), Feature 10 (profile) | Feature 4 needs decision 3 |
+| **Layal** (Play) | Categories from `CategoryService`. Clean-ups listed in her prompt | Moving to the shared `Challenge` (a joint PR with Zainab, schema §3). Firestore play after Zainab's Features 2–3 |
+| **Zainab** | Feature 2 (host setup), Feature 10 (profile) | — |
 
-## 6. Decisions still open
+## 6. Team decisions
 
-See section 4 of `FIREBASE_SCHEMA.md`:
-1. Challenge model
-2. Quiz review states
-3. Scores and XP
-4. Guests
-5. Answer visibility
+Details are in section 4 of `FIREBASE_SCHEMA.md`.
 
-Don't build anything that depends on these until the team decides.
+**Decided:**
+1. **One shared `Challenge` model** for host and players.
+2. **No quiz approval.** Creators publish directly; admins moderate afterwards. No "In Review" or "Rejected".
+3. **The host's device calculates scores.** Players can't write scores, and the rules limit cheating.
+4. **Answers kept private.** Players get one question at a time and its answer only after it closes.
+5. **Up to 50 players** per challenge, host not counted. Final leaderboard only.
 
-## 7. Feature implementation guidelines
+**Still open:** guest play (later).
+
+Don't build anything that depends on an open decision until it's decided.
+
+## 7. Testing the security rules (emulator)
+
+The rules are tested on your Mac with the Firestore emulator, under the fake project `demo-apollio`. It never touches the real project.
+
+**One-time setup:**
+1. Install Node.js LTS from nodejs.org (the macOS installer).
+2. Install Java 21: the "Temurin 21" macOS `.pkg` from adoptium.net.
+3. In Terminal, check both: `node --version` and `java -version`.
+
+**Run the tests:**
+```bash
+cd path/to/Apollio/FirebaseTests
+npm install                 # first time only
+npm test
+```
+The first run downloads the emulator. The result ends with `pass N` and `fail 0`. Run this after any change to `firestore.rules`, and add a test for new rules.
+
+## 8. Feature implementation guidelines
 
 Zainab will share feature-specific implementation instructions and common development guidelines privately with each teammate. Follow these alongside the team guide and Firebase schema.

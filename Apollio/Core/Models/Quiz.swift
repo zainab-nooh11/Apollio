@@ -17,8 +17,8 @@ struct Quiz: Identifiable, Hashable, Codable, Sendable {
         var title: String { rawValue.capitalized }
     }
 
-    /// Quizzes are usable as soon as they're published (Design Document p.40).
-    /// "In Review" and "Rejected" (Manage Your Quizzes, p.79–82) are pending a team decision.
+    /// Quizzes need no approval: they're usable as soon as they're published
+    /// (Design Document p.40). Admins moderate afterwards. No "In Review" or "Rejected".
     enum Status: String, Codable, CaseIterable, Sendable {
         case draft
         case published

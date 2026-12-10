@@ -50,8 +50,8 @@ Without `GoogleService-Info.plist`, the app uses in-memory mocks with sample dat
 | role | `"player"` \| `"admin"` | Rule: always `player` at sign up. Admins are set only in the console |
 | status | `"active"` \| `"suspended"` \| `"removed"` | Rule: admins only. `removed` is a soft delete (the app can't delete someone else's login on Spark). Login rejects suspended and removed accounts |
 | isGuest | bool | Reserved for guest play (not built) |
-| xp, level, streak | int | Start at 0, 1, 0. **Pending decision 3** |
-| stats | map `{challengesWon, challengesCreated, quizzesCreated}` | Ints. **Pending decision 3** |
+| xp, level, streak | int | Start at 0, 1, 0. Updated from challenge results (see Scoring). Rules added in Feature 4 |
+| stats | map `{challengesWon, challengesCreated, quizzesCreated}` | Ints. `challengesWon` comes from results. Show created counts with count queries (`quizzes` by `ownerId`, `challenges` by `hostId`), not these fields |
 | reportCount | int | Raised by 1 for each report. Admins can reset it |
 | createdAt | timestamp | Server |
 
@@ -76,7 +76,7 @@ Field: `uid`. Reserves the username. Delete the old one and create the new one i
 | isVisible | bool | When false, creators can't pick it for new quizzes |
 | isBahrain | bool | Bahrain-focused category |
 
-Everyone signed in reads; only admins write. Usage statistics use `CategoryService.quizCount(inCategory:)`, a count query, so no counters are stored.
+Everyone signed in reads; only admins write. Usage statistics use `CategoryService.quizCount(inCategory:)`, a count query, so no counters are stored. That query works for admins only (Feature 8).
 
 **Starter categories:** add these in the console, or through the admin Categories screen once it's built:
 
@@ -103,22 +103,39 @@ Each also needs `description` (string, can be empty) and `isVisible` (`true`).
 | difficulty | `"easy"` \| `"medium"` \| `"hard"` | |
 | secondsPerQuestion | int or null | 10, 20 or 30. `null` means no time limit |
 | visibility | `"public"` \| `"private"` | Private quizzes are opened by share code or ID |
-| status | `"draft"` \| `"published"` \| `"removed"` | Owner: draft or published. Admin: removed. **Pending decision 2** |
+| status | `"draft"` \| `"published"` \| `"removed"` | Owner: draft or published, with no approval step. Admin: removed |
 | shuffleQuestions, shuffleAnswers | bool | |
 | language | string | `"en"`, `"ar"`, … |
 | questions | array of `Question` | Up to 100 |
-| shareCode | string? | Set by `QuizService.shareCode(for:)` |
+| shareCode | string? | Set by `QuizService.shareCode(for:)`. Rule: must be reserved for this quiz |
 | playCount | int | +1 when a challenge using it completes |
 | reportCount | int | +1 per report |
 | createdAt, updatedAt | timestamp | Server |
 
-**`Question`** (an item in `questions`): `id` (string UUID), `type` (`"multipleChoice"` \| `"trueFalse"`), `text`, `options` (2–4 strings; true or false uses `["True", "False"]`), `correctIndex` (int).
+**`Question`** (an item in `questions`): `id` (string UUID), `type` (`"multipleChoice"` \| `"trueFalse"`), `text`, `options` (2–4 strings; true or false uses `["True", "False"]`), and in Swift `correctIndex` (int). **`correctIndex` is not stored in the quiz document**: see `private/answers` below.
+
+### `quizzes/{id}/private/answers`
+
+Field: `answers`, a map of question `id` → correct index, e.g. `{ "q1": 0, "q2": 3 }`.
+
+- Kept apart from the quiz so players can't read correct answers.
+- Rule: readable by the owner, admins, and users allowed to host the quiz (published, and public or their own). Written only by the owner or an admin, together with the quiz.
+- `QuizService` handles this automatically. Teammates keep using `Question.correctIndex`:
+  - `quiz(id:)` and `quizzes(ownedBy:)` fill in the answers when the user may see them.
+  - `publicQuizzes()` and quizzes you can't see answers for have `correctIndex == Question.hiddenAnswer` (`-1`); check `question.isAnswerHidden`.
+  - `create` and `update` save the answers to `private/answers`. Hidden answers are never overwritten.
+- **Known limit:** anyone may host a public quiz, and the host sees the answers (Design Document). So a player could read a public quiz's answers by hosting it themselves. Private quizzes are fully protected, and challenge players never receive an answer before the question closes.
+
+**Migration:** quizzes saved before this change still have `correctIndex` inside `questions`. They keep working (the app reads it), but those answers are readable. To fix one: open it as the owner in the app and save it once, which moves the answers. If the only quizzes are test data, deleting them in the console is simplest. Check in the console: Firestore → `quizzes` → open a quiz → `questions` → if any item has `correctIndex`, it needs this.
 
 "Reported" isn't a status here either: it is `reportCount > 0`. Admin "Remove" sets `status = "removed"`. The owner's Delete removes the document.
 
+Statuses shown in Manage Your Quizzes: Draft, Published, and Removed (by an admin). There are no "In Review" or "Rejected" states (team decision): quizzes need no approval, and admins moderate after publishing.
+
 Planned for Feature 15, to be confirmed before adding:
 - `sortOrder` (int?) for reordering
-- rating and average-score fields
+- Average score and hardest question: computed from challenge results once Feature 4 stores them
+- Rating: no rating feature exists yet; to be discussed
 
 ### `shareCodes/{code}`
 
@@ -142,48 +159,127 @@ Fields: `quizId`, `ownerId`. The code is 6 characters, letters and digits with a
 
 `ReportService.submit` saves the report and raises the target's `reportCount` in one batch. Only admins read and resolve reports.
 
-### `challenges/{id}` (Features 2–4, 11–12): PROPOSED
+### `challenges/{id}` (Features 2–4, 8, 11–12)
 
-There's no Swift model yet (**pending decision 1**). Proposed fields:
+One shared Swift model, `Challenge`, used by the host (Zainab) and players (Layal). It's added to `Core/Models` at the start of Feature 2. See "Moving Play to the shared `Challenge`" below.
 
 | Field | Type | Notes |
 |---|---|---|
 | name | string | Set by the host |
-| hostId, hostName | string | |
-| quizId, quizTitle, categoryId | string | The quiz is copied at creation. Later edits to the quiz don't affect the challenge |
-| questions | array of `Question` | Copy of the quiz's questions |
-| secondsPerQuestion | int or null | From the quiz |
-| visibility | `"public"` \| `"private"` | |
-| maxPlayers | int | 2–30 |
-| playerCount | int | Players change it by ±1 when joining or leaving a waiting room |
-| status | `"draft"` \| `"waiting"` \| `"live"` \| `"completed"` \| `"removed"` | Admins can only set `removed` |
-| joinCode | string | 6 digits, reserved in `joinCodes/` |
-| currentQuestionIndex | int | Host-controlled |
-| questionStartedAt | timestamp | Synchronised countdowns: deadline = this + seconds |
+| hostId, hostName | string | Rule: can't change. The host isn't a player |
+| quizId, quizTitle | string | Rule: a published quiz that's public or the host's own |
+| categoryId, categoryName | string | Copied from the quiz, for Discover filters and display |
+| questionCount | int | For display, without loading the questions |
+| secondsPerQuestion | int or null | From the quiz. `null` = no limit: the host moves to the next question |
+| visibility | `"public"` \| `"private"` | Rule: private challenges never appear in other players' lists |
+| maxPlayers | int | **2–50**, host not counted. Rule enforced. (The Design Document says 2–30; raised to 50 by team decision) |
+| playerCount | int | Changes by ±1 only together with a `players/` document being added or removed |
+| status | `"draft"` \| `"waiting"` \| `"live"` \| `"completed"` \| `"removed"` | Host: draft → waiting → live → completed. Admins can only set `removed` |
+| joinCode | string? | 6 digits, reserved in `joinCodes/`. Set when the lobby opens |
+| currentQuestionIndex | int | Host-controlled. `-1` before the first question |
+| currentQuestion | map? `{text, options, type}` | The question being played, **without the answer**. Rule: no other keys |
+| questionStartedAt | timestamp | Server time. Countdown deadline = this + `secondsPerQuestion` |
+| answersOpen | bool | The host opens a question, then closes it when time is up or everyone answered |
+| revealedAnswerIndex | int or null | The correct answer, set by the host only after closing the question. Rule: must be null while `answersOpen` |
+| results | map? `{uid: {name, score, correctCount, totalSeconds, rank, xpEarned}}` | Final leaderboard, written once by the host at the end |
 | reportCount | int | |
-| createdAt, startedAt, endedAt | timestamp | |
+| createdAt, startedAt, endedAt | timestamp | Server |
 
-- **`challenges/{id}/players/{uid}`:** `name`, `isReady`, `score`, `correctCount`, `totalSeconds`, `joinedAt`. The player sets `isReady`; the host writes results.
-- **`challenges/{id}/answers/{questionIndex}_{uid}`:** `playerId`, `questionIndex`, `selectedIndex` (int or null when time ran out), `secondsTaken`, `answeredAt`. One per player per question, written only while `live`.
-- **`joinCodes/{code}`:** `challengeId`, `hostId`.
+Rule: a challenge never holds the full question list (`questions`). The host keeps it on their device.
 
-Discover lists must query `status in ["waiting", "live"]` (and `visibility == "public"`), or the rules reject the query.
+**`challenges/{id}/players/{uid}`** (`ChallengePlayer`)
+
+| Field | Type | Who writes |
+|---|---|---|
+| name | string | Player, when joining |
+| isReady | bool | Player, while waiting |
+| hasLeft | bool | Player, when leaving a live challenge |
+| joinedAt | timestamp | Server |
+
+Scores aren't stored here: they're in the challenge's `results` (one write instead of 50).
+
+- **Join (transaction):** create your `players/{uid}` and raise `playerCount` by 1. Rules reject it if the room is full, not `waiting`, or you're the host.
+- **Leave a waiting room:** delete your document and lower `playerCount` by 1 in one batch. The host removes a player the same way.
+
+**`challenges/{id}/answers/{questionIndex}_{uid}`** (`ChallengeAnswer`)
+
+Fields: `playerId`, `questionIndex`, `selectedIndex` (int, or null/missing when time ran out), `answeredAt` (server time).
+
+Rules:
+- Only for the current question, while `answersOpen` is true, and before the deadline (plus 2 seconds for network delay).
+- One per player per question. They can't be changed or deleted.
+- Only the host and the answering player can read them.
+
+**`joinCodes/{code}`:** `challengeId`, `hostId`. Created only by the challenge's host.
+
+**Discover queries** must filter `visibility == "public"` and `status in ["waiting", "live"]`, or the rules reject them. If Firestore asks for an index, the error message has a link to create it (free).
+
+#### Live game flow (50 players, few reads)
+
+1. **Waiting room:** everyone listens to `players/` (names and readiness).
+2. **Game starts:** players stop listening to `players/` and listen **only to the challenge document**.
+3. **Each question:**
+   - **Open (1 host write):** `currentQuestionIndex`, `currentQuestion` (no answer), `questionStartedAt` (server time), `answersOpen = true`, `revealedAnswerIndex = null`.
+   - **Countdown:** each device counts down locally from when the question arrived. **No writes or reads per tick.**
+   - **Answer:** each player writes one `answers/` document. The host listens to `answers` where `questionIndex == current` to show "players answered" and score.
+   - **Close and reveal (1 host write):** `answersOpen = false`, `revealedAnswerIndex`. Each player compares it with their own choice for correct or incorrect feedback; no extra read.
+4. **End (1 host write):** `status = "completed"` and `results`. Players already listening see the final leaderboard. There's no live leaderboard.
+
+**Cost per 50-player challenge with 10 questions** (approximate):
+- Waiting room: about 5,000 reads (joins and ready changes reach every listener).
+- Each question: about 100 reads for players, 50 writes for answers, and 50 reads for the host.
+- End: about 50 reads.
+- **Total:** about 7,000 reads and 650 writes. Spark allows 50,000 reads and 20,000 writes a day, so about 7 full 50-player games a day, or many more small ones. For class testing that's plenty.
+
+#### Scoring (decision 3: the host's device)
+
+- The host's device scores the answers with one shared `ScoreCalculator` in `Core` (Feature 4), keeping running totals on its device, and writes `results` once at the end.
+- Time taken comes from `answeredAt` minus `questionStartedAt` (server times), not from the player's device.
+- **Anti-cheat on the free plan:**
+  - Players can't write scores or results.
+  - Players never receive the question list, or an answer before the question closes.
+  - Answers can't be sent late, twice, or changed.
+  - Times come from the server.
+  - The host can't join their own challenge.
+- **What remains:** a modified host app could score unfairly. That's accepted for this project.
+- **XP and stats (Feature 4):** each player adds their own `xpEarned` to `users/{uid}.xp` once. A rule checks the amount against the challenge's `results` and marks it claimed.
+- `challengesCreated` and `quizzesCreated` (Profile) use count queries, so they can't be faked or drift.
+
+#### Moving Play to the shared `Challenge`
+
+Layal's `Challenge` (`Features/Play/PlayModels.swift`) has the same name, and two types can't share it. Both changes must land in one PR so `main` never breaks:
+
+1. Zainab creates `Core/Models/Challenge.swift` on a branch, e.g. `feature/challenge-model`. It keeps Layal's property names as read-only helpers: `title`, `code`, `category`, `players`, `isPublic` and `displayCode`. It also has an initializer matching her preview samples.
+2. Layal branches from it and:
+   - deletes her `Challenge` struct
+   - fixes the 4 places that use `secondsPerQuestion` as a non-optional `Int`
+   - builds and opens the PR
+3. After that, her views keep working. Her `Participant` comes from `ChallengePlayer`. During the game, her question comes from the challenge's `currentQuestion`, and the answer from `revealedAnswerIndex`.
 
 ---
 
-## 4. Pending decisions
+## 4. Team decisions
 
-| # | Decision | Options and notes | Needed before |
+### Decided
+
+| # | Decision | Result |
+|---|---|---|
+| 1 | Swift challenge model | **One shared `Challenge`** in `Core/Models`, used by host and players. Layal moves to it in a coordinated PR (see "Moving Play to the shared `Challenge`") |
+| 2 | Quiz review states | **No approval step.** Creators publish directly; admins moderate and remove. No "In Review" or "Rejected" |
+| 3 | Scores, XP, streaks and stats | **The host's device scores.** The rules limit cheating (see Scoring) |
+| 5 | Protecting correct answers | **Answers kept apart** in `quizzes/{id}/private/answers`. During a challenge, players get one question at a time without its answer, then the answer once it closes |
+| — | Maximum players | **2–50** (improves on the Design Document's 30). Final leaderboard only, with correct/incorrect feedback after each question |
+
+### Pending
+
+| # | Decision | Notes | Needed before |
 |---|---|---|---|
-| 1 | **Swift challenge model.** Layal's `Challenge` in `Features/Play/PlayModels.swift` is a display model, and the name is taken | (a) A shared `Core/Models/Challenge` replaces hers, and Layal updates her views. (b) A shared model under another name, mapped to her type in `FirestorePlayService`. *Recommended: (a), one model shared by host and players* | Feature 2 |
-| 2 | **Quiz review states** | The Design Document says quizzes need no approval (p.40), but Manage Your Quizzes shows "In Review" and "Rejected" (p.79–82). Either drop those badges, or add `inReview`/`rejected` plus `rejectionReason` | Feature 15 |
-| 3 | **Scores, XP, streaks and stats** | Spark has no Cloud Functions, so a device must compute them. *Proposed:* the host's device scores answers and writes `players/` results; each player then adds their own XP and stats. That needs an extra rule letting owners raise `xp`/`level`/`streak`/`stats`, which a modified app could abuse (acceptable for this project) | Features 4 and 12 |
-| 4 | **Guest play** | Anonymous sign-in is free. The rules already exclude guests from writing (`isRegistered`). Decide what guests may do | After the core features |
-| 5 | **Answers visible to players** | Questions in a challenge include `correctIndex`, so a modified app could read them. Hiding them needs a server (paid). Accept for this project? | Feature 4 |
+| 4 | **Guest play** | Anonymous sign-in is free. The rules already stop guests writing (`isRegistered`). Decided when we reach that feature | After the core features |
 
 ## 5. Free-plan limits (Spark)
 
 - 50,000 document reads, 20,000 writes and 20,000 deletes per day, and 1 GiB stored.
 - Prefer one-time reads (`getDocuments`) for lists.
 - Use real-time listeners only for live screens (lobby, live challenge), and stop them when the screen closes.
+- Never write to Firestore on a timer tick. Countdowns run on each device.
 - Don't load whole collections to count them: use count queries.
