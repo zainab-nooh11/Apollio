@@ -31,8 +31,8 @@ struct MainTabView: View {
     private func destination(for tab: AppTab) -> some View {
         switch tab {
         case .home:       ComingSoonView(title: "Home")          // Zainab
-        case .play:       ComingSoonView(title: "Play")          // Layal
-        case .createQuiz: ComingSoonView(title: "Create Quiz")   // Ejlal
+        case .play:       PlayRootView(service: PlayDependencies.service)         // Layal
+        case .createQuiz: CreateQuizHomeView()                   // Ejlal
         case .profile:    ComingSoonView(title: "Profile")       // Zainab
         }
     }
