@@ -1,5 +1,5 @@
 //
-//  UserDetailsView.swift
+//  UserDetailsViewModel.swift
 //  Apollio
 //
 //  Created by Zahra on 08/12/2026.
