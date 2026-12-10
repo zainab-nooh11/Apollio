@@ -70,8 +70,8 @@ struct AdminFlowView: View {
                         authService: session.authService,
                         onSuccess: { session.signIn($0) }
                     ),
-                    onForgotPassword: { /* TODO: navigate to ForgotPassword */ },
-                    onLoginAsPlayer: { /* TODO: switch to the player login */ }
+                    sendPasswordReset: { try await session.authService.sendPasswordReset(email: $0) },
+                                        onLoginAsPlayer: onLoginAsPlayer
                 )
             }
         }
