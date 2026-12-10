@@ -43,21 +43,9 @@ struct WelcomeView: View {
             .navigationDestination(for: AuthRoute.self) { route in
                 switch route {
                 case .login:
-                    // Replace (not push) so Back always returns to Welcome.
-                    LoginView(session: session,
-                              onSignUp: { path = [.signUp] },
-                              onForgotPassword: { email in path.append(.forgotPassword(email: email)) },
-                              onAdminLogin: onAdminLogin)
-                    // Success needs no callback: RootView switches to the main tabs
-                    // as soon as SessionManager has a signed-in user.
+                    authForm(mode: .login)
                 case .signUp:
-                    SignUpView(session: session,
-                               onLogin: { path = [.login] },
-                               onSignUpSuccess: {
-                                   // Hosted at the app root, so it stays visible while
-                                   // RootView swaps this flow for the main tabs.
-                                   toastCenter?.show("Account created successfully!")
-                               })
+                    authForm(mode: .signUp)
                 case .forgotPassword(let email):
                     ForgotPasswordView(email: email,
                                        sendReset: sendPasswordReset,
@@ -70,6 +58,22 @@ struct WelcomeView: View {
                 }
             }
         }
+    }
+
+    /// Login and Sign Up share one screen; its links switch between them in place,
+    /// so Back always returns to Welcome.
+    /// Login success needs no callback: RootView switches to the main tabs
+    /// as soon as SessionManager has a signed-in user.
+    private func authForm(mode: AuthFormView.Mode) -> some View {
+        AuthFormView(mode: mode,
+                     session: session,
+                     onForgotPassword: { email in path.append(.forgotPassword(email: email)) },
+                     onAdminLogin: onAdminLogin,
+                     onSignUpSuccess: {
+                         // Hosted at the app root, so it stays visible while
+                         // RootView swaps this flow for the main tabs.
+                         toastCenter?.show("Account created successfully!")
+                     })
     }
 
     /// Player password reset through the shared session.
