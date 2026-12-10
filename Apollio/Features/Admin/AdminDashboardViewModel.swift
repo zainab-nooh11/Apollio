@@ -48,6 +48,9 @@ final class AdminDashboardViewModel {
         case .categories: "Add or rename"
         case .challenges: "Monitor public and private"
         case .settings:   "Preferences and account"
+        case .changePassword: "Update your password"
+        case .deleteAccount:  "Permanently delete your account"
+        case .forgotPassword: "Reset your password"
         }
     }
 
