@@ -49,5 +49,5 @@ private struct TemporaryLogOutButton: View {
     }
 }
 
-#Preview("Light") { MainTabView().environment(SessionManager.preview).preferredColorScheme(.light) }
-#Preview("Dark") { MainTabView().environment(SessionManager.preview).preferredColorScheme(.dark) }
+#Preview("Light") { MainTabView().environment(SessionManager.preview).environment(AppServices.preview).preferredColorScheme(.light) }
+#Preview("Dark") { MainTabView().environment(SessionManager.preview).environment(AppServices.preview).preferredColorScheme(.dark) }

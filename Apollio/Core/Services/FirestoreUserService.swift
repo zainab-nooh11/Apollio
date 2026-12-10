@@ -20,10 +20,7 @@ final class FirestoreUserService {
 
     /// The profile for this UID, or nil if the document doesn't exist.
     func fetchUser(id: String) async throws -> AppUser? {
-        let snapshot = try await users.document(id).getDocument()
-        guard var data = snapshot.data() else { return nil }
-        data["id"] = id
-        return try Firestore.Decoder().decode(AppUser.self, from: data)
+        try FirestoreCoding.decode(AppUser.self, from: try await users.document(id).getDocument())
     }
 
     /// Creates a new player profile with a unique username generated from the email.
@@ -31,16 +28,14 @@ final class FirestoreUserService {
         for username in UsernameGenerator.candidates(fromEmail: email) {
             var user = AppUser(id: id, fullName: fullName, username: username, email: email)
 
-            var data = try Firestore.Encoder().encode(user)
-            data.removeValue(forKey: "id")                       // the document ID is the UID
+            var data = try FirestoreCoding.encode(user)
             data["createdAt"] = FieldValue.serverTimestamp()
 
-            let claimed = try await Self.claim(
-                username: username,
-                profile: data,
-                userRef: users.document(id),
-                usernameRef: usernames.document(username),
-                db: db
+            let claimed = try await FirestoreReservation.claim(
+                usernames.document(username),
+                data: ["uid": id],
+                with: [.init(reference: users.document(id), data: data)],
+                in: db
             )
             if claimed {
                 user.createdAt = .now
@@ -58,29 +53,5 @@ final class FirestoreUserService {
             batch.deleteDocument(usernames.document(user.username))
         }
         try await batch.commit()
-    }
-
-    /// In one transaction: if the username is free, reserve it and save the profile.
-    /// Returns false if someone already has the username.
-    /// `nonisolated`: Firestore runs the transaction block on its own queue, not the main thread.
-    nonisolated private static func claim(
-        username: String,
-        profile: [String: Any],
-        userRef: DocumentReference,
-        usernameRef: DocumentReference,
-        db: Firestore
-    ) async throws -> Bool {
-        let result = try await db.runTransaction { transaction, errorPointer -> Any? in
-            do {
-                if try transaction.getDocument(usernameRef).exists { return false }
-                transaction.setData(["uid": userRef.documentID], forDocument: usernameRef)
-                transaction.setData(profile, forDocument: userRef)
-                return true
-            } catch {
-                errorPointer?.pointee = error as NSError
-                return nil
-            }
-        }
-        return result as? Bool ?? false
     }
 }

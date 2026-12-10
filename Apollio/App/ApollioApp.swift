@@ -11,6 +11,8 @@ import SwiftUI
 struct ApollioApp: App {
     /// Shared sign-in state for the whole app (players and admins).
     @State private var session: SessionManager
+    /// Shared data services (quizzes, categories, reports).
+    @State private var services: AppServices
     /// App-wide toasts, shown above every screen (see AppToast.swift).
     @State private var toastCenter = ToastCenter()
 
@@ -19,6 +21,7 @@ struct ApollioApp: App {
         // Firebase when GoogleService-Info.plist is present, otherwise the demo accounts.
         let authService: any AuthService = FirebaseSetup.isConfigured ? FirebaseAuthService() : MockAuthService()
         _session = State(initialValue: SessionManager(authService: authService))
+        _services = State(initialValue: AppServices.live())
     }
 
     var body: some Scene {
@@ -26,6 +29,7 @@ struct ApollioApp: App {
             RootView()
                 .appToastHost()
                 .environment(session)
+                .environment(services)
                 .environment(toastCenter)
         }
     }

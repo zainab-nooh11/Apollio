@@ -80,6 +80,7 @@ struct RootView: View {
 #Preview {
     RootView()
         .environment(SessionManager.preview)
+        .environment(AppServices.preview)
         .environment(ToastCenter())
         .appToastHost()
 }
