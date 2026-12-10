@@ -16,6 +16,8 @@ protocol AdminAuthService: Sendable {
     func changePassword(current: String, new: String) async throws
     /// Checks the password, then permanently deletes the signed-in account.
     func deleteAccount(password: String) async throws
+    /// Sends the "reset your password" email to this address.
+    func sendPasswordReset(email: String) async throws
 }
 
 protocol AdminStatsService: Sendable {
@@ -53,6 +55,10 @@ actor MockAdminAuthService: AdminAuthService {
         guard password == self.password else { throw AdminAuthError.wrongPassword }
         isDeleted = true
     }
+    /// Demo: pretends the email was sent.
+    func sendPasswordReset(email: String) async throws {
+        try await Task.sleep(for: .milliseconds(700))
+    }
 }
 
 struct MockAdminStatsService: AdminStatsService {
@@ -67,58 +73,58 @@ struct MockAdminStatsService: AdminStatsService {
 // ASSUMPTION: admins are stored in Firestore at users/{uid} with role == "admin".
 // Change the collection/field names to match your teammate's data model.
 
-#if canImport(FirebaseAuth) && canImport(FirebaseFirestore)
-import FirebaseAuth
-import FirebaseFirestore
+// #if canImport(FirebaseAuth) && canImport(FirebaseFirestore)
+// import FirebaseAuth
+// import FirebaseFirestore
 
-struct FirebaseAdminAuthService: AdminAuthService {
-    func signIn(email: String, password: String) async throws -> AdminUser {
-        let uid: String
-        do {
-            uid = try await Auth.auth().signIn(withEmail: email, password: password).user.uid
-        } catch {
-            throw AdminAuthError.invalidCredentials
-        }
+// struct FirebaseAdminAuthService: AdminAuthService {
+//     func signIn(email: String, password: String) async throws -> AdminUser {
+//         let uid: String
+//         do {
+//             uid = try await Auth.auth().signIn(withEmail: email, password: password).user.uid
+//         } catch {
+//             throw AdminAuthError.invalidCredentials
+//         }
 
-        let snapshot = try await Firestore.firestore().collection("users").document(uid).getDocument()
-        let data = snapshot.data() ?? [:]
+//         let snapshot = try await Firestore.firestore().collection("users").document(uid).getDocument()
+//         let data = snapshot.data() ?? [:]
 
-        guard data["role"] as? String == "admin" else {
-            try? Auth.auth().signOut()
-            throw AdminAuthError.notAnAdministrator
-        }
+//         guard data["role"] as? String == "admin" else {
+//             try? Auth.auth().signOut()
+//             throw AdminAuthError.notAnAdministrator
+//         }
 
-        return AdminUser(id: uid, displayName: data["fullName"] as? String ?? "Admin", email: email)
-    }
+//         return AdminUser(id: uid, displayName: data["fullName"] as? String ?? "Admin", email: email)
+//     }
 
-    func signOut() throws {
-        try Auth.auth().signOut()
-    }
+//     func signOut() throws {
+//         try Auth.auth().signOut()
+//     }
 
-    func changePassword(current: String, new: String) async throws {
-        let user = try await reauthenticatedUser(password: current)
-        try await user.updatePassword(to: new)
-    }
+//     func changePassword(current: String, new: String) async throws {
+//         let user = try await reauthenticatedUser(password: current)
+//         try await user.updatePassword(to: new)
+//     }
 
-    func deleteAccount(password: String) async throws {
-        let user = try await reauthenticatedUser(password: password)
-        // Remove the profile document first, because after the account is gone we can't write any more.
-        try await Firestore.firestore().collection("users").document(user.uid).delete()
-        try await user.delete()
-    }
+//     func deleteAccount(password: String) async throws {
+//         let user = try await reauthenticatedUser(password: password)
+//         // Remove the profile document first, because after the account is gone we can't write any more.
+//         try await Firestore.firestore().collection("users").document(user.uid).delete()
+//         try await user.delete()
+//     }
 
-    /// Firebase only allows these sensitive actions right after the user proves their password again.
-    private func reauthenticatedUser(password: String) async throws -> User {
-        guard let user = Auth.auth().currentUser, let email = user.email else {
-            throw AdminAuthError.invalidCredentials
-        }
-        do {
-            let credential = EmailAuthProvider.credential(withEmail: email, password: password)
-            _ = try await user.reauthenticate(with: credential)
-        } catch {
-            throw AdminAuthError.wrongPassword
-        }
-        return user
-    }
-}
-#endif
+//     /// Firebase only allows these sensitive actions right after the user proves their password again.
+//     private func reauthenticatedUser(password: String) async throws -> User {
+//         guard let user = Auth.auth().currentUser, let email = user.email else {
+//             throw AdminAuthError.invalidCredentials
+//         }
+//         do {
+//             let credential = EmailAuthProvider.credential(withEmail: email, password: password)
+//             _ = try await user.reauthenticate(with: credential)
+//         } catch {
+//             throw AdminAuthError.wrongPassword
+//         }
+//         return user
+//     }
+// }
+// #endif

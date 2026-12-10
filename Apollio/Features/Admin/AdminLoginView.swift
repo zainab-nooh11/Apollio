@@ -9,18 +9,19 @@ import SwiftUI
 
 struct AdminLoginView: View {
     @State private var viewModel: AdminLoginViewModel
+    @State private var isShowingForgotPassword = false
     @FocusState private var focusedField: AdminLoginViewModel.Field?
 
-    private let onForgotPassword: () -> Void
+    private let sendPasswordReset: (String) async throws -> Void
     private let onLoginAsPlayer: () -> Void
 
     init(
         viewModel: AdminLoginViewModel,
-        onForgotPassword: @escaping () -> Void = {},
+        sendPasswordReset: @escaping (String) async throws -> Void = { _ in },
         onLoginAsPlayer: @escaping () -> Void = {}
     ) {
         _viewModel = State(initialValue: viewModel)
-        self.onForgotPassword = onForgotPassword
+        self.sendPasswordReset = sendPasswordReset
         self.onLoginAsPlayer = onLoginAsPlayer
     }
 
@@ -64,7 +65,7 @@ struct AdminLoginView: View {
                         ErrorBanner(message: authError)
                     }
 
-                    AppLinkButton(title: "Forgot Password?", action: onForgotPassword)
+                    AppLinkButton(title: "Forgot Password?") { isShowingForgotPassword = true }
                         .frame(maxWidth: .infinity, alignment: .trailing)
 
                     PrimaryButton(title: "Login", isLoading: viewModel.isLoading, action: submit)
@@ -79,6 +80,10 @@ struct AdminLoginView: View {
             .scrollDismissesKeyboard(.interactively)
             .appScreenBackground()
             .appNavigationBar("Login")
+            .navigationDestination(isPresented: $isShowingForgotPassword) {
+                            // The email typed on the login screen is pre-filled.
+                            AdminForgotPasswordView(email: viewModel.email, sendReset: sendPasswordReset)
+                        }
         }
     }
 

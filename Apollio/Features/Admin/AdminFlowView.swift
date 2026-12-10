@@ -36,6 +36,7 @@ final class AdminSession {
 struct AdminFlowView: View {
     @State private var session: AdminSession
     private let statsService: any AdminStatsService
+    private let contentService: any AdminContentService
     private let onLoginAsPlayer: () -> Void
 
     // Swap the defaults for FirebaseAdminAuthService() (and a Firestore-backed
@@ -43,10 +44,12 @@ struct AdminFlowView: View {
     init(
         authService: any AdminAuthService = MockAdminAuthService(),
         statsService: any AdminStatsService = MockAdminStatsService(),
+        contentService: any AdminContentService = MockAdminContentService(),
         onLoginAsPlayer: @escaping () -> Void = {}
     ) {
         _session = State(initialValue: AdminSession(authService: authService))
         self.statsService = statsService
+        self.contentService = contentService
         self.onLoginAsPlayer = onLoginAsPlayer
     }
 
@@ -56,6 +59,7 @@ struct AdminFlowView: View {
                 AdminDashboardView(
                     viewModel: AdminDashboardViewModel(admin: admin, statsService: statsService),
                     authService: session.authService,
+                    contentService: contentService,
                     onSignOut: { session.signOut() },
                     onAccountDeleted: { session.endSession() }
                 )
@@ -66,14 +70,17 @@ struct AdminFlowView: View {
                         authService: session.authService,
                         onSuccess: { session.signIn($0) }
                     ),
-                    onForgotPassword: { /* TODO: navigate to ForgotPassword */ },
-                    onLoginAsPlayer: onLoginAsPlayer
+                    sendPasswordReset: { try await session.authService.sendPasswordReset(email: $0) },
+                                        onLoginAsPlayer: onLoginAsPlayer
                 )
             }
         }
         .animation(.default, value: session.admin)
     }
 }
+
+//to login everythime: admin@apollio.com
+//password to login: Admin123!
 
 #Preview {
     AdminFlowView()
