@@ -90,6 +90,6 @@ See section 4 of `FIREBASE_SCHEMA.md`:
 
 Don't build anything that depends on these until the team decides.
 
-## 7. Claude prompts
+## 7. Feature implementation guidelines
 
-Ready-to-copy prompts for each teammate's Claude are in `Docs/Prompts/`.
+Zainab will share feature-specific implementation instructions and common development guidelines privately with each teammate. Follow these alongside the team guide and Firebase schema.
