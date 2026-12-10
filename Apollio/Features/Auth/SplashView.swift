@@ -20,8 +20,8 @@ struct SplashView: View {
         ZStack {
             Color.launchBackground.ignoresSafeArea()
 
-            // Centred at its natural size (80 pt), exactly like the launch screen image,
-            // so it doesn't jump. Same size and corners as the Welcome screen logo.
+            // Centred on the whole screen at its natural size (80 pt), exactly like the
+            // launch screen image, so it doesn't jump. Same size and corners as the Welcome logo.
             Image(.launchLogo)
                 .accessibilityHidden(true)
                 .overlay(alignment: .bottom) {
@@ -40,6 +40,8 @@ struct SplashView: View {
                     .opacity(showsTitle ? 1 : 0)
                 }
         }
+        // The launch screen centres its logo on the full screen, not the safe area.
+        .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Apollio. Learn. Play. Challenge.")
         .onAppear {

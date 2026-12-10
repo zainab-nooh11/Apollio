@@ -38,7 +38,10 @@ struct RootView: View {
         ZStack {
             switch screen {
             case .splash:
+                // Fades out a little faster than Welcome fades in, so the two
+                // logos (at different heights) barely overlap.
                 SplashView()
+                    .transition(.opacity.animation(.easeOut(duration: 0.25)))
             case .playerAuth:
                 WelcomeView(initialPath: playerStartsAtLogin ? [.login] : [],
                             onAdminLogin: { showsAdminFlow = true })
