@@ -7,35 +7,59 @@
 
 import Foundation
 
-/// Player authentication, independent of the backend.
-/// MockAuthService is used until Firebase is configured; a FirebaseAuthService
-/// will implement this same protocol, so no ViewModel or view needs to change.
+/// Authentication for players and administrators, independent of the backend.
+/// FirebaseAuthService is used when Firebase is configured; MockAuthService
+/// is used for previews and when GoogleService-Info.plist is missing.
+/// Role and status checks happen in SessionManager, so they apply to both.
 protocol AuthService: AnyObject {
     /// The user from a previous launch, if they are still signed in.
     func restoreSession() async -> AppUser?
     func signIn(email: String, password: String) async throws -> AppUser
+    /// Creates a player account with a unique username generated from the email.
     func signUp(fullName: String, email: String, password: String) async throws -> AppUser
     /// Sends a reset link. Succeeds even if no account uses the email,
     /// so the app never reveals which emails are registered.
     func sendPasswordReset(to email: String) async throws
+    /// Checks the current password, then sets the new one.
+    /// Throws `AuthError.wrongPassword` if the current one is wrong.
+    func changePassword(current: String, new: String) async throws
+    /// Checks the password, then permanently deletes the signed-in account and its profile.
+    func deleteAccount(password: String) async throws
     func signOut() throws
 }
 
-/// Errors any AuthService can throw. Messages use the Figma wording.
+/// Errors any AuthService (or SessionManager) can throw. Messages use the Figma wording where it exists.
 enum AuthError: LocalizedError, Equatable {
     case invalidCredentials
     case emailAlreadyInUse
     case weakPassword
+    case wrongPassword
+    case tooManyAttempts
+    /// An administrator tried the player Login.
+    case useAdministratorLogin
+    /// A player tried the Administrator Login.
+    case notAnAdministrator
+    case accountSuspended
+    case accountRemoved
+    /// Signed in, but users/{uid} doesn't exist.
+    case profileNotFound
     case network
     case unknown
 
     var errorDescription: String? {
         switch self {
-        case .invalidCredentials: "The email or password is incorrect."
-        case .emailAlreadyInUse:  "This email is already registered"
-        case .weakPassword:       "Use at least \(InputValidator.minimumPasswordLength) characters with a number"
-        case .network:            "Check your internet connection and try again."
-        case .unknown:            "Something went wrong. Please try again."
+        case .invalidCredentials:    "The email or password is incorrect."
+        case .emailAlreadyInUse:     "This email is already registered"
+        case .weakPassword:          "Use at least \(InputValidator.minimumPasswordLength) characters with a number"
+        case .wrongPassword:         "That password is incorrect."
+        case .tooManyAttempts:       "Too many attempts. Please wait a moment and try again."
+        case .useAdministratorLogin: "This is an administrator account. Use Administrator Login instead."
+        case .notAnAdministrator:    "This account doesn't have administrator access."
+        case .accountSuspended:      "Your account has been suspended. Contact support for help."
+        case .accountRemoved:        "This account is no longer available."
+        case .profileNotFound:       "We couldn't load your account details. Please try again."
+        case .network:               "Check your internet connection and try again."
+        case .unknown:               "Something went wrong. Please try again."
         }
     }
 }

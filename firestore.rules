@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// Apollio Firestore security rules.
+// Publish: Firebase console → Firestore Database → Rules → paste this file → Publish.
+// Anything not matched below is denied. Collections for quizzes, categories,
+// challenges and reports are added when those features move to Firestore.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Email/password accounts. Future guests (anonymous sign-in) are excluded.
+    function isRegistered() {
+      return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Admins are users/{uid} documents with role "admin", set only in the Firebase console.
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // The username in the new data is reserved for this user in usernames/.
+    function ownsUsername(uid) {
+      return getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
+    }
+
+    // users/{uid}: profiles. Private: only the owner and admins can read them.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Sign up: a new player with starting values. Nobody can create an admin.
+      allow create: if isOwner(uid) && isRegistered()
+        && request.resource.data.keys().hasOnly([
+             'fullName', 'username', 'email', 'role', 'status', 'isGuest',
+             'xp', 'level', 'streak', 'stats', 'reportCount', 'createdAt'])
+        && request.resource.data.role == 'player'
+        && request.resource.data.status == 'active'
+        && request.resource.data.isGuest == false
+        && request.resource.data.xp == 0
+        && request.resource.data.level == 1
+        && request.resource.data.streak == 0
+        && request.resource.data.reportCount == 0
+        && request.resource.data.stats == {'challengesWon': 0, 'challengesCreated': 0, 'quizzesCreated': 0}
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() > 0
+        && request.resource.data.createdAt == request.time
+        && ownsUsername(uid);
+
+      // Owner: edit name and username only (Profile). Role, status and progress are protected.
+      // Admin: change status (suspend / remove) and report count.
+      allow update: if (isOwner(uid)
+                         && changedKeys().hasOnly(['fullName', 'username'])
+                         && ownsUsername(uid))
+                    || (isAdmin() && changedKeys().hasOnly(['status', 'reportCount']));
+
+      // Delete account (the app re-checks the password first).
+      allow delete: if isOwner(uid);
+    }
+
+    // usernames/{username}: { uid }. Reserves each username so it stays unique.
+    match /usernames/{username} {
+      allow read: if isSignedIn();
+      allow create: if isRegistered()
+        && username.matches('^[a-z0-9._]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+  }
+}

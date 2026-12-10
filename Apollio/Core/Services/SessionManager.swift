@@ -8,11 +8,11 @@
 import Foundation
 import Observation
 
-/// Single source of truth for who is signed in. Created once in ApollioApp and
-/// shared through the SwiftUI environment:
+/// Single source of truth for who is signed in, player or administrator.
+/// Created once in ApollioApp and shared through the SwiftUI environment:
 ///     @Environment(SessionManager.self) private var session
-/// RootView watches `currentUser` to switch between the
-/// Welcome flow and the main tabs.
+/// RootView uses `currentUser` and its `role` to choose the Welcome flow,
+/// the admin flow or the main tabs.
 @Observable
 final class SessionManager {
     private(set) var currentUser: AppUser?
@@ -20,6 +20,7 @@ final class SessionManager {
     private(set) var isRestoring = true
 
     var isSignedIn: Bool { currentUser != nil }
+    var isPlayerSignedIn: Bool { currentUser?.role == .player }
 
     private let authService: any AuthService
 
@@ -28,13 +29,30 @@ final class SessionManager {
     }
 
     /// Restores the previous session at launch.
+    /// Only player sessions are restored for now: the admin flow always starts at
+    /// Administrator Login until it can take over an existing admin session.
     func restoreSession() async {
-        currentUser = await authService.restoreSession()
-        isRestoring = false
+        defer { isRestoring = false }
+        guard let user = await authService.restoreSession() else { return }
+        guard user.role == .player, (try? check(user, signingInAs: .player)) != nil else {
+            try? authService.signOut()
+            return
+        }
+        currentUser = user
     }
 
-    func signIn(email: String, password: String) async throws {
-        currentUser = try await authService.signIn(email: normalized(email), password: password)
+    /// Signs in on the player Login (`.player`) or Administrator Login (`.admin`).
+    /// An account with the other role, or a suspended or removed account,
+    /// is signed out again and an error explains why.
+    func signIn(email: String, password: String, as role: UserRole = .player) async throws {
+        let user = try await authService.signIn(email: normalized(email), password: password)
+        do {
+            try check(user, signingInAs: role)
+        } catch {
+            try? authService.signOut()
+            throw error
+        }
+        currentUser = user
     }
 
     func signUp(fullName: String, email: String, password: String) async throws {
@@ -49,9 +67,32 @@ final class SessionManager {
         try await authService.sendPasswordReset(to: normalized(email))
     }
 
+    func changePassword(current: String, new: String) async throws {
+        try await authService.changePassword(current: current, new: new)
+    }
+
+    /// Deletes the account and its profile, then ends the session.
+    func deleteAccount(password: String) async throws {
+        try await authService.deleteAccount(password: password)
+        currentUser = nil
+    }
+
     func signOut() throws {
         try authService.signOut()
         currentUser = nil
+    }
+
+    // MARK: Helpers
+
+    private func check(_ user: AppUser, signingInAs role: UserRole) throws {
+        switch user.status {
+        case .active: break
+        case .suspended: throw AuthError.accountSuspended
+        case .removed: throw AuthError.accountRemoved
+        }
+        guard user.role == role else {
+            throw role == .admin ? AuthError.notAnAdministrator : AuthError.useAdministratorLogin
+        }
     }
 
     private func normalized(_ email: String) -> String {
