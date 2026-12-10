@@ -154,11 +154,6 @@ private struct QuizEditSection: View {
             .padding(.top, AppSpacing.small)
 
         QuestionList(quiz: quiz)
-
-        NavigationLink(value: QuestionFormRoute(quizID: quiz.id, questionID: nil)) {
-            AdminSecondaryLabel(title: "Add Question")
-        }
-        .buttonStyle(.plain)
     }
 }
 
