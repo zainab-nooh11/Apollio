@@ -111,8 +111,9 @@ struct WelcomeView: View {
                 Image(.appLogo)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 88, height: 88)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    // Same size and corners as the splash logo (LaunchLogo, 80 pt).
+                    .frame(width: 80, height: 80)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .appCardShadow()
                     .accessibilityHidden(true)
 

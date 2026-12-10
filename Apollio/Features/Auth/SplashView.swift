@@ -14,11 +14,14 @@ import SwiftUI
 struct SplashView: View {
     @State private var showsTitle = false
 
+    private static let logoToTitleSpacing = AppSpacing.small
+
     var body: some View {
         ZStack {
             Color.launchBackground.ignoresSafeArea()
 
-            // Centred exactly like the launch screen image (192 pt), so it doesn't jump.
+            // Centred at its natural size (80 pt), exactly like the launch screen image,
+            // so it doesn't jump. Same size and corners as the Welcome screen logo.
             Image(.launchLogo)
                 .accessibilityHidden(true)
                 .overlay(alignment: .bottom) {
@@ -31,7 +34,9 @@ struct SplashView: View {
                             .foregroundStyle(Color.brandBlueText)
                     }
                     .fixedSize()
-                    .offset(y: 100)
+                    // Places the text just below the logo (same gap as on Welcome)
+                    // without moving the logo off-centre.
+                    .alignmentGuide(.bottom) { _ in -Self.logoToTitleSpacing }
                     .opacity(showsTitle ? 1 : 0)
                 }
         }
