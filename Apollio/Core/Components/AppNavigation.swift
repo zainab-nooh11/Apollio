@@ -15,18 +15,23 @@ extension View {
     }
 }
 
-/// "APOLLIO" eyebrow plus large title shown under the toolbar (Figma login/sign-up headers).
-/// Optional subtitle line underneath (Figma: Sign Up, Forgot Password).
+/// Large title shown under the toolbar, with an optional subtitle line underneath
+/// (Figma: Login, Sign Up, Forgot Password).
+///
+/// `eyebrow` is a small label above the title. It is hidden by default so screens stay
+/// consistent; pass one only where it adds meaning (e.g. "ADMIN" on admin screens).
 struct ScreenHeader: View {
-    var eyebrow: String = "APOLLIO"
+    var eyebrow: String? = nil
     let title: String
     var subtitle: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(eyebrow)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(Color.brandBlueText)
+            if let eyebrow {
+                Text(eyebrow)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.brandBlueText)
+            }
             Text(title)
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
