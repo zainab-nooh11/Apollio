@@ -16,6 +16,8 @@ protocol AdminAuthService: Sendable {
     func changePassword(current: String, new: String) async throws
     /// Checks the password, then permanently deletes the signed-in account.
     func deleteAccount(password: String) async throws
+    /// Sends the "reset your password" email to this address.
+    func sendPasswordReset(email: String) async throws
 }
 
 protocol AdminStatsService: Sendable {
@@ -52,6 +54,10 @@ actor MockAdminAuthService: AdminAuthService {
         try await Task.sleep(for: .milliseconds(700))
         guard password == self.password else { throw AdminAuthError.wrongPassword }
         isDeleted = true
+    }
+    /// Demo: pretends the email was sent.
+    func sendPasswordReset(email: String) async throws {
+        try await Task.sleep(for: .milliseconds(700))
     }
 }
 
