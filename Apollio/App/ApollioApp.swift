@@ -15,6 +15,10 @@ struct ApollioApp: App {
     /// App-wide toasts, shown above every screen (see AppToast.swift).
     @State private var toastCenter = ToastCenter()
 
+    init() {
+        FirebaseSetup.configure()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
