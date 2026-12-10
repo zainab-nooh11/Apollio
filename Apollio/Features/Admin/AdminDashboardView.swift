@@ -106,6 +106,11 @@ struct AdminDashboardView: View {
             DeleteAccountView(
                 viewModel: DeleteAccountViewModel(authService: authService, onDeleted: onAccountDeleted)
             )
+        case .forgotPassword:
+                    AdminForgotPasswordView(
+                        email: viewModel.admin.email,
+                        sendReset: { try await authService.sendPasswordReset(email: $0) }
+                    )
         default:
             // Replace each of these with the real screen as we build them.
             ComingSoonView(title: route.title)
