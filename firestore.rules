@@ -269,6 +269,24 @@ service cloud.firestore {
             || data.get('revealedAnswerIndex', null) == null);
     }
 
+    function isValidChallengeName(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 50;
+    }
+
+    // Host status flow: draft → waiting → live → completed (admins: removed, below).
+    function isValidStatusChange(from, to) {
+      return from == to
+        || (from == 'draft' && to == 'waiting')
+        || (from == 'waiting' && to == 'live')
+        || (from == 'live' && to == 'completed');
+    }
+
+    // A join code in the challenge must be reserved for it in joinCodes/ (same transaction).
+    function hasReservedJoinCode(challengeId, data) {
+      return data.get('joinCode', null) == null
+        || getAfter(/databases/$(database)/documents/joinCodes/$(data.joinCode)).data.challengeId == challengeId;
+    }
+
     // challenges/{id}
     match /challenges/{challengeId} {
       // Open one by ID (e.g. after a join-code lookup): anything but someone else's draft.
@@ -292,6 +310,8 @@ service cloud.firestore {
         && request.resource.data.reportCount == 0
         && hasValidPlayerLimits(request.resource.data)
         && hidesAnswers(request.resource.data)
+        && isValidChallengeName(request.resource.data)
+        && hasReservedJoinCode(challengeId, request.resource.data)
         && canHostQuiz(request.resource.data.quizId);
 
       allow update: if
@@ -299,9 +319,23 @@ service cloud.firestore {
         (isOwner(resource.data.hostId)
           && resource.data.status != 'removed'
           && request.resource.data.status in ['draft', 'waiting', 'live', 'completed']
+          && isValidStatusChange(resource.data.status, request.resource.data.status)
           && !changedKeys().hasAny(['hostId', 'reportCount', 'createdAt'])
           && hasValidPlayerLimits(request.resource.data)
-          && hidesAnswers(request.resource.data))
+          && hidesAnswers(request.resource.data)
+          && isValidChallengeName(request.resource.data)
+          // The quiz changes only in a draft, and must still be one the host may use
+          // when it changes or the lobby opens.
+          && (!changedKeys().hasAny(['quizId']) || resource.data.status == 'draft')
+          && ((!changedKeys().hasAny(['quizId']) && request.resource.data.status != 'waiting')
+              || resource.data.status == 'waiting'
+              || canHostQuiz(request.resource.data.quizId))
+          && (!changedKeys().hasAny(['joinCode']) || hasReservedJoinCode(challengeId, request.resource.data))
+          // Players change playerCount when joining or leaving. The host only lowers it
+          // by 1, when removing a player from the waiting room.
+          && (!changedKeys().hasAny(['playerCount'])
+              || (resource.data.status == 'waiting'
+                  && request.resource.data.playerCount == resource.data.playerCount - 1)))
         // Player joins a waiting room: playerCount + 1 in the same batch as their players/ document.
         || (isRegistered()
           && resource.data.status == 'waiting'

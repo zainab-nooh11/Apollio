@@ -157,6 +157,100 @@ test('answer: player cannot read another player\'s answer', () => assertFails(db
 test('answer: host lists all answers for a question', () => assertSucceeds(db('alice').collection('challenges/live/answers').where('questionIndex', '==', 0).get()));
 test('leave live: player sets hasLeft', () => assertSucceeds(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true })));
 
+// ── Challenge setup (Feature 2): drafts, settings, opening the lobby
+const seed = (path, data) => env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(path).set(data));
+const draft = (extra = {}) => seed('challenges/draft1', challenge({ status: 'draft', ...extra }));
+// Opens the lobby like the app: reserve joinCodes/{code} and update the challenge in one transaction.
+const openLobby = (uid, id, code, extra = {}) => {
+  const d = db(uid);
+  return d.runTransaction(async (t) => {
+    await t.get(d.doc(`joinCodes/${code}`));
+    t.set(d.doc(`joinCodes/${code}`), { challengeId: id, hostId: uid });
+    t.set(d.doc(`challenges/${id}`), { status: 'waiting', joinCode: code, ...extra }, { merge: true });
+  });
+};
+
+test('setup: host saves a new draft', () => assertSucceeds(db('alice').doc('challenges/new').set(challenge({ status: 'draft', createdAt: FV.serverTimestamp() }))));
+test('setup: empty challenge name rejected', () => assertFails(db('alice').doc('challenges/new').set(challenge({ status: 'draft', name: '' }))));
+test('setup: challenge name over 50 characters rejected', () => assertFails(db('alice').doc('challenges/new').set(challenge({ status: 'draft', name: 'x'.repeat(51) }))));
+test('setup: cannot create a challenge that is already live', () => assertFails(db('alice').doc('challenges/new').set(challenge({ status: 'live' }))));
+test('setup: host edits a draft\'s settings', async () => {
+  await draft();
+  await assertSucceeds(db('alice').doc('challenges/draft1').update({ name: 'Friday Night', visibility: 'private', maxPlayers: 50 }));
+});
+test('setup: editing a draft to 51 players rejected', async () => {
+  await draft();
+  await assertFails(db('alice').doc('challenges/draft1').update({ maxPlayers: 51 }));
+});
+test('setup: another player cannot edit or read someone\'s draft', async () => {
+  await draft();
+  await assertFails(db('bob').doc('challenges/draft1').update({ name: 'Mine now' }));
+  await assertFails(db('bob').doc('challenges/draft1').get());
+});
+test('setup: host lists their own challenges (drafts included)', async () => {
+  await draft();
+  await assertSucceeds(db('alice').collection('challenges').where('hostId', '==', 'alice').get());
+});
+test('setup: listing another host\'s challenges rejected', () => assertFails(db('bob').collection('challenges').where('hostId', '==', 'alice').get()));
+test('setup: a draft switches to another quiz the host may use', async () => {
+  await draft();
+  await assertSucceeds(db('alice').doc('challenges/draft1').update({ quizId: 'privQuiz' }));
+});
+test('setup: a draft cannot switch to someone else\'s private quiz', async () => {
+  await draft({ hostId: 'bob' });
+  await assertFails(db('bob').doc('challenges/draft1').update({ quizId: 'privQuiz' }));
+});
+test('setup: the quiz cannot change once the lobby is open', () => assertFails(db('alice').doc('challenges/ch1').update({ quizId: 'privQuiz' })));
+test('lobby: host opens the lobby with a reserved join code', async () => {
+  await draft();
+  await assertSucceeds(openLobby('alice', 'draft1', '123456'));
+});
+test('lobby: a new challenge opens straight into the lobby with its code', () => {
+  const d = db('alice');
+  return assertSucceeds(d.runTransaction(async (t) => {
+    await t.get(d.doc('joinCodes/654321'));
+    t.set(d.doc('joinCodes/654321'), { challengeId: 'fresh', hostId: 'alice' });
+    t.set(d.doc('challenges/fresh'), challenge({ joinCode: '654321' }));
+  }));
+});
+test('lobby: a join code not reserved for the challenge rejected', async () => {
+  await draft();
+  await seed('joinCodes/111111', { challengeId: 'ch1', hostId: 'alice' });
+  await assertFails(db('alice').doc('challenges/draft1').update({ status: 'waiting', joinCode: '111111' }));
+});
+test('lobby: a code already used by another challenge cannot be taken', async () => {
+  await draft();
+  await seed('joinCodes/222222', { challengeId: 'ch1', hostId: 'alice' });
+  await assertFails(openLobby('alice', 'draft1', '222222'));
+});
+test('lobby: cannot open the lobby once the quiz is no longer published', async () => {
+  await draft({ hostId: 'bob' });
+  await seed('quizzes/pubQuiz', quiz('alice', 'public', 'draft'));
+  await assertFails(openLobby('bob', 'draft1', '333333'));
+});
+test('status: a draft cannot skip the lobby and go live', async () => {
+  await draft();
+  await assertFails(db('alice').doc('challenges/draft1').update({ status: 'live' }));
+});
+test('status: a completed challenge cannot be reopened', async () => {
+  await seed('challenges/done', challenge({ status: 'completed' }));
+  await assertFails(db('alice').doc('challenges/done').update({ status: 'waiting' }));
+});
+test('status: a waiting challenge cannot go back to draft', () => assertFails(db('alice').doc('challenges/ch1').update({ status: 'draft' })));
+test('players: host cannot raise playerCount', () => assertFails(db('alice').doc('challenges/ch1').update({ playerCount: 1 })));
+test('delete: host deletes an empty draft', async () => {
+  await draft();
+  await assertSucceeds(db('alice').doc('challenges/draft1').delete());
+});
+test('delete: host deletes an empty waiting challenge and frees its code', async () => {
+  await seed('joinCodes/444444', { challengeId: 'ch1', hostId: 'alice' });
+  const d = db('alice'); const b = d.batch();
+  b.delete(d.doc('challenges/ch1')); b.delete(d.doc('joinCodes/444444'));
+  await assertSucceeds(b.commit());
+});
+test('delete: host cannot delete a challenge players have joined', () => assertFails(db('alice').doc('challenges/live').delete()));
+test('delete: another player cannot delete a challenge', () => assertFails(db('bob').doc('challenges/ch1').delete()));
+
 // ── Admin and reports
 test('admin: removes a challenge', () => assertSucceeds(db('admin').doc('challenges/live').update({ status: 'removed' })));
 test('admin: player cannot remove a challenge', () => assertFails(db('bob').doc('challenges/ch1').update({ status: 'removed' })));

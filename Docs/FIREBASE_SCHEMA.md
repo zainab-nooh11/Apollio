@@ -31,6 +31,7 @@ The **single source of truth** for Apollio's Firestore data. Every feature reads
 | Quizzes | `@Environment(AppServices.self) var services` → `services.quizzes` (`QuizService`) |
 | Categories | `services.categories` (`CategoryService`) |
 | Reporting | `services.reports` (`ReportService`) |
+| Challenges (host) | `services.challenges` (`ChallengeService`): list your hosted challenges, save drafts, open the lobby, delete |
 | Errors | `ServiceError` (data) and `AuthError` (sign-in). Both have user-friendly messages |
 | Previews | `.environment(SessionManager.preview)` and `.environment(AppServices.preview)` |
 
@@ -161,21 +162,21 @@ Fields: `quizId`, `ownerId`. The code is 6 characters, letters and digits with a
 
 ### `challenges/{id}` (Features 2–4, 8, 11–12)
 
-One shared Swift model, `Challenge`, used by the host (Zainab) and players (Layal). It's added to `Core/Models` at the start of Feature 2. See "Moving Play to the shared `Challenge`" below.
+One shared Swift model, `Challenge` (`Core/Models/Challenge.swift`), used by the host (Zainab), players (Layal) and admins (Zahra). The same file has `ChallengePlayer`, `ChallengeAnswer`, `LiveQuestion` (`currentQuestion`) and `PlayerResult` (one entry of `results`). See "Moving Play to the shared `Challenge`" below.
 
 | Field | Type | Notes |
 |---|---|---|
-| name | string | Set by the host |
+| name | string | Set by the host. Rule: 1–50 characters |
 | hostId, hostName | string | Rule: can't change. The host isn't a player |
-| quizId, quizTitle | string | Rule: a published quiz that's public or the host's own |
+| quizId, quizTitle | string | Rule: a published quiz that's public or the host's own, checked at creation, when it changes and when the lobby opens. Changes only while `draft` |
 | categoryId, categoryName | string | Copied from the quiz, for Discover filters and display |
 | questionCount | int | For display, without loading the questions |
 | secondsPerQuestion | int or null | From the quiz. `null` = no limit: the host moves to the next question |
 | visibility | `"public"` \| `"private"` | Rule: private challenges never appear in other players' lists |
 | maxPlayers | int | **2–50**, host not counted. Rule enforced. (The Design Document says 2–30; raised to 50 by team decision) |
-| playerCount | int | Changes by ±1 only together with a `players/` document being added or removed |
-| status | `"draft"` \| `"waiting"` \| `"live"` \| `"completed"` \| `"removed"` | Host: draft → waiting → live → completed. Admins can only set `removed` |
-| joinCode | string? | 6 digits, reserved in `joinCodes/`. Set when the lobby opens |
+| playerCount | int | Changes by ±1 only together with a `players/` document being added or removed. Rule: the host can only lower it by 1 (removing a player while `waiting`) |
+| status | `"draft"` \| `"waiting"` \| `"live"` \| `"completed"` \| `"removed"` | Rule: the host moves only forward, draft → waiting → live → completed (a new challenge may start as `draft` or `waiting`). Admins can only set `removed` |
+| joinCode | string? | 6 digits, reserved in `joinCodes/`. Set when the lobby opens. Rule: must be reserved for this challenge (same transaction) |
 | currentQuestionIndex | int | Host-controlled. `-1` before the first question |
 | currentQuestion | map? `{text, options, type}` | The question being played, **without the answer**. Rule: no other keys |
 | questionStartedAt | timestamp | Server time. Countdown deadline = this + `secondsPerQuestion` |
@@ -245,16 +246,20 @@ Rules:
 - **XP and stats (Feature 4):** each player adds their own `xpEarned` to `users/{uid}.xp` once. A rule checks the amount against the challenge's `results` and marks it claimed.
 - `challengesCreated` and `quizzesCreated` (Profile) use count queries, so they can't be faked or drift.
 
+#### Challenge setup (Feature 2)
+
+- **Draft:** `ChallengeService.saveDraft` creates the challenge (or updates a draft's settings) with `status = "draft"` and no join code. Only the host can read or list it.
+- **Open the lobby:** `openLobby` reserves `joinCodes/{code}` and writes the challenge (`status = "waiting"`, `joinCode`) **in one transaction**, for a new challenge or a draft. It retries with a new code if one is taken.
+- **Delete:** a challenge nobody has joined (`playerCount == 0`), together with its `joinCodes/` reservation.
+- **My Challenges:** one query, `hostId == myUid` (no index needed), sorted by `createdAt` in the app.
+
 #### Moving Play to the shared `Challenge`
 
-Layal's `Challenge` (`Features/Play/PlayModels.swift`) has the same name, and two types can't share it. Both changes must land in one PR so `main` never breaks:
+Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and two types can't share it. Done on `feature/challenge-creation` (with Zainab's approval) so the branch builds:
 
-1. Zainab creates `Core/Models/Challenge.swift` on a branch, e.g. `feature/challenge-model`. It keeps Layal's property names as read-only helpers: `title`, `code`, `category`, `players`, `isPublic` and `displayCode`. It also has an initializer matching her preview samples.
-2. Layal branches from it and:
-   - deletes her `Challenge` struct
-   - fixes the 4 places that use `secondsPerQuestion` as a non-optional `Int`
-   - builds and opens the PR
-3. After that, her views keep working. Her `Participant` comes from `ChallengePlayer`. During the game, her question comes from the challenge's `currentQuestion`, and the answer from `revealedAnswerIndex`.
+1. `Core/Models/Challenge.swift` keeps Layal's property names as read-only helpers: `title`, `code`, `category`, `players`, `isPublic` and `displayCode`. It also has an initializer matching her preview samples.
+2. Her `Challenge` struct was deleted from `PlayModels.swift`, and `LiveQuestionViewModel` uses `secondsPerQuestion ?? 20` (now `Int?`; `nil` = no limit) until her Firestore play (Stage 5) replaces that flow. No other Play file changed.
+3. Layal reviews these two files in the joint PR. Her `Participant` will come from `ChallengePlayer`. During the game, her question comes from the challenge's `currentQuestion`, and the answer from `revealedAnswerIndex`.
 
 ---
 

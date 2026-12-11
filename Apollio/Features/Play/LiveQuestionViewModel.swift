@@ -25,10 +25,14 @@ final class LiveQuestionViewModel {
     private var answers: [SubmittedAnswer] = []
     private var timerTask: Task<Void, Never>?
 
+    /// The shared Challenge uses nil for "no time limit". Until the live game is connected
+    /// (Stage 5), this preview flow keeps a 20-second countdown in that case.
+    private var secondsPerQuestion: Int { challenge.secondsPerQuestion ?? 20 }
+
     init(challenge: Challenge, service: any PlayService) {
         self.challenge = challenge
         self.service = service
-        self.secondsLeft = challenge.secondsPerQuestion
+        self.secondsLeft = challenge.secondsPerQuestion ?? 20
     }
 
     // MARK: Derived state for the view
@@ -86,7 +90,7 @@ final class LiveQuestionViewModel {
         if secondsLeft <= 0 {
             secondsLeft = 0
             phase = .timeUp
-            record(selected: nil, seconds: challenge.secondsPerQuestion)
+            record(selected: nil, seconds: secondsPerQuestion)
         }
     }
 
@@ -96,7 +100,7 @@ final class LiveQuestionViewModel {
     func select(_ option: Int) {
         guard phase == .answering, let question else { return }
         selected = option
-        record(selected: option, seconds: challenge.secondsPerQuestion - secondsLeft)
+        record(selected: option, seconds: secondsPerQuestion - secondsLeft)
         phase = (option == question.correctIndex) ? .correct : .wrong
     }
 
@@ -106,7 +110,7 @@ final class LiveQuestionViewModel {
         if index + 1 < questions.count {
             index += 1
             selected = nil
-            secondsLeft = challenge.secondsPerQuestion
+            secondsLeft = secondsPerQuestion
             phase = .answering
             return nil
         }

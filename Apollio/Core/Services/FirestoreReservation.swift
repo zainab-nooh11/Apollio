@@ -12,7 +12,9 @@ import FirebaseFirestore
 /// creating a document whose ID is that value, e.g. usernames/sara.ali.
 enum FirestoreReservation {
     /// A write done in the same transaction as the reservation.
-    struct Write {
+    /// `nonisolated`: a plain value that `claim` reads inside the transaction block,
+    /// off the main thread (the project's default isolation is MainActor).
+    nonisolated struct Write {
         let reference: DocumentReference
         let data: [String: Any]
         var merge = false
