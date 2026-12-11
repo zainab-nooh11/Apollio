@@ -1,0 +1,285 @@
+# Apollio Firebase Schema
+
+The **single source of truth** for Apollio's Firestore data. Every feature reads and writes data exactly as described here.
+
+- **Owner:** Zainab (team leader). Ask Zainab before adding a collection or field, or changing a meaning.
+- **Plan:** Firebase **Spark (free)**. Don't enable billing or paid products: Storage, Cloud Functions, Identity Platform, extensions.
+- **Security rules:** `firestore.rules` in the repository root. They enforce everything marked "rule" below.
+
+---
+
+## 1. Conventions
+
+| Topic | Convention |
+|---|---|
+| Collections | Plural, lowercase, e.g. `quizzes`, `challenges` |
+| Fields | camelCase, e.g. `ownerId`, `secondsPerQuestion` |
+| Enum values | Lowercase strings, e.g. `"published"`, `"multipleChoice"` |
+| Dates | Firestore Timestamps, set by the server (`FieldValue.serverTimestamp()`) |
+| IDs | The document ID is the model's `id` and is **not** stored as a field. User documents use the Firebase Auth UID |
+| References | Store IDs, not names (e.g. `categoryId`). Copy a name only for display in lists (e.g. `ownerName`) |
+| Unique values | A reservation document whose ID is the value (`usernames/`, `shareCodes/`, `joinCodes/`) |
+| Optional fields | New fields must be optional (`String?`) or have a default, so older documents still decode |
+| Swift models | In `Apollio/Core/Models`. Convert with `FirestoreCoding` (`Core/Services`) |
+
+## 2. Shared code (Core)
+
+| Need | Use |
+|---|---|
+| Who is signed in | `@Environment(SessionManager.self) var session` → `session.currentUser` (`AppUser`) |
+| Sign out, change password, delete account | `SessionManager.signOut()`, `changePassword(current:new:)`, `deleteAccount(password:)` |
+| Quizzes | `@Environment(AppServices.self) var services` → `services.quizzes` (`QuizService`) |
+| Categories | `services.categories` (`CategoryService`) |
+| Reporting | `services.reports` (`ReportService`) |
+| Errors | `ServiceError` (data) and `AuthError` (sign-in). Both have user-friendly messages |
+| Previews | `.environment(SessionManager.preview)` and `.environment(AppServices.preview)` |
+
+Without `GoogleService-Info.plist`, the app uses in-memory mocks with sample data. Demo accounts: `player@apollio.com` / `Player123`, `admin@apollio.com` / `Admin123!`.
+
+---
+
+## 3. Collections
+
+### `users/{uid}` (`AppUser`)
+
+| Field | Type | Notes |
+|---|---|---|
+| fullName | string | Editable by the owner |
+| username | string | Unique, lowercase `[a-z0-9._]`, 3–20 characters. Generated from the email at sign up. Editable by the owner, reserved in `usernames/` |
+| email | string | Lowercase |
+| role | `"player"` \| `"admin"` | Rule: always `player` at sign up. Admins are set only in the console |
+| status | `"active"` \| `"suspended"` \| `"removed"` | Rule: admins only. `removed` is a soft delete (the app can't delete someone else's login on Spark). Login rejects suspended and removed accounts |
+| isGuest | bool | Reserved for guest play (not built) |
+| xp, level, streak | int | Start at 0, 1, 0. Updated from challenge results (see Scoring). Rules added in Feature 4 |
+| stats | map `{challengesWon, challengesCreated, quizzesCreated}` | Ints. `challengesWon` comes from results. Show created counts with count queries (`quizzes` by `ownerId`, `challenges` by `hostId`), not these fields |
+| reportCount | int | Raised by 1 for each report. Admins can reset it |
+| createdAt | timestamp | Server |
+
+"Reported" isn't a status: a user is *reported* when `reportCount > 0` or an open report targets them.
+
+**Access:** only the owner and admins can read a profile. Show other players by the name copied into the challenge (`players/`), not by reading `users/`.
+
+### `users/{uid}/warnings/{id}` (`UserWarning`)
+
+Fields: `message`, `adminId`, `isRead`, `createdAt`. Created by admins (warnings, and "Notify the creator" in moderation). The user can only mark it read.
+
+### `usernames/{username}`
+
+Field: `uid`. Reserves the username. Delete the old one and create the new one in the same transaction when a username changes.
+
+### `categories/{id}` (`QuizCategory`)
+
+| Field | Type | Notes |
+|---|---|---|
+| name | string | |
+| description | string | |
+| isVisible | bool | When false, creators can't pick it for new quizzes |
+| isBahrain | bool | Bahrain-focused category |
+
+Everyone signed in reads; only admins write. Usage statistics use `CategoryService.quizCount(inCategory:)`, a count query, so no counters are stored. That query works for admins only (Feature 8).
+
+**Starter categories:** add these in the console, or through the admin Categories screen once it's built:
+
+| Document ID | name | isBahrain |
+|---|---|---|
+| general | General Knowledge | false |
+| science | Tech & Science | false |
+| sports | Sports | false |
+| history | History | false |
+| bahrain-history | Bahrain History | true |
+| bahrain-culture | Bahrain Culture & Landmarks | true |
+
+Each also needs `description` (string, can be empty) and `isVisible` (`true`).
+
+### `quizzes/{id}` (`Quiz`)
+
+| Field | Type | Notes |
+|---|---|---|
+| ownerId | string | The creator's UID. Rule: can't change |
+| ownerName | string | For display |
+| title | string | Required |
+| description | string | Optional text, empty if none |
+| categoryId | string | `categories/{id}` |
+| difficulty | `"easy"` \| `"medium"` \| `"hard"` | |
+| secondsPerQuestion | int or null | 10, 20 or 30. `null` means no time limit |
+| visibility | `"public"` \| `"private"` | Private quizzes are opened by share code or ID |
+| status | `"draft"` \| `"published"` \| `"removed"` | Owner: draft or published, with no approval step. Admin: removed |
+| shuffleQuestions, shuffleAnswers | bool | |
+| language | string | `"en"`, `"ar"`, … |
+| questions | array of `Question` | Up to 100 |
+| shareCode | string? | Set by `QuizService.shareCode(for:)`. Rule: must be reserved for this quiz |
+| playCount | int | +1 when a challenge using it completes |
+| reportCount | int | +1 per report |
+| createdAt, updatedAt | timestamp | Server |
+
+**`Question`** (an item in `questions`): `id` (string UUID), `type` (`"multipleChoice"` \| `"trueFalse"`), `text`, `options` (2–4 strings; true or false uses `["True", "False"]`), and in Swift `correctIndex` (int). **`correctIndex` is not stored in the quiz document**: see `private/answers` below.
+
+### `quizzes/{id}/private/answers`
+
+Field: `answers`, a map of question `id` → correct index, e.g. `{ "q1": 0, "q2": 3 }`.
+
+- Kept apart from the quiz so players can't read correct answers.
+- Rule: readable by the owner, admins, and users allowed to host the quiz (published, and public or their own). Written only by the owner or an admin, together with the quiz.
+- `QuizService` handles this automatically. Teammates keep using `Question.correctIndex`:
+  - `quiz(id:)` and `quizzes(ownedBy:)` fill in the answers when the user may see them.
+  - `publicQuizzes()` and quizzes you can't see answers for have `correctIndex == Question.hiddenAnswer` (`-1`); check `question.isAnswerHidden`.
+  - `create` and `update` save the answers to `private/answers`. Hidden answers are never overwritten.
+- **Known limit:** anyone may host a public quiz, and the host sees the answers (Design Document). So a player could read a public quiz's answers by hosting it themselves. Private quizzes are fully protected, and challenge players never receive an answer before the question closes.
+
+**Migration:** quizzes saved before this change still have `correctIndex` inside `questions`. They keep working (the app reads it), but those answers are readable. To fix one: open it as the owner in the app and save it once, which moves the answers. If the only quizzes are test data, deleting them in the console is simplest. Check in the console: Firestore → `quizzes` → open a quiz → `questions` → if any item has `correctIndex`, it needs this.
+
+"Reported" isn't a status here either: it is `reportCount > 0`. Admin "Remove" sets `status = "removed"`. The owner's Delete removes the document.
+
+Statuses shown in Manage Your Quizzes: Draft, Published, and Removed (by an admin). There are no "In Review" or "Rejected" states (team decision): quizzes need no approval, and admins moderate after publishing.
+
+Planned for Feature 15, to be confirmed before adding:
+- `sortOrder` (int?) for reordering
+- Average score and hardest question: computed from challenge results once Feature 4 stores them
+- Rating: no rating feature exists yet; to be discussed
+
+### `shareCodes/{code}`
+
+Fields: `quizId`, `ownerId`. The code is 6 characters, letters and digits with at least one letter, e.g. `K7QM2P`. **Never** all digits, so it can't be confused with a challenge join code.
+
+### `reports/{id}` (`Report`)
+
+| Field | Type | Notes |
+|---|---|---|
+| targetType | `"quiz"` \| `"question"` \| `"challenge"` \| `"user"` | |
+| targetId | string | ID of the item (for a question, the question's `id`) |
+| quizId | string? | The quiz that contains the question |
+| targetTitle | string | Shown in the admin list |
+| reason | string | Required |
+| source | `"player"` \| `"ai"` | AI moderation reports use `ai` |
+| reporterId | string | The UID who sent it |
+| status | `"open"` \| `"resolved"` | |
+| resolution | string? | `"kept"`, `"edited"`, `"removed"`, … |
+| resolvedBy | string? | Admin UID |
+| createdAt, resolvedAt | timestamp | |
+
+`ReportService.submit` saves the report and raises the target's `reportCount` in one batch. Only admins read and resolve reports.
+
+### `challenges/{id}` (Features 2–4, 8, 11–12)
+
+One shared Swift model, `Challenge`, used by the host (Zainab) and players (Layal). It's added to `Core/Models` at the start of Feature 2. See "Moving Play to the shared `Challenge`" below.
+
+| Field | Type | Notes |
+|---|---|---|
+| name | string | Set by the host |
+| hostId, hostName | string | Rule: can't change. The host isn't a player |
+| quizId, quizTitle | string | Rule: a published quiz that's public or the host's own |
+| categoryId, categoryName | string | Copied from the quiz, for Discover filters and display |
+| questionCount | int | For display, without loading the questions |
+| secondsPerQuestion | int or null | From the quiz. `null` = no limit: the host moves to the next question |
+| visibility | `"public"` \| `"private"` | Rule: private challenges never appear in other players' lists |
+| maxPlayers | int | **2–50**, host not counted. Rule enforced. (The Design Document says 2–30; raised to 50 by team decision) |
+| playerCount | int | Changes by ±1 only together with a `players/` document being added or removed |
+| status | `"draft"` \| `"waiting"` \| `"live"` \| `"completed"` \| `"removed"` | Host: draft → waiting → live → completed. Admins can only set `removed` |
+| joinCode | string? | 6 digits, reserved in `joinCodes/`. Set when the lobby opens |
+| currentQuestionIndex | int | Host-controlled. `-1` before the first question |
+| currentQuestion | map? `{text, options, type}` | The question being played, **without the answer**. Rule: no other keys |
+| questionStartedAt | timestamp | Server time. Countdown deadline = this + `secondsPerQuestion` |
+| answersOpen | bool | The host opens a question, then closes it when time is up or everyone answered |
+| revealedAnswerIndex | int or null | The correct answer, set by the host only after closing the question. Rule: must be null while `answersOpen` |
+| results | map? `{uid: {name, score, correctCount, totalSeconds, rank, xpEarned}}` | Final leaderboard, written once by the host at the end |
+| reportCount | int | |
+| createdAt, startedAt, endedAt | timestamp | Server |
+
+Rule: a challenge never holds the full question list (`questions`). The host keeps it on their device.
+
+**`challenges/{id}/players/{uid}`** (`ChallengePlayer`)
+
+| Field | Type | Who writes |
+|---|---|---|
+| name | string | Player, when joining |
+| isReady | bool | Player, while waiting |
+| hasLeft | bool | Player, when leaving a live challenge |
+| joinedAt | timestamp | Server |
+
+Scores aren't stored here: they're in the challenge's `results` (one write instead of 50).
+
+- **Join (transaction):** create your `players/{uid}` and raise `playerCount` by 1. Rules reject it if the room is full, not `waiting`, or you're the host.
+- **Leave a waiting room:** delete your document and lower `playerCount` by 1 in one batch. The host removes a player the same way.
+
+**`challenges/{id}/answers/{questionIndex}_{uid}`** (`ChallengeAnswer`)
+
+Fields: `playerId`, `questionIndex`, `selectedIndex` (int, or null/missing when time ran out), `answeredAt` (server time).
+
+Rules:
+- Only for the current question, while `answersOpen` is true, and before the deadline (plus 2 seconds for network delay).
+- One per player per question. They can't be changed or deleted.
+- Only the host and the answering player can read them.
+
+**`joinCodes/{code}`:** `challengeId`, `hostId`. Created only by the challenge's host.
+
+**Discover queries** must filter `visibility == "public"` and `status in ["waiting", "live"]`, or the rules reject them. If Firestore asks for an index, the error message has a link to create it (free).
+
+#### Live game flow (50 players, few reads)
+
+1. **Waiting room:** everyone listens to `players/` (names and readiness).
+2. **Game starts:** players stop listening to `players/` and listen **only to the challenge document**.
+3. **Each question:**
+   - **Open (1 host write):** `currentQuestionIndex`, `currentQuestion` (no answer), `questionStartedAt` (server time), `answersOpen = true`, `revealedAnswerIndex = null`.
+   - **Countdown:** each device counts down locally from when the question arrived. **No writes or reads per tick.**
+   - **Answer:** each player writes one `answers/` document. The host listens to `answers` where `questionIndex == current` to show "players answered" and score.
+   - **Close and reveal (1 host write):** `answersOpen = false`, `revealedAnswerIndex`. Each player compares it with their own choice for correct or incorrect feedback; no extra read.
+4. **End (1 host write):** `status = "completed"` and `results`. Players already listening see the final leaderboard. There's no live leaderboard.
+
+**Cost per 50-player challenge with 10 questions** (approximate):
+- Waiting room: about 5,000 reads (joins and ready changes reach every listener).
+- Each question: about 100 reads for players, 50 writes for answers, and 50 reads for the host.
+- End: about 50 reads.
+- **Total:** about 7,000 reads and 650 writes. Spark allows 50,000 reads and 20,000 writes a day, so about 7 full 50-player games a day, or many more small ones. For class testing that's plenty.
+
+#### Scoring (decision 3: the host's device)
+
+- The host's device scores the answers with one shared `ScoreCalculator` in `Core` (Feature 4), keeping running totals on its device, and writes `results` once at the end.
+- Time taken comes from `answeredAt` minus `questionStartedAt` (server times), not from the player's device.
+- **Anti-cheat on the free plan:**
+  - Players can't write scores or results.
+  - Players never receive the question list, or an answer before the question closes.
+  - Answers can't be sent late, twice, or changed.
+  - Times come from the server.
+  - The host can't join their own challenge.
+- **What remains:** a modified host app could score unfairly. That's accepted for this project.
+- **XP and stats (Feature 4):** each player adds their own `xpEarned` to `users/{uid}.xp` once. A rule checks the amount against the challenge's `results` and marks it claimed.
+- `challengesCreated` and `quizzesCreated` (Profile) use count queries, so they can't be faked or drift.
+
+#### Moving Play to the shared `Challenge`
+
+Layal's `Challenge` (`Features/Play/PlayModels.swift`) has the same name, and two types can't share it. Both changes must land in one PR so `main` never breaks:
+
+1. Zainab creates `Core/Models/Challenge.swift` on a branch, e.g. `feature/challenge-model`. It keeps Layal's property names as read-only helpers: `title`, `code`, `category`, `players`, `isPublic` and `displayCode`. It also has an initializer matching her preview samples.
+2. Layal branches from it and:
+   - deletes her `Challenge` struct
+   - fixes the 4 places that use `secondsPerQuestion` as a non-optional `Int`
+   - builds and opens the PR
+3. After that, her views keep working. Her `Participant` comes from `ChallengePlayer`. During the game, her question comes from the challenge's `currentQuestion`, and the answer from `revealedAnswerIndex`.
+
+---
+
+## 4. Team decisions
+
+### Decided
+
+| # | Decision | Result |
+|---|---|---|
+| 1 | Swift challenge model | **One shared `Challenge`** in `Core/Models`, used by host and players. Layal moves to it in a coordinated PR (see "Moving Play to the shared `Challenge`") |
+| 2 | Quiz review states | **No approval step.** Creators publish directly; admins moderate and remove. No "In Review" or "Rejected" |
+| 3 | Scores, XP, streaks and stats | **The host's device scores.** The rules limit cheating (see Scoring) |
+| 5 | Protecting correct answers | **Answers kept apart** in `quizzes/{id}/private/answers`. During a challenge, players get one question at a time without its answer, then the answer once it closes |
+| — | Maximum players | **2–50** (improves on the Design Document's 30). Final leaderboard only, with correct/incorrect feedback after each question |
+
+### Pending
+
+| # | Decision | Notes | Needed before |
+|---|---|---|---|
+| 4 | **Guest play** | Anonymous sign-in is free. The rules already stop guests writing (`isRegistered`). Decided when we reach that feature | After the core features |
+
+## 5. Free-plan limits (Spark)
+
+- 50,000 document reads, 20,000 writes and 20,000 deletes per day, and 1 GiB stored.
+- Prefer one-time reads (`getDocuments`) for lists.
+- Use real-time listeners only for live screens (lobby, live challenge), and stop them when the screen closes.
+- Never write to Firestore on a timer tick. Countdowns run on each device.
+- Don't load whole collections to count them: use count queries.

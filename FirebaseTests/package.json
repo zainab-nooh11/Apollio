@@ -1,0 +1,14 @@
+{
+  "name": "apollio-firebase-tests",
+  "private": true,
+  "type": "module",
+  "description": "Firestore security rules tests. Run against the local emulator only (project demo-apollio), never the real project.",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-apollio --config ../firebase.json \"node --test --test-concurrency=1 rules.test.mjs\""
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.39.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.0"
+  }
+}

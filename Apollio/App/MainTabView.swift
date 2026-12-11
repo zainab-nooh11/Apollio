@@ -34,9 +34,20 @@ struct MainTabView: View {
         case .play:       PlayRootView(service: PlayDependencies.service)         // Layal
         case .createQuiz: CreateQuizHomeView()                   // Ejlal
         case .profile:    ComingSoonView(title: "Profile")       // Zainab
+                              .toolbar { TemporaryLogOutButton() }
         }
     }
 }
 
-#Preview("Light") { MainTabView().preferredColorScheme(.light) }
-#Preview("Dark") { MainTabView().preferredColorScheme(.dark) }
+/// TEMPORARY: lets players log out for authentication testing.
+/// Remove when the Profile screen (Feature 10) adds the real Log Out.
+private struct TemporaryLogOutButton: View {
+    @Environment(SessionManager.self) private var session
+
+    var body: some View {
+        Button("Log Out") { try? session.signOut() }
+    }
+}
+
+#Preview("Light") { MainTabView().environment(SessionManager.preview).environment(AppServices.preview).preferredColorScheme(.light) }
+#Preview("Dark") { MainTabView().environment(SessionManager.preview).environment(AppServices.preview).preferredColorScheme(.dark) }
