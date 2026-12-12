@@ -10,7 +10,7 @@ import Foundation
 /// Shared access to challenges for the host (Features 2–4).
 /// FirestoreChallengeService is the real one; MockChallengeService is for previews.
 /// Errors are ServiceError.
-/// Lobby and live-game methods are added in Features 3 and 4.
+/// Live-game methods are added in Feature 4.
 protocol ChallengeService: AnyObject {
     /// An ID for a new challenge. Nothing is saved until `saveDraft` or `openLobby`.
     func newChallengeID() -> String
@@ -24,4 +24,16 @@ protocol ChallengeService: AnyObject {
     func openLobby(_ challenge: Challenge) async throws -> Challenge
     /// Deletes a challenge nobody has joined (e.g. a draft) and frees its join code.
     func delete(_ challenge: Challenge) async throws
+
+    // MARK: Lobby (Feature 3)
+
+    /// The challenge, then again each time it changes (status, player count).
+    /// Ends with ServiceError.notFound if it's deleted. Stops listening when the task is cancelled.
+    func updates(of challengeId: String) -> AsyncThrowingStream<Challenge, Error>
+    /// The joined players, oldest first, then again each time someone joins, leaves or is ready.
+    /// Stops listening when the task is cancelled.
+    func players(in challengeId: String) -> AsyncThrowingStream<[ChallengePlayer], Error>
+    /// Starts the challenge (waiting → live). `readyPlayerIDs` are the players who are ready;
+    /// at least `Challenge.minimumReadyPlayersToStart` are needed, and the rules check them.
+    func start(_ challenge: Challenge, readyPlayerIDs: [String]) async throws -> Challenge
 }

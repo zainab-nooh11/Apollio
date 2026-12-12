@@ -23,6 +23,8 @@ struct Challenge: Identifiable, Hashable, Codable, Sendable {
     /// Maximum Players: host not counted. (Design Document: 2–30; raised to 50 by team decision.)
     static let playerLimits = 2...50
     static let defaultMaxPlayers = 20
+    /// Ready players needed before the host can start (host not counted). Rule enforced.
+    static let minimumReadyPlayersToStart = 2
     static let maximumNameLength = 50
 
     var id: String

@@ -55,6 +55,13 @@ final class HostNavigator {
         if let route { newPath.append(route) }
         path = newPath
     }
+
+    /// Replaces the current screen, e.g. the lobby with the live challenge once it starts,
+    /// so Back doesn't return to a lobby that has closed.
+    func replaceTop(with route: HostRoute) {
+        if !path.isEmpty { path.removeLast() }
+        path.append(route)
+    }
 }
 
 extension View {
@@ -87,7 +94,7 @@ private struct HostDestinationView: View {
         case .settings(let challenge):
             ChallengeSettingsView(challenge: challenge, service: services.challenges)
         case .lobby(let challenge):
-            HostLobbyPlaceholderView(challenge: challenge)
+            ChallengeLobbyView(challenge: challenge, service: services.challenges)
         case .live:
             // Feature 4.
             ComingSoonView(title: "Live Challenge")
