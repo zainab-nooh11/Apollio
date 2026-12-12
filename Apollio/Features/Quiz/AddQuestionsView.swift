@@ -37,7 +37,10 @@ struct AddQuestionsView: View {
             AddEditQuestionView(draft: draft)
         }
         .navigationDestination(isPresented: $goToAI) {
-            ComingSoonView(title: "Generate with AI")
+            // Closing this destination after Continue also closes the review screen.
+            GenerateWithAIView(draft: draft) {
+                goToAI = false
+            }
         }
         .navigationDestination(isPresented: $goToReview) {
             ReviewQuestionsView(draft: draft)
@@ -93,6 +96,10 @@ struct AddQuestionsView: View {
 
                 SecondaryButton(title: "Add another question") {
                     goToAddQuestion = true
+                }
+
+                SecondaryButton(title: "Generate more with AI") {
+                    goToAI = true
                 }
             }
         }
