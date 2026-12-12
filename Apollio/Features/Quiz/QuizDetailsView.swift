@@ -1,5 +1,5 @@
 //
-//  QuizSegmentedControl.swift
+//  QuizDetailsView.swift
 //  Apollio
 //
 //  Created by Ejlal Hashem
@@ -8,17 +8,10 @@
 import SwiftUI
 
 struct QuizDetailsView: View {
+    @Environment(AppServices.self) private var services
+
     @State private var draft = QuizDraft()
-
-    @State private var quizTitle = ""
-    @State private var quizDescription = ""
-    @State private var category: String? = nil
-    @State private var difficulty = "Easy"
-    @State private var timePerQuestion = "10s"
-    @State private var visibility = "Public"
     @State private var goToQuestions = false
-
-    private let categories = ["Bahrain", "History", "Science", "Sports", "General"]
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
@@ -29,6 +22,10 @@ struct QuizDetailsView: View {
                 )
 
                 QuizStepProgress(step: 1)
+
+                if let error = draft.categoriesError {
+                    categoriesErrorView(error)
+                }
 
                 formCard
             }
@@ -46,6 +43,12 @@ struct QuizDetailsView: View {
         .navigationDestination(isPresented: $goToQuestions) {
             AddQuestionsView(draft: draft)
         }
+        .task {
+            // Load the categories once, when the screen first appears.
+            if draft.categories.isEmpty {
+                await draft.loadCategories(from: services.categories)
+            }
+        }
     }
 
     // MARK: Form card
@@ -56,14 +59,14 @@ struct QuizDetailsView: View {
                 AppTextField(
                     title: "Quiz title",
                     placeholder: "Enter a title",
-                    text: $quizTitle,
+                    text: $draft.title,
                     autocapitalization: .sentences
                 )
 
                 AppTextField(
                     title: "Description",
                     placeholder: "Optional",
-                    text: $quizDescription,
+                    text: $draft.details,
                     autocapitalization: .sentences
                 )
 
@@ -71,21 +74,23 @@ struct QuizDetailsView: View {
 
                 QuizSegmentedControl(
                     title: "Difficulty",
-                    options: ["Easy", "Medium", "Hard"],
-                    selection: $difficulty
-                )
+                    options: Quiz.Difficulty.allCases,
+                    selection: $draft.difficulty
+                ) { $0.title }
 
                 QuizSegmentedControl(
                     title: "Time per question",
-                    options: ["10s", "20s", "30s", "None"],
-                    selection: $timePerQuestion
-                )
+                    options: Quiz.timeOptions,
+                    selection: $draft.secondsPerQuestion
+                ) { seconds in
+                    seconds.map { "\($0)s" } ?? "None"
+                }
 
                 QuizSegmentedControl(
                     title: "Visibility",
-                    options: ["Public", "Private"],
-                    selection: $visibility
-                )
+                    options: ContentVisibility.allCases,
+                    selection: $draft.visibility
+                ) { $0.title }
             }
         }
     }
@@ -97,18 +102,24 @@ struct QuizDetailsView: View {
                 .foregroundStyle(Color.appTextPrimary)
 
             Menu {
-                ForEach(categories, id: \.self) { name in
-                    Button(name) { category = name }
+                ForEach(draft.categories) { category in
+                    Button(category.name) {
+                        draft.categoryId = category.id
+                    }
                 }
             } label: {
                 HStack {
-                    Text(category ?? "Select category")
+                    Text(categoryLabel)
                         .font(.appBody)
-                        .foregroundStyle(category == nil ? Color.appPlaceholder : Color.appTextPrimary)
+                        .foregroundStyle(draft.categoryName == nil ? Color.appPlaceholder : Color.appTextPrimary)
                     Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.appFootnote.weight(.semibold))
-                        .foregroundStyle(Color.appTextSecondary)
+                    if draft.isLoadingCategories {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "chevron.right")
+                            .font(.appFootnote.weight(.semibold))
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
                 }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 52)
@@ -118,6 +129,26 @@ struct QuizDetailsView: View {
                         .strokeBorder(Color.appBorder.opacity(0.6), lineWidth: 1)
                 )
             }
+            .disabled(draft.isLoadingCategories || draft.categories.isEmpty)
+        }
+    }
+
+    private var categoryLabel: String {
+        if let name = draft.categoryName { return name }
+        if draft.isLoadingCategories { return "Loading categories…" }
+        if draft.categories.isEmpty && draft.categoriesError == nil { return "No categories yet" }
+        return "Select category"
+    }
+
+    /// Red banner with a button to try loading the categories again.
+    private func categoriesErrorView(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            ErrorBanner(message: message)
+            Button("Try again") {
+                Task { await draft.loadCategories(from: services.categories) }
+            }
+            .font(.appSubheadline.weight(.semibold))
+            .foregroundStyle(Color.brandBlueText)
         }
     }
 
@@ -126,24 +157,13 @@ struct QuizDetailsView: View {
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
             PrimaryButton(title: "Next: Add questions") {
-                saveDetails()
                 goToQuestions = true
             }
 
             SecondaryButton(title: "Save as draft") {
-                // Later: save the quiz as a draft.
+                // Stage 3: save the quiz as a draft.
             }
         }
-    }
-
-    /// Copies what the user chose into the shared draft, so the next screens can use it.
-    private func saveDetails() {
-        draft.title = quizTitle
-        draft.details = quizDescription
-        draft.category = category
-        draft.difficulty = difficulty
-        draft.timePerQuestion = timePerQuestion
-        draft.visibility = visibility
     }
 }
 
@@ -151,4 +171,6 @@ struct QuizDetailsView: View {
     NavigationStack {
         QuizDetailsView()
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }

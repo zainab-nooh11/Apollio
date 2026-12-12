@@ -129,4 +129,6 @@ struct CreateQuizHomeView: View {
 
 #Preview {
     CreateQuizHomeView()
+        .environment(SessionManager.preview)
+        .environment(AppServices.preview)
 }

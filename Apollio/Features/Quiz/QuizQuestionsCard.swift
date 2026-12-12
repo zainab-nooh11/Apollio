@@ -9,7 +9,7 @@ import SwiftUI
 
 /// White card listing the questions, one row each (Figma: Review questions).
 struct QuizQuestionsCard: View {
-    let questions: [DraftQuestion]
+    let questions: [Question]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -30,7 +30,7 @@ struct QuizQuestionsCard: View {
 
 private struct QuizQuestionRow: View {
     let number: Int
-    let question: DraftQuestion
+    let question: Question
 
     private var numberText: String {
         number < 10 ? "0\(number)" : "\(number)"
@@ -50,7 +50,7 @@ private struct QuizQuestionRow: View {
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(1)
-                Text("Correct answer · \(question.correctAnswer)")
+                Text("Correct answer · \(question.correctAnswer ?? "Not chosen")")
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .lineLimit(1)

@@ -14,10 +14,13 @@ struct AddEditQuestionView: View {
 
     @State private var question = ""
     @State private var options = ["", "", ""]
+    /// Which option is the correct answer. nil until the user taps a circle.
+    @State private var correctIndex: Int? = nil
     @State private var showErrors = false
     @State private var goToReview = false
 
-    private let letters = ["A", "B", "C", "D", "E", "F"]
+    /// A shared Question has 2 to 4 options, so the letters stop at D.
+    private let letters = ["A", "B", "C", "D"]
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
@@ -59,17 +62,50 @@ struct AddEditQuestionView: View {
                     autocapitalization: .sentences
                 )
 
+                Text("Tap a circle to mark the correct answer")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
+
                 ForEach(options.indices, id: \.self) { index in
-                    AppTextField(
-                        title: "Option \(letters[index])",
-                        placeholder: "Enter option \(letters[index])",
-                        text: $options[index],
-                        errorMessage: optionError(at: index),
-                        autocapitalization: .sentences
-                    )
+                    HStack(alignment: .top, spacing: 10) {
+                        AppTextField(
+                            title: "Option \(letters[index])",
+                            placeholder: "Enter option \(letters[index])",
+                            text: $options[index],
+                            errorMessage: optionError(at: index),
+                            autocapitalization: .sentences
+                        )
+
+                        correctButton(for: index)
+                            // Moves the circle down so it lines up with the text box, not the title.
+                            .padding(.top, 36)
+                    }
+                }
+
+                if let correctError {
+                    Text(correctError)
+                        .font(.appFootnote)
+                        .foregroundStyle(Color.appError)
                 }
             }
         }
+    }
+
+    /// Circle next to an option: empty, or a green tick when it's the correct answer.
+    private func correctButton(for index: Int) -> some View {
+        let isCorrect = correctIndex == index
+
+        return Button {
+            correctIndex = index
+        } label: {
+            Image(systemName: isCorrect ? "checkmark.circle.fill" : "circle")
+                .font(.system(size: 26))
+                .foregroundStyle(isCorrect ? Color.brandGreen : Color.appTextSecondary)
+                .frame(width: 32, height: 32)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Option \(letters[index]) is the correct answer")
+        .accessibilityAddTraits(isCorrect ? .isSelected : [])
     }
 
     // MARK: Buttons
@@ -82,7 +118,7 @@ struct AddEditQuestionView: View {
 
             SecondaryButton(
                 title: "Add another option",
-                isEnabled: options.count < letters.count
+                isEnabled: options.count < Question.maximumOptions
             ) {
                 options.append("")
             }
@@ -101,21 +137,42 @@ struct AddEditQuestionView: View {
     }
 
     private func optionError(at index: Int) -> String? {
-        guard showErrors, filledOptionCount < 2 else { return nil }
+        guard showErrors, filledOptionCount < Question.minimumOptions else { return nil }
         let firstEmpty = options.firstIndex { $0.isBlank }
         return index == firstEmpty ? "Add at least two answer options" : nil
     }
 
+    /// The correct answer must be chosen, and it can't be an empty option.
+    private var correctError: String? {
+        guard showErrors else { return nil }
+        guard let correctIndex else { return "Choose the correct answer" }
+        if options[correctIndex].isBlank { return "The correct answer can't be empty" }
+        return nil
+    }
+
     private func addQuestion() {
         showErrors = true
-        guard !question.isBlank, filledOptionCount >= 2 else { return }
+        guard !question.isBlank,
+              filledOptionCount >= Question.minimumOptions,
+              let correctIndex,
+              !options[correctIndex].isBlank
+        else { return }
 
+        // Keep only the filled options. The correct answer moves to its new position:
+        // count the filled options before it. E.g. if option A is empty, C becomes the 2nd.
         let cleanOptions = options.filter { !$0.isBlank }.map { $0.trimmed }
-        draft.add(DraftQuestion(text: question.trimmed, options: cleanOptions))
+        let newCorrectIndex = options[..<correctIndex].filter { !$0.isBlank }.count
+
+        draft.add(Question(
+            text: question.trimmed,
+            options: cleanOptions,
+            correctIndex: newCorrectIndex
+        ))
 
         // Clear the form so "Add another question" starts fresh, then show the review.
         question = ""
         options = ["", "", ""]
+        self.correctIndex = nil
         showErrors = false
         goToReview = true
     }

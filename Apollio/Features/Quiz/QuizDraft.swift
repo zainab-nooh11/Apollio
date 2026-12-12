@@ -8,55 +8,93 @@
 import Foundation
 import Observation
 
-struct DraftQuestion: Identifiable, Equatable {
-    let id = UUID()
-    var text: String
-    var options: [String]
-
-    /// For now the first option (A) is the correct answer.
-    var correctAnswer: String { options.first ?? "" }
-}
-
+/// The quiz being created, shared by every screen of the creator flow
+/// (details → questions → review → settings). It uses the shared types from
+/// Core/Models, so it can become a `Quiz` and be saved to Firebase.
 @Observable
 final class QuizDraft {
     // Quiz details (step 1)
     var title = ""
     var details = ""
-    var category: String? = nil
-    var difficulty = "Easy"
-    var timePerQuestion = "10s"
-    var visibility = "Public"
+    /// QuizCategory.id, nil until the user picks one.
+    var categoryId: String? = nil
+    var difficulty: Quiz.Difficulty = .easy
+    /// 10, 20 or 30 seconds. nil means no time limit.
+    var secondsPerQuestion: Int? = 10
+    var visibility: ContentVisibility = .public
 
     // Settings (step 4)
     var shuffleQuestions = true
     var shuffleAnswers = true
 
     // Questions (step 2)
-    var questions: [DraftQuestion] = []
+    var questions: [Question] = []
+
+    // Categories for the picker (loaded from Firebase)
+    var categories: [QuizCategory] = []
+    var isLoadingCategories = false
+    var categoriesError: String? = nil
 
     var countText: String {
         let count = questions.count
         return "\(count) \(count == 1 ? "question" : "questions") added"
     }
 
-    /// "20s" becomes "20 seconds", "None" becomes "No time limit".
+    /// "20 seconds" or "No time limit"
     var timeText: String {
-        if timePerQuestion == "None" { return "No time limit" }
-        return timePerQuestion.replacingOccurrences(of: "s", with: " seconds")
+        secondsPerQuestion.map { "\($0) seconds" } ?? "No time limit"
     }
 
-    func add(_ question: DraftQuestion) {
+    /// Name of the chosen category, for showing in the picker.
+    var categoryName: String? {
+        categories.first { $0.id == categoryId }?.name
+    }
+
+    func add(_ question: Question) {
         questions.append(question)
+    }
+
+    /// Loads the categories creators can pick (only the visible ones).
+    func loadCategories(from service: any CategoryService) async {
+        isLoadingCategories = true
+        categoriesError = nil
+        do {
+            let all = try await service.categories()
+            categories = all.filter { $0.isVisible }
+        } catch {
+            categoriesError = error.localizedDescription
+        }
+        isLoadingCategories = false
+    }
+
+    /// Turns the draft into a shared `Quiz`, ready to save (Stage 3).
+    /// The owner comes from the signed-in user: session.currentUser.
+    func makeQuiz(id: String, ownerId: String, ownerName: String) -> Quiz {
+        Quiz(
+            id: id,
+            ownerId: ownerId,
+            ownerName: ownerName,
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            description: details.trimmingCharacters(in: .whitespacesAndNewlines),
+            categoryId: categoryId ?? "",
+            difficulty: difficulty,
+            secondsPerQuestion: secondsPerQuestion,
+            visibility: visibility,
+            status: .draft,
+            shuffleQuestions: shuffleQuestions,
+            shuffleAnswers: shuffleAnswers,
+            questions: questions
+        )
     }
 
     /// Sample data for previews.
     static var sample: QuizDraft {
         let draft = QuizDraft()
-        draft.timePerQuestion = "20s"
+        draft.secondsPerQuestion = 20
         draft.questions = [
-            DraftQuestion(text: "What is Bahrain's capital?", options: ["Manama", "Muharraq", "Riffa"]),
-            DraftQuestion(text: "When was the Dilmun era?", options: ["3rd millennium BCE", "1st century CE"]),
-            DraftQuestion(text: "Where is Qal'at al-Bahrain?", options: ["Seef", "Hamad Town"])
+            Question(text: "What is Bahrain's capital?", options: ["Manama", "Muharraq", "Riffa"], correctIndex: 0),
+            Question(text: "When was the Dilmun era?", options: ["3rd millennium BCE", "1st century CE"], correctIndex: 0),
+            Question(text: "Where is Qal'at al-Bahrain?", options: ["Seef", "Hamad Town"], correctIndex: 0)
         ]
         return draft
     }

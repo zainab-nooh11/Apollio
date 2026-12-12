@@ -57,7 +57,7 @@ struct SettingsPublishView: View {
     private var summaryCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                SummaryField(title: "Visibility", value: draft.visibility)
+                SummaryField(title: "Visibility", value: draft.visibility.title)
                 SummaryField(title: "Time per question", value: draft.timeText)
             }
         }
