@@ -1,0 +1,134 @@
+//
+//  ChallengeLobbyViewModel.swift
+//  Apollio
+//
+//  Created by Zainab Nooh on 12/12/2026.
+//
+
+import Foundation
+import Observation
+
+/// Challenge Lobby (Feature 3): listens to the challenge and its players while the screen is open,
+/// and lets the host start once enough players are ready. The host doesn't play.
+@Observable
+final class ChallengeLobbyViewModel {
+    private(set) var challenge: Challenge
+    private(set) var players: [ChallengePlayer] = []
+    private(set) var hasLoadedPlayers = false
+    private(set) var errorMessage: String?
+    private(set) var isStarting = false
+    /// Set when the challenge goes live (started here or on another device); the view opens the live screen.
+    private(set) var startedChallenge: Challenge?
+    /// Asks before starting when some players aren't ready.
+    var confirmsStart = false
+
+    private let service: any ChallengeService
+
+    init(challenge: Challenge, service: any ChallengeService) {
+        self.challenge = challenge
+        self.service = service
+    }
+
+    // MARK: Display
+
+    var joinedCount: Int { challenge.playerCount }
+    var readyCount: Int { players.filter(\.isReady).count }
+    var notReadyCount: Int { players.count - readyCount }
+
+    /// "3/20"
+    var playerCountText: String { "\(joinedCount)/\(challenge.maxPlayers)" }
+
+    /// "2 ready", shown next to the count once players have joined.
+    var readyText: String? { players.isEmpty ? nil : "\(readyCount) ready" }
+
+    /// At least 2 players are Ready, however many have joined (the rules check this too).
+    var hasEnoughReadyPlayers: Bool { readyCount >= Challenge.minimumReadyPlayersToStart }
+    var canStart: Bool { challenge.status == .waiting && hasEnoughReadyPlayers && !isStarting }
+
+    /// Shown under Start Challenge.
+    var startHint: String {
+        if !hasEnoughReadyPlayers {
+            let missing = Challenge.minimumReadyPlayersToStart - readyCount
+            return "Waiting for \(missing) more player\(missing == 1 ? "" : "s") to be ready. At least \(Challenge.minimumReadyPlayersToStart) ready players are needed."
+        }
+        if notReadyCount > 0 {
+            return "\(notReadyCount) player\(notReadyCount == 1 ? " isn't" : "s aren't") ready yet. You can still start."
+        }
+        return "Everyone is ready."
+    }
+
+    /// "General Knowledge · 12 questions"
+    var quizSummary: String {
+        [challenge.quizTitle, challenge.questionCountText].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var visibilityText: String {
+        challenge.visibility == .public
+            ? "Public · Players can also find it in Discover."
+            : "Private · Only players with this code can join."
+    }
+
+    var shareMessage: String {
+        "Join my Apollio challenge “\(challenge.name)” with the code \(challenge.displayCode)."
+    }
+
+    // MARK: Actions
+
+    /// Listens until the screen closes (the view's task is cancelled).
+    func listen() async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.listenToChallenge() }
+            group.addTask { await self.listenToPlayers() }
+        }
+    }
+
+    private func listenToChallenge() async {
+        do {
+            for try await updated in service.updates(of: challenge.id) {
+                challenge = updated
+                if updated.status == .live, startedChallenge == nil { startedChallenge = updated }
+            }
+        } catch is CancellationError {
+        } catch ServiceError.notFound {
+            errorMessage = "This challenge no longer exists."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func listenToPlayers() async {
+        do {
+            for try await list in service.players(in: challenge.id) {
+                players = list
+                hasLoadedPlayers = true
+            }
+        } catch is CancellationError {
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func requestStart() async {
+        if notReadyCount > 0 {
+            confirmsStart = true
+        } else {
+            await start()
+        }
+    }
+
+    func start() async {
+        guard canStart else { return }
+        isStarting = true
+        errorMessage = nil
+        defer { isStarting = false }
+        do {
+            let readyIDs = players.filter(\.isReady).map(\.id)
+            startedChallenge = try await service.start(challenge, readyPlayerIDs: readyIDs)
+        } catch ServiceError.permissionDenied {
+            // e.g. a ready player left or changed their mind just before Start.
+            errorMessage = "At least \(Challenge.minimumReadyPlayersToStart) players must be ready to start."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+}

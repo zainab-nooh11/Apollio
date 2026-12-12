@@ -55,7 +55,7 @@ MyViewModel(quizService: services.quizzes, categoryService: services.categories)
 | `QuizService` | Create, update and delete quizzes. List your own or public ones. Share codes. Keeps correct answers private (see below) |
 | `CategoryService` | List categories. Admins add, edit and delete them, and count quizzes per category |
 | `ReportService` | Send a report (raises the item's `reportCount`) |
-| `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete. Players' joining and live play are added later |
+| `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete, follow the lobby live (challenge and players), start. Live play is added in Feature 4 |
 | `SessionManager` | Current user, sign out, change password, delete account |
 
 **Correct answers are private.** They're stored apart from the quiz (`quizzes/{id}/private/answers`). Always read and save quizzes through `QuizService`, never Firestore directly, or the answers will be missing. When you can't see an answer (e.g. `publicQuizzes()`), `question.isAnswerHidden` is true.
@@ -79,8 +79,8 @@ Feature-specific Firestore code (admin user management, challenge lobby, …) go
 |---|---|---|
 | **Zahra** (Admin, Settings) | Admin services on Firestore: users, quizzes, categories, reports, stats. Player settings. Challenge management can use the shared `Challenge` model once `feature/challenge-creation` is merged | — |
 | **Ejlal** (Quizzes) | Quiz creation, management and sharing with `QuizService` and `CategoryService` | AI generation can start any time (Firebase AI Logic, free) |
-| **Layal** (Play) | Categories from `CategoryService`. Clean-ups listed in her prompt. Review the joint PR that moves Play to the shared `Challenge` (schema §3) | Firestore play after Zainab's Features 2–3 |
-| **Zainab** | Feature 3 (lobby), Feature 10 (profile), rest of the Home screen | Feature 2 merged |
+| **Layal** (Play) | Categories from `CategoryService`. Clean-ups listed in her prompt. Review the joint PR that moves Play to the shared `Challenge` (schema §3) | Firestore play: can start now that the lobby is built (schema §3, "Challenge lobby (Feature 3)") |
+| **Zainab** | Feature 4 (live challenge), Feature 10 (profile) | Features 2–3 merged |
 
 ## 6. Team decisions
 
