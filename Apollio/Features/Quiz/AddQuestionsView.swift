@@ -18,7 +18,6 @@ struct AddQuestionsView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "QUIZ CREATOR",
                     title: "Add questions",
                     subtitle: "\(draft.countText) · Step 2 of 4"
                 )

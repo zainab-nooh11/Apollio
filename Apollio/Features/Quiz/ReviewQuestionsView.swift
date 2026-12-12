@@ -17,7 +17,6 @@ struct ReviewQuestionsView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "QUIZ CREATOR",
                     title: "Review questions",
                     subtitle: draft.countText
                 )

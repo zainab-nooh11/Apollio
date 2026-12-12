@@ -17,7 +17,6 @@ struct SettingsPublishView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "QUIZ CREATOR",
                     title: "Settings & publish",
                     subtitle: "Final review · Step 4 of 4"
                 )

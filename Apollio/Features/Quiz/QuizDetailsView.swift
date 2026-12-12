@@ -24,7 +24,6 @@ struct QuizDetailsView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "QUIZ CREATOR",
                     title: "Quiz details",
                     subtitle: "Set the foundation for your quiz."
                 )
