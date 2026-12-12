@@ -10,8 +10,11 @@ import SwiftUI
 /// Manage Your Quizzes (Figma: ManageYourQuizzes). Lists the user's own quizzes
 /// with search, status filters and sorting.
 struct MyQuizzesView: View {
+    @Environment(AppServices.self) private var services
+
     @State private var viewModel: MyQuizzesViewModel
     @State private var goToCreate = false
+    @State private var showsDeletedToast = false
 
     init(quizService: any QuizService, ownerId: String) {
         _viewModel = State(initialValue: MyQuizzesViewModel(quizService: quizService, ownerId: ownerId))
@@ -62,6 +65,7 @@ struct MyQuizzesView: View {
         // Runs every time the screen appears, so a quiz you just made shows up.
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+        .appToast("Quiz deleted", isPresented: $showsDeletedToast)
     }
 
     // MARK: Sort
@@ -119,8 +123,10 @@ struct MyQuizzesView: View {
                         .padding(.horizontal, AppSpacing.medium)
                 }
                 NavigationLink {
-                    // Part 4b: Quiz Summary.
-                    ComingSoonView(title: "Quiz Summary")
+                    QuizSummaryView(quiz: quiz, quizService: services.quizzes,
+                                    categoryService: services.categories) {
+                        showsDeletedToast = true
+                    }
                 } label: {
                     MyQuizRow(quiz: quiz)
                 }
@@ -143,7 +149,7 @@ private struct MyQuizRow: View {
             return "\(quiz.questionCountText) · \(quiz.playCount) \(quiz.playCount == 1 ? "play" : "plays")"
         case .draft:
             guard let updatedAt = quiz.updatedAt else { return quiz.questionCountText }
-            return "\(quiz.questionCountText) · Edited \(updatedAt.formatted(.relative(presentation: .named)))"
+            return "\(quiz.questionCountText) · Edited \(updatedAt.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))"
         case .removed:
             return "\(quiz.questionCountText) · Removed by an administrator"
         }
