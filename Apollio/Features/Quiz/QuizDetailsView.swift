@@ -9,9 +9,11 @@ import SwiftUI
 
 struct QuizDetailsView: View {
     @Environment(AppServices.self) private var services
+    @Environment(SessionManager.self) private var session
 
     @State private var draft = QuizDraft()
     @State private var goToQuestions = false
+    @State private var showDraftSaved = false
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
@@ -27,6 +29,10 @@ struct QuizDetailsView: View {
                     categoriesErrorView(error)
                 }
 
+                if let error = draft.saveError {
+                    ErrorBanner(message: error)
+                }
+
                 formCard
             }
         }
@@ -38,6 +44,8 @@ struct QuizDetailsView: View {
                 .frame(maxWidth: AppLayout.maxFormWidth)
                 .frame(maxWidth: .infinity)
         }
+        .loadingOverlay(draft.isSaving, message: "Saving your draft…")
+        .appToast("Draft saved", isPresented: $showDraftSaved)
         .appScreenBackground()
         .appNavigationBar("Create Custom Quiz")
         .navigationDestination(isPresented: $goToQuestions) {
@@ -157,11 +165,21 @@ struct QuizDetailsView: View {
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
             PrimaryButton(title: "Next: Add questions") {
+                draft.saveError = nil
                 goToQuestions = true
             }
 
-            SecondaryButton(title: "Save as draft") {
-                // Stage 3: save the quiz as a draft.
+            SecondaryButton(title: "Save as draft", isEnabled: !draft.isSaving) {
+                saveDraft()
+            }
+        }
+    }
+
+    private func saveDraft() {
+        Task {
+            let saved = await draft.save(publish: false, using: services.quizzes, owner: session.currentUser)
+            if saved {
+                showDraftSaved = true
             }
         }
     }

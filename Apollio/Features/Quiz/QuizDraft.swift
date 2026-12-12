@@ -30,6 +30,13 @@ final class QuizDraft {
     // Questions (step 2)
     var questions: [Question] = []
 
+    // Saving (Stage 3)
+    /// The quiz's Firebase ID. nil until the first save, so we know to create or update.
+    var quizId: String? = nil
+    var status: Quiz.Status = .draft
+    var isSaving = false
+    var saveError: String? = nil
+
     // Categories for the picker (loaded from Firebase)
     var categories: [QuizCategory] = []
     var isLoadingCategories = false
@@ -67,9 +74,71 @@ final class QuizDraft {
         isLoadingCategories = false
     }
 
-    /// Turns the draft into a shared `Quiz`, ready to save (Stage 3).
+    // MARK: Validation
+
+    /// What's missing before saving, or nil when it's ready.
+    /// A draft only needs a title. Publishing needs everything.
+    func validationMessage(publishing: Bool) -> String? {
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "Add a quiz title"
+        }
+        guard publishing else { return nil }
+
+        if categoryId == nil {
+            return "Choose a category"
+        }
+        if questions.isEmpty {
+            return "Add at least one question"
+        }
+        if let index = questions.firstIndex(where: { !$0.isComplete }) {
+            return "Question \(index + 1) is incomplete"
+        }
+        return nil
+    }
+
+    // MARK: Saving
+
+    /// Saves the quiz to Firebase: as a draft, or published.
+    /// The first save creates it; later saves update the same quiz.
+    /// Returns true when it worked. On failure, `saveError` has the message.
+    func save(publish: Bool, using service: any QuizService, owner: AppUser?) async -> Bool {
+        saveError = nil
+
+        if let message = validationMessage(publishing: publish) {
+            saveError = message
+            return false
+        }
+        guard let owner else {
+            saveError = "Please sign in again to save your quiz."
+            return false
+        }
+
+        isSaving = true
+        let isNew = quizId == nil
+        let id = quizId ?? service.newQuizID()
+        let quiz = makeQuiz(id: id, ownerId: owner.id, ownerName: owner.fullName,
+                            status: publish ? .published : .draft)
+
+        do {
+            if isNew {
+                try await service.create(quiz)
+            } else {
+                try await service.update(quiz)
+            }
+            quizId = id
+            status = quiz.status
+            isSaving = false
+            return true
+        } catch {
+            saveError = error.localizedDescription
+            isSaving = false
+            return false
+        }
+    }
+
+    /// Turns the draft into a shared `Quiz`, ready to save.
     /// The owner comes from the signed-in user: session.currentUser.
-    func makeQuiz(id: String, ownerId: String, ownerName: String) -> Quiz {
+    func makeQuiz(id: String, ownerId: String, ownerName: String, status: Quiz.Status) -> Quiz {
         Quiz(
             id: id,
             ownerId: ownerId,
@@ -80,7 +149,7 @@ final class QuizDraft {
             difficulty: difficulty,
             secondsPerQuestion: secondsPerQuestion,
             visibility: visibility,
-            status: .draft,
+            status: status,
             shuffleQuestions: shuffleQuestions,
             shuffleAnswers: shuffleAnswers,
             questions: questions
