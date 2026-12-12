@@ -1,0 +1,88 @@
+//
+//  MockChallengeService.swift
+//  Apollio
+//
+//  Created by Zainab Nooh on 11/12/2026.
+//
+
+import Foundation
+
+/// In-memory ChallengeService for previews, and for running without GoogleService-Info.plist.
+/// Changes last until the app is closed.
+final class MockChallengeService: ChallengeService {
+    private var stored: [String: Challenge]
+
+    init(challenges: [Challenge] = Challenge.samples) {
+        stored = Dictionary(uniqueKeysWithValues: challenges.map { ($0.id, $0) })
+    }
+
+    func newChallengeID() -> String { UUID().uuidString }
+
+    func challenge(id: String) async throws -> Challenge? { stored[id] }
+
+    func challenges(hostedBy hostId: String) async throws -> [Challenge] {
+        try await Task.sleep(for: .milliseconds(300))
+        return stored.values.filter { $0.hostId == hostId }
+            .sorted { ($0.createdAt ?? .now) > ($1.createdAt ?? .now) }
+    }
+
+    func saveDraft(_ challenge: Challenge) async throws -> Challenge {
+        guard challenge.isNew || stored[challenge.id]?.status == .draft else { throw ServiceError.permissionDenied }
+        var saved = challenge
+        saved.status = .draft
+        saved.createdAt = saved.createdAt ?? .now
+        stored[saved.id] = saved
+        return saved
+    }
+
+    func openLobby(_ challenge: Challenge) async throws -> Challenge {
+        try await Task.sleep(for: .milliseconds(400))
+        var opened = challenge
+        opened.status = .waiting
+        opened.createdAt = opened.createdAt ?? .now
+        if opened.joinCode == nil {
+            let used = Set(stored.values.compactMap(\.joinCode))
+            var code = CodeGenerator.joinCode()
+            while used.contains(code) { code = CodeGenerator.joinCode() }
+            opened.joinCode = code
+        }
+        stored[opened.id] = opened
+        return opened
+    }
+
+    func delete(_ challenge: Challenge) async throws {
+        guard (stored[challenge.id]?.playerCount ?? 0) == 0 else { throw ServiceError.permissionDenied }
+        stored[challenge.id] = nil
+    }
+}
+
+extension Challenge {
+    /// Sample data for previews and the mock service. Host "player-001" is the mock player.
+    static let samples: [Challenge] = {
+        let day: TimeInterval = 86_400
+        func sample(_ id: String, _ name: String, quiz: String, questions: Int, _ visibility: ContentVisibility,
+                    _ status: Status, players: Int = 0, daysAgo: Double, code: String? = nil) -> Challenge {
+            Challenge(id: id, name: name, hostId: "player-001", hostName: "Alex Kareem",
+                      quizId: quiz, quizTitle: quiz == "quiz-bahrain" ? "Discover Bahrain" : "Space Basics",
+                      categoryId: "bahrain-history", categoryName: "Bahrain History",
+                      questionCount: questions, secondsPerQuestion: 20, visibility: visibility,
+                      maxPlayers: 20, playerCount: players, status: status, joinCode: code,
+                      createdAt: .now.addingTimeInterval(-daysAgo * day))
+        }
+        var completed = sample("ch-done", "Bahrain Heritage Night", quiz: "quiz-bahrain", questions: 2,
+                               .public, .completed, players: 4, daysAgo: 6, code: "274819")
+        completed.endedAt = .now.addingTimeInterval(-6 * day + 900)
+        completed.results = [
+            "u1": PlayerResult(name: "Lina M.", score: 1_960, correctCount: 2, totalSeconds: 14, rank: 1, xpEarned: 120),
+            "u2": PlayerResult(name: "Omar H.", score: 1_720, correctCount: 2, totalSeconds: 21, rank: 2, xpEarned: 100),
+            "u3": PlayerResult(name: "Sami A.", score: 880, correctCount: 1, totalSeconds: 25, rank: 3, xpEarned: 60),
+            "u4": PlayerResult(name: "Noor K.", score: 0, correctCount: 0, totalSeconds: 40, rank: 4, xpEarned: 20)
+        ]
+        return [
+            sample("ch-live", "Pearl Divers Quiz", quiz: "quiz-bahrain", questions: 2, .public, .live, players: 6, daysAgo: 0.1, code: "558201"),
+            sample("ch-wait", "Tech Titans", quiz: "quiz-science", questions: 1, .private, .waiting, players: 3, daysAgo: 1, code: "310452"),
+            sample("ch-draft", "Weekend Trivia Night", quiz: "quiz-bahrain", questions: 2, .private, .draft, daysAgo: 2),
+            completed
+        ]
+    }()
+}

@@ -57,6 +57,8 @@ struct ToolbarIconButton: View {
 
     var body: some View {
         Button(action: action) { Image(systemName: systemImage) }
+            // Same colour as the back button, not the blue app tint (Figma: Toolbar - Top).
+            .tint(Color.primary)
             .accessibilityLabel(label)
     }
 }

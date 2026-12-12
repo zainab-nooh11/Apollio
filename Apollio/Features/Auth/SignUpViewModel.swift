@@ -52,14 +52,6 @@ final class SignUpViewModel {
     private(set) var authError: String?
     private(set) var isLoading = false
 
-    /// Supporting line under the title. Changes to guide the user (Figma: SignUp error states).
-    var subtitle: String {
-        if emailError == AuthError.emailAlreadyInUse.errorDescription { return "Try logging in instead." }
-        if passwordError == Message.passwordWeak { return "Choose a stronger password." }
-        if confirmPasswordError == Message.passwordsMismatch { return "Make sure both passwords match." }
-        return "Sign up to start learning and challenging."
-    }
-
     private let session: SessionManager
     private let onSuccess: () -> Void
 

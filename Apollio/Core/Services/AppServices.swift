@@ -8,7 +8,7 @@
 import Foundation
 import Observation
 
-/// The shared data services, created once in ApollioApp and shared through the environment:
+/// The shared data services (quizzes, categories, reports, challenges), created once in ApollioApp and shared through the environment:
 ///     @Environment(AppServices.self) private var services
 ///     ... MyViewModel(quizService: services.quizzes)
 /// Uses Firebase when it's configured, otherwise in-memory mocks.
@@ -18,11 +18,15 @@ final class AppServices {
     let quizzes: any QuizService
     let categories: any CategoryService
     let reports: any ReportService
+    /// Challenges the user hosts (Features 2–4).
+    let challenges: any ChallengeService
 
-    init(quizzes: any QuizService, categories: any CategoryService, reports: any ReportService) {
+    init(quizzes: any QuizService, categories: any CategoryService, reports: any ReportService,
+         challenges: any ChallengeService) {
         self.quizzes = quizzes
         self.categories = categories
         self.reports = reports
+        self.challenges = challenges
     }
 
     /// Firebase services, or mocks when GoogleService-Info.plist is missing.
@@ -30,11 +34,13 @@ final class AppServices {
         guard FirebaseSetup.isConfigured else { return .preview }
         return AppServices(quizzes: FirestoreQuizService(),
                            categories: FirestoreCategoryService(),
-                           reports: FirestoreReportService())
+                           reports: FirestoreReportService(),
+                           challenges: FirestoreChallengeService())
     }
 
     /// Fresh in-memory services with sample data, for SwiftUI previews.
     static var preview: AppServices {
-        AppServices(quizzes: MockQuizService(), categories: MockCategoryService(), reports: MockReportService())
+        AppServices(quizzes: MockQuizService(), categories: MockCategoryService(), reports: MockReportService(),
+                    challenges: MockChallengeService())
     }
 }

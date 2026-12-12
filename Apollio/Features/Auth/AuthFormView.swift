@@ -21,8 +21,6 @@ struct AuthFormView: View {
         case fullName, email, password, confirmPassword
     }
 
-    private static let loginSubtitle = "Log in to continue learning and challenging."
-
     private let session: SessionManager
     /// Receives the email typed so far, so Forgot Password can pre-fill it.
     private let onForgotPassword: (String) -> Void
@@ -59,9 +57,7 @@ struct AuthFormView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth,
                            regularMaxHeight: AppLayout.maxRegularContentHeight) {
             VStack(spacing: AppSpacing.large) {
-                ScreenHeader(title: isLogin ? "Login to your account" : "Create your account",
-                             subtitle: isLogin ? Self.loginSubtitle : signUpViewModel.subtitle)
-                    .contentTransition(.opacity)
+                ScreenHeader(title: isLogin ? "Log in to your account" : "Create your account")
 
                 VStack(spacing: AppSpacing.small) {
                     formCard
@@ -97,7 +93,6 @@ struct AuthFormView: View {
                 Spacer(minLength: 0)
             }
             .animation(.easeOut(duration: 0.2), value: authError)
-            .animation(.easeOut(duration: 0.2), value: signUpViewModel.subtitle)
         }
         .appScreenBackground()
         .appNavigationBar(isLogin ? "Login" : "Sign Up")

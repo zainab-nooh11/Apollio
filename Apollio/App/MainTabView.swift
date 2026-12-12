@@ -12,25 +12,35 @@ import SwiftUI
 /// Teammates: replace the ComingSoonView for your tab with your root screen.
 struct MainTabView: View {
     @State private var selection: AppTab = .home
+    /// Home tab path, so the host flow (Features 2–4) can return to My Challenges.
+    @State private var hostNavigator = HostNavigator()
 
     var body: some View {
         TabView(selection: $selection) {
             ForEach(AppTab.allCases) { tab in
                 Tab(tab.title, systemImage: tab.systemImage, value: tab) {
-                    NavigationStack {
-                        destination(for: tab)
+                    if tab == .home {
+                        NavigationStack(path: $hostNavigator.path) {
+                            destination(for: tab).hostDestinations()
+                        }
+                    } else {
+                        NavigationStack {
+                            destination(for: tab)
+                        }
                     }
                 }
             }
         }
         .environment(\.symbolVariants, .none)
         .tint(Color.appPrimaryButton)
+        .environment(hostNavigator)
+        .environment(\.selectTab, SelectTabAction { selection = $0 })
     }
 
     @ViewBuilder
     private func destination(for tab: AppTab) -> some View {
         switch tab {
-        case .home:       ComingSoonView(title: "Home")          // Zainab
+        case .home:       HomeView()                             // Zainab (Feature 1; host flow: Feature 2)
         case .play:       PlayRootView(service: PlayDependencies.service)         // Layal
         case .createQuiz: CreateQuizHomeView()                   // Ejlal
         case .profile:    ComingSoonView(title: "Profile")       // Zainab
