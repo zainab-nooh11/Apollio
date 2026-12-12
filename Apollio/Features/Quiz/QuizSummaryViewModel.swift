@@ -49,12 +49,16 @@ final class QuizSummaryViewModel {
             .joined(separator: " · ")
     }
 
-    /// Finds the category's name, since the quiz only stores its id.
-    func loadCategoryName() async {
-        guard categoryName == nil,
-              let categories = try? await categoryService.categories()
-        else { return }
-        categoryName = categories.first { $0.id == quiz.categoryId }?.name
+    /// Gets the latest copy of the quiz (e.g. after editing it) and its category's name.
+    /// Runs every time the screen appears.
+    func refresh() async {
+        if let latest = try? await quizService.quiz(id: quiz.id) {
+            quiz = latest
+        }
+        // The quiz only stores the category's id, so look up its name.
+        if let categories = try? await categoryService.categories() {
+            categoryName = categories.first { $0.id == quiz.categoryId }?.name
+        }
     }
 
     /// Saves a copy as a new draft, without the share code.

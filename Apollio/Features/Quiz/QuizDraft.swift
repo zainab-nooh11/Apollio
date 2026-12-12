@@ -22,6 +22,8 @@ final class QuizDraft {
     /// 10, 20 or 30 seconds. nil means no time limit.
     var secondsPerQuestion: Int? = 10
     var visibility: ContentVisibility = .public
+    /// Language of the questions ("en", "ar"…). Kept when editing a quiz.
+    var language = "en"
 
     // Settings (step 4)
     var shuffleQuestions = true
@@ -42,6 +44,30 @@ final class QuizDraft {
     var isLoadingCategories = false
     var categoriesError: String? = nil
 
+    /// A new, empty quiz.
+    init() { }
+
+    /// Edit an existing quiz (Part 4c): fills the draft with the quiz's details.
+    /// Saving then updates the same quiz instead of creating a new one.
+    init(quiz: Quiz) {
+        title = quiz.title
+        details = quiz.description
+        categoryId = quiz.categoryId.isEmpty ? nil : quiz.categoryId
+        difficulty = quiz.difficulty
+        secondsPerQuestion = quiz.secondsPerQuestion
+        visibility = quiz.visibility
+        language = quiz.language
+        shuffleQuestions = quiz.shuffleQuestions
+        shuffleAnswers = quiz.shuffleAnswers
+        questions = quiz.questions
+        quizId = quiz.id
+        status = quiz.status
+        isEditing = true
+    }
+
+    /// True when the draft was opened from an existing quiz (Edit quiz).
+    private(set) var isEditing = false
+
     var countText: String {
         let count = questions.count
         return "\(count) \(count == 1 ? "question" : "questions") added"
@@ -59,6 +85,16 @@ final class QuizDraft {
 
     func add(_ question: Question) {
         questions.append(question)
+    }
+
+    func replaceQuestion(at index: Int, with question: Question) {
+        guard questions.indices.contains(index) else { return }
+        questions[index] = question
+    }
+
+    func removeQuestion(at index: Int) {
+        guard questions.indices.contains(index) else { return }
+        questions.remove(at: index)
     }
 
     /// Loads the categories creators can pick (only the visible ones).
@@ -152,6 +188,7 @@ final class QuizDraft {
             status: status,
             shuffleQuestions: shuffleQuestions,
             shuffleAnswers: shuffleAnswers,
+            language: language,
             questions: questions
         )
     }

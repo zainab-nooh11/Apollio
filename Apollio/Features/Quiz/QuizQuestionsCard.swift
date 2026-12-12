@@ -8,19 +8,25 @@
 import SwiftUI
 
 /// White card listing the questions, one row each (Figma: Review questions).
+/// Tapping a row opens it to edit or delete.
 struct QuizQuestionsCard: View {
-    let questions: [Question]
+    let draft: QuizDraft
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(questions.enumerated()), id: \.element.id) { index, question in
+            ForEach(Array(draft.questions.enumerated()), id: \.element.id) { index, question in
                 if index > 0 {
                     Rectangle()
                         .fill(Color.appBorder)
                         .frame(height: 0.5)
                         .padding(.horizontal, AppSpacing.medium)
                 }
-                QuizQuestionRow(number: index + 1, question: question)
+                NavigationLink {
+                    AddEditQuestionView(draft: draft, editingIndex: index)
+                } label: {
+                    QuizQuestionRow(number: index + 1, question: question)
+                }
+                .buttonStyle(.plain)
             }
         }
         .background(RoundedRectangle(cornerRadius: AppRadius.card).fill(Color.appSurface))
@@ -66,11 +72,14 @@ private struct QuizQuestionRow: View {
         .padding(.horizontal, AppSpacing.medium)
         .padding(.vertical, 10)
         .frame(minHeight: 64)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
 #Preview {
-    QuizQuestionsCard(questions: QuizDraft.sample.questions)
-        .padding()
+    NavigationStack {
+        QuizQuestionsCard(draft: QuizDraft.sample)
+            .padding()
+    }
 }

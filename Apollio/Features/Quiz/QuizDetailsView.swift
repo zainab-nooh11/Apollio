@@ -11,9 +11,14 @@ struct QuizDetailsView: View {
     @Environment(AppServices.self) private var services
     @Environment(SessionManager.self) private var session
 
-    @State private var draft = QuizDraft()
+    @State private var draft: QuizDraft
     @State private var goToQuestions = false
     @State private var showDraftSaved = false
+
+    /// Empty for a new quiz, or `QuizDraft(quiz:)` to edit one.
+    init(draft: QuizDraft = QuizDraft()) {
+        _draft = State(initialValue: draft)
+    }
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
@@ -47,7 +52,7 @@ struct QuizDetailsView: View {
         .loadingOverlay(draft.isSaving, message: "Saving your draft…")
         .appToast("Draft saved", isPresented: $showDraftSaved)
         .appScreenBackground()
-        .appNavigationBar("Create Custom Quiz")
+        .appNavigationBar(draft.isEditing ? "Edit Quiz" : "Create Custom Quiz")
         .navigationDestination(isPresented: $goToQuestions) {
             AddQuestionsView(draft: draft)
         }
@@ -164,7 +169,7 @@ struct QuizDetailsView: View {
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Next: Add questions") {
+            PrimaryButton(title: draft.isEditing ? "Next: Questions" : "Next: Add questions") {
                 draft.saveError = nil
                 goToQuestions = true
             }

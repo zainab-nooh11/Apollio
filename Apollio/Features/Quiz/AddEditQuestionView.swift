@@ -11,6 +11,8 @@ struct AddEditQuestionView: View {
     @Environment(\.dismiss) private var dismiss
 
     let draft: QuizDraft
+    /// nil adds a new question. A number edits that question (tapped on the review list).
+    let editingIndex: Int?
 
     @State private var question = ""
     @State private var options = ["", "", ""]
@@ -19,14 +21,31 @@ struct AddEditQuestionView: View {
     @State private var showErrors = false
     @State private var goToReview = false
 
+    @State private var showsDeleteConfirm = false
+
     /// A shared Question has 2 to 4 options, so the letters stop at D.
     private let letters = ["A", "B", "C", "D"]
+
+    init(draft: QuizDraft, editingIndex: Int? = nil) {
+        self.draft = draft
+        self.editingIndex = editingIndex
+
+        // Editing: start with the question's current text, options and answer.
+        if let editingIndex, draft.questions.indices.contains(editingIndex) {
+            let existing = draft.questions[editingIndex]
+            _question = State(initialValue: existing.text)
+            _options = State(initialValue: existing.options)
+            _correctIndex = State(initialValue: existing.isAnswerHidden ? nil : existing.correctIndex)
+        }
+    }
+
+    private var isEditing: Bool { editingIndex != nil }
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: "Write your question"
+                    title: isEditing ? "Edit question" : "Write your question"
                 )
 
                 QuizStepProgress(step: 2)
@@ -43,9 +62,20 @@ struct AddEditQuestionView: View {
                 .frame(maxWidth: .infinity)
         }
         .appScreenBackground()
-        .appNavigationBar("Add Question")
+        .appNavigationBar(isEditing ? "Edit Question" : "Add Question")
         .navigationDestination(isPresented: $goToReview) {
             ReviewQuestionsView(draft: draft)
+        }
+        .alert("Delete question?", isPresented: $showsDeleteConfirm) {
+            Button("Cancel", role: .cancel) { }
+            Button("Delete", role: .destructive) {
+                if let editingIndex {
+                    draft.removeQuestion(at: editingIndex)
+                }
+                dismiss()
+            }
+        } message: {
+            Text("This question will be removed from the quiz.")
         }
     }
 
@@ -112,8 +142,8 @@ struct AddEditQuestionView: View {
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Add question") {
-                addQuestion()
+            PrimaryButton(title: isEditing ? "Save changes" : "Add question") {
+                saveQuestion()
             }
 
             SecondaryButton(
@@ -121,6 +151,15 @@ struct AddEditQuestionView: View {
                 isEnabled: options.count < Question.maximumOptions
             ) {
                 options.append("")
+            }
+
+            if isEditing {
+                Button("Delete question", role: .destructive) {
+                    showsDeleteConfirm = true
+                }
+                .font(.appSubheadline.weight(.semibold))
+                .foregroundStyle(Color.appError)
+                .frame(minHeight: 36)
             }
         }
     }
@@ -150,7 +189,7 @@ struct AddEditQuestionView: View {
         return nil
     }
 
-    private func addQuestion() {
+    private func saveQuestion() {
         showErrors = true
         guard !question.isBlank,
               filledOptionCount >= Question.minimumOptions,
@@ -162,6 +201,20 @@ struct AddEditQuestionView: View {
         // count the filled options before it. E.g. if option A is empty, C becomes the 2nd.
         let cleanOptions = options.filter { !$0.isBlank }.map { $0.trimmed }
         let newCorrectIndex = options[..<correctIndex].filter { !$0.isBlank }.count
+
+        // Editing: replace the question (same id and type), then go back to the review list.
+        if let editingIndex, draft.questions.indices.contains(editingIndex) {
+            let old = draft.questions[editingIndex]
+            draft.replaceQuestion(at: editingIndex, with: Question(
+                id: old.id,
+                type: old.type,
+                text: question.trimmed,
+                options: cleanOptions,
+                correctIndex: newCorrectIndex
+            ))
+            dismiss()
+            return
+        }
 
         draft.add(Question(
             text: question.trimmed,
@@ -188,8 +241,18 @@ private extension String {
     }
 }
 
-#Preview {
+#Preview("Add") {
     NavigationStack {
         AddEditQuestionView(draft: QuizDraft())
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
+}
+
+#Preview("Edit") {
+    NavigationStack {
+        AddEditQuestionView(draft: QuizDraft.sample, editingIndex: 0)
+    }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }

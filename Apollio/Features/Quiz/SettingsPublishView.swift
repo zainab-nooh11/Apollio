@@ -17,6 +17,8 @@ struct SettingsPublishView: View {
     @State private var isPublishing = false
     @State private var showPublished = false
     @State private var showDraftSaved = false
+    /// True when the quiz was already published before this save (editing it).
+    @State private var savedChangesOnly = false
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
@@ -48,12 +50,12 @@ struct SettingsPublishView: View {
         .loadingOverlay(draft.isSaving, message: isPublishing ? "Publishing your quiz…" : "Saving your draft…")
         .appToast("Draft saved", isPresented: $showDraftSaved)
         .appScreenBackground()
-        .appNavigationBar("Create Custom Quiz")
+        .appNavigationBar(draft.isEditing ? "Edit Quiz" : "Create Custom Quiz")
         .onAppear {
             // Don't show an old error from the details screen.
             draft.saveError = nil
         }
-        .alert("Quiz published", isPresented: $showPublished) {
+        .alert(savedChangesOnly ? "Changes saved" : "Quiz published", isPresented: $showPublished) {
             Button("OK") { }
         } message: {
             Text(publishedMessage)
@@ -61,9 +63,10 @@ struct SettingsPublishView: View {
     }
 
     private var publishedMessage: String {
+        if savedChangesOnly { return "Your published quiz has been updated." }
         switch draft.visibility {
-        case .public:  "Your quiz is live. Anyone can find and play it now."
-        case .private: "Your quiz is live. Only people with its code can open it."
+        case .public:  return "Your quiz is live. Anyone can find and play it now."
+        case .private: return "Your quiz is live. Only people with its code can open it."
         }
     }
 
@@ -107,7 +110,8 @@ struct SettingsPublishView: View {
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Publish quiz", isEnabled: !draft.isSaving) {
+            PrimaryButton(title: draft.status == .published ? "Save changes" : "Publish quiz",
+                          isEnabled: !draft.isSaving) {
                 save(publish: true)
             }
 
@@ -120,6 +124,7 @@ struct SettingsPublishView: View {
     /// Saves to Firebase through the shared QuizService, then shows the result.
     private func save(publish: Bool) {
         isPublishing = publish
+        savedChangesOnly = publish && draft.status == .published
         Task {
             let saved = await draft.save(publish: publish, using: services.quizzes, owner: session.currentUser)
             guard saved else { return }

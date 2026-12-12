@@ -53,7 +53,8 @@ struct QuizSummaryView: View {
         .appToast("Quiz duplicated", isPresented: $viewModel.showsDuplicatedToast)
         .appScreenBackground()
         .appNavigationBar("Quiz Summary")
-        .task { await viewModel.loadCategoryName() }
+        // Runs every time the screen appears, so it shows your edits when you come back.
+        .task { await viewModel.refresh() }
         .alert("Delete quiz?", isPresented: $viewModel.showsDeleteConfirm) {
             Button("Cancel", role: .cancel) { }
             Button("Delete quiz", role: .destructive) {
@@ -120,8 +121,8 @@ struct QuizSummaryView: View {
         VStack(spacing: AppSpacing.small) {
             if !viewModel.isRemoved {
                 NavigationLink {
-                    // Part 4c: edit the quiz.
-                    ComingSoonView(title: "Edit quiz")
+                    // Opens the creator screens filled with this quiz. Saving updates it.
+                    QuizDetailsView(draft: QuizDraft(quiz: quiz))
                 } label: {
                     buttonLabel("Edit quiz")
                 }

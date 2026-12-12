@@ -23,7 +23,7 @@ struct ReviewQuestionsView: View {
 
                 QuizStepProgress(step: 3)
 
-                QuizQuestionsCard(questions: draft.questions)
+                QuizQuestionsCard(draft: draft)
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -58,4 +58,6 @@ struct ReviewQuestionsView: View {
     NavigationStack {
         ReviewQuestionsView(draft: QuizDraft.sample)
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }

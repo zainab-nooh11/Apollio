@@ -84,7 +84,7 @@ struct AddQuestionsView: View {
 
     private var filledState: some View {
         VStack(spacing: AppSpacing.medium) {
-            QuizQuestionsCard(questions: draft.questions)
+            QuizQuestionsCard(draft: draft)
 
             VStack(spacing: AppSpacing.small) {
                 PrimaryButton(title: "Review questions") {
@@ -103,10 +103,14 @@ struct AddQuestionsView: View {
     NavigationStack {
         AddQuestionsView(draft: QuizDraft())
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }
 
 #Preview("With questions") {
     NavigationStack {
         AddQuestionsView(draft: QuizDraft.sample)
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }
