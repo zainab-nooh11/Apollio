@@ -47,9 +47,10 @@ final class MyQuizzesViewModel {
     var hasLoaded = false
     var errorMessage: String? = nil
 
-    init(quizService: any QuizService, ownerId: String) {
+    init(quizService: any QuizService, ownerId: String, filter: Filter = .all) {
         self.quizService = quizService
         self.ownerId = ownerId
+        self.filter = filter
     }
 
     /// The quizzes to show: search, then filter, then sort.

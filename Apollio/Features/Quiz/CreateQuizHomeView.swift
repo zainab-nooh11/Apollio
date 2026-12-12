@@ -107,7 +107,10 @@ struct CreateQuizHomeView: View {
                 rowDivider
 
                 NavigationLink {
-                    ComingSoonView(title: "Share Your Quiz")
+                    // Pick a published quiz, then Share quiz on its summary.
+                    MyQuizzesView(quizService: services.quizzes,
+                                  ownerId: session.currentUser?.id ?? "",
+                                  filter: .published)
                 } label: {
                     QuizToolRow(systemImage: "point.3.connected.trianglepath.dotted",
                                 title: "Share Your Quiz",

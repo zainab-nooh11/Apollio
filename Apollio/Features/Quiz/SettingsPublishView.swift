@@ -19,6 +19,7 @@ struct SettingsPublishView: View {
     @State private var showDraftSaved = false
     /// True when the quiz was already published before this save (editing it).
     @State private var savedChangesOnly = false
+    @State private var goToShare = false
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
@@ -51,15 +52,27 @@ struct SettingsPublishView: View {
         .appToast("Draft saved", isPresented: $showDraftSaved)
         .appScreenBackground()
         .appNavigationBar(draft.isEditing ? "Edit Quiz" : "Create Custom Quiz")
+        .navigationDestination(isPresented: $goToShare) {
+            ShareQuizView(quiz: savedQuiz, quizService: services.quizzes)
+        }
         .onAppear {
             // Don't show an old error from the details screen.
             draft.saveError = nil
         }
         .alert(savedChangesOnly ? "Changes saved" : "Quiz published", isPresented: $showPublished) {
-            Button("OK") { }
+            Button("Share quiz") { goToShare = true }
+            Button("Done", role: .cancel) { }
         } message: {
             Text(publishedMessage)
         }
+    }
+
+    /// The saved quiz, for the share screen (it loads the latest copy from Firebase itself).
+    private var savedQuiz: Quiz {
+        draft.makeQuiz(id: draft.quizId ?? "",
+                       ownerId: session.currentUser?.id ?? "",
+                       ownerName: session.currentUser?.fullName ?? "",
+                       status: draft.status)
     }
 
     private var publishedMessage: String {

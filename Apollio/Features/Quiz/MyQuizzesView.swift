@@ -16,8 +16,10 @@ struct MyQuizzesView: View {
     @State private var goToCreate = false
     @State private var showsDeletedToast = false
 
-    init(quizService: any QuizService, ownerId: String) {
-        _viewModel = State(initialValue: MyQuizzesViewModel(quizService: quizService, ownerId: ownerId))
+    /// `filter` picks the starting tab, e.g. `.published` from "Share Your Quiz".
+    init(quizService: any QuizService, ownerId: String, filter: MyQuizzesViewModel.Filter = .all) {
+        _viewModel = State(initialValue: MyQuizzesViewModel(quizService: quizService, ownerId: ownerId,
+                                                            filter: filter))
     }
 
     var body: some View {

@@ -11,6 +11,7 @@ import SwiftUI
 /// Statistics, then edit, share, duplicate and delete.
 struct QuizSummaryView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppServices.self) private var services
 
     @State private var viewModel: QuizSummaryViewModel
     /// Tells My Quizzes the quiz was deleted, so it can show the toast.
@@ -129,8 +130,7 @@ struct QuizSummaryView: View {
                 .buttonStyle(.plain)
 
                 NavigationLink {
-                    // Stage 5: sharing.
-                    ComingSoonView(title: "Share Your Quiz")
+                    ShareQuizView(quiz: quiz, quizService: services.quizzes)
                 } label: {
                     Text("Share quiz")
                         .font(.appHeadline)
