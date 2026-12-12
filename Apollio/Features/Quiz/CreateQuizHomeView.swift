@@ -8,6 +8,9 @@
 import SwiftUI
 
 struct CreateQuizHomeView: View {
+    @Environment(AppServices.self) private var services
+    @Environment(SessionManager.self) private var session
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -92,7 +95,8 @@ struct CreateQuizHomeView: View {
                 rowDivider
 
                 NavigationLink {
-                    ComingSoonView(title: "Manage Your Quizzes")
+                    MyQuizzesView(quizService: services.quizzes,
+                                  ownerId: session.currentUser?.id ?? "")
                 } label: {
                     QuizToolRow(systemImage: "book",
                                 title: "Manage Your Quizzes",
