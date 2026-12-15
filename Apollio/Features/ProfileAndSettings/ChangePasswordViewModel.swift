@@ -38,19 +38,19 @@ final class ChangePasswordViewModel {
     /// Checks all three fields and returns the first one with a problem.
     @discardableResult
     func validate() -> Field? {
-        currentError = currentPassword.isEmpty ? "Please enter your current password" : nil
+        currentError = currentPassword.isEmpty ? L("Please enter your current password") : nil
 
         if newPassword.isEmpty {
-            newError = "Enter a new password"
+            newError = L("Enter a new password")
         } else if !Self.isStrong(newPassword) {
-            newError = "Use at least 8 characters with a number"
+            newError = L("Use at least 8 characters with a number")
         } else if newPassword == currentPassword {
-            newError = "Choose a different password"
+            newError = L("Choose a different password")
         } else {
             newError = nil
         }
 
-        confirmError = confirmPassword == newPassword ? nil : "Passwords don't match"
+        confirmError = confirmPassword == newPassword ? nil : L("Passwords don't match")
 
         if currentError != nil { return .current }
         if newError != nil { return .new }
@@ -73,10 +73,10 @@ final class ChangePasswordViewModel {
             confirmPassword = ""
             didSucceed = true
         } catch AdminAuthError.wrongPassword {
-            currentError = "Current password is incorrect"
+            currentError = L("Current password is incorrect")
         } catch {
             authError = (error as? LocalizedError)?.errorDescription
-                ?? "Something went wrong. Please try again."
+                ?? L("Something went wrong. Please try again.")
         }
     }
 

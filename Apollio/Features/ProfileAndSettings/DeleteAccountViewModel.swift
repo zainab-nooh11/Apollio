@@ -26,7 +26,7 @@ final class DeleteAccountViewModel {
 
     @discardableResult
     func validate() -> Bool {
-        passwordError = password.isEmpty ? "Enter your password to continue" : nil
+        passwordError = password.isEmpty ? L("Enter your password to continue") : nil
         return passwordError == nil
     }
 
@@ -42,10 +42,10 @@ final class DeleteAccountViewModel {
             try await authService.deleteAccount(password: password)
             onDeleted()
         } catch AdminAuthError.wrongPassword {
-            passwordError = "That password is incorrect"
+            passwordError = L("That password is incorrect")
         } catch {
             authError = (error as? LocalizedError)?.errorDescription
-                ?? "Something went wrong. Please try again."
+                ?? L("Something went wrong. Please try again.")
         }
     }
 }
