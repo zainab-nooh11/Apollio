@@ -4,26 +4,8 @@ import Foundation
 // These types are the contract between the Play tab and whoever provides the data
 // (Create Quiz / backend). The Play screens only display them, they never create them.
 
-/// A challenge (live room) that a player can join.
-struct Challenge: Identifiable, Hashable, Sendable {
-    let id: String
-    var title: String
-    /// Join code, for example "274819".
-    var code: String
-    var category: String
-    var questionCount: Int
-    var players: Int
-    var maxPlayers: Int
-    /// Time allowed for each question, set by the quiz creator.
-    var secondsPerQuestion: Int
-    var isPublic: Bool
-
-    /// Code formatted for display, for example "274819" becomes "274 819".
-    var displayCode: String {
-        guard code.count == 6 else { return code }
-        return "\(code.prefix(3)) \(code.suffix(3))"
-    }
-}
+// `Challenge` is the shared model in Core/Models/Challenge.swift (one model for host and players).
+// It keeps the names these screens use: title, code, category, players, isPublic, displayCode.
 
 /// A player shown in the waiting room.
 struct Participant: Identifiable, Sendable {

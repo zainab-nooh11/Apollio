@@ -8,8 +8,9 @@
 import SwiftUI
 
 /// Decides which flow the app shows:
-/// Splash (restoring the session) → player auth / admin login → main tabs.
+/// Splash (restoring the session) → player auth / admin flow → main tabs.
 /// Signing in or out through SessionManager switches screens automatically.
+/// Only a signed-in player opens the main tabs; admins stay in the admin flow.
 struct RootView: View {
     @Environment(SessionManager.self) private var session
 
@@ -27,7 +28,7 @@ struct RootView: View {
 
     private var screen: Screen {
         if !hasFinishedLaunch { return .splash }
-        if session.isSignedIn { return .main }
+        if session.isPlayerSignedIn { return .main }
         return showsAdminFlow ? .admin : .playerAuth
     }
 
@@ -37,13 +38,18 @@ struct RootView: View {
         ZStack {
             switch screen {
             case .splash:
+                // Fades out a little faster than Welcome fades in, so the two
+                // logos (at different heights) barely overlap.
                 SplashView()
+                    .transition(.opacity.animation(.easeOut(duration: 0.25)))
             case .playerAuth:
                 WelcomeView(initialPath: playerStartsAtLogin ? [.login] : [],
                             onAdminLogin: { showsAdminFlow = true })
             case .admin:
-                // Zahra's admin flow manages its own admin session and navigation.
-                AdminFlowView(onLoginAsPlayer: {
+                // Zahra's admin flow manages its own screens and navigation.
+                // Its login uses the shared SessionManager (admin role required).
+                AdminFlowView(authService: SessionAdminAuthService(session: session),
+                              onLoginAsPlayer: {
                     playerStartsAtLogin = true
                     showsAdminFlow = false
                 })
@@ -55,7 +61,7 @@ struct RootView: View {
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.35), value: screen)
         .task { await finishLaunch() }
-        .onChange(of: session.isSignedIn) { _, isSignedIn in
+        .onChange(of: session.isPlayerSignedIn) { _, isSignedIn in
             // After signing out, start again from the Welcome screen.
             if isSignedIn { playerStartsAtLogin = false }
         }
@@ -74,6 +80,7 @@ struct RootView: View {
 #Preview {
     RootView()
         .environment(SessionManager.preview)
+        .environment(AppServices.preview)
         .environment(ToastCenter())
         .appToastHost()
 }

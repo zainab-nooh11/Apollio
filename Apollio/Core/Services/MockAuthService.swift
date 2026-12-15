@@ -7,10 +7,12 @@
 
 import Foundation
 
-/// In-memory AuthService for development and previews, until Firebase is configured.
-/// Accounts created with Sign Up work for Login until the app is closed.
+/// In-memory AuthService for previews, and for running the app without
+/// GoogleService-Info.plist. Accounts created with Sign Up last until the app is closed.
 ///
-/// Demo account:  player@apollio.com  /  Player123
+/// Demo accounts:
+///   Player: player@apollio.com / Player123
+///   Admin:  admin@apollio.com  / Admin123!
 final class MockAuthService: AuthService {
     private struct Account {
         var user: AppUser
@@ -20,11 +22,15 @@ final class MockAuthService: AuthService {
     /// Accounts keyed by lowercased email.
     private var accounts: [String: Account] = [
         "player@apollio.com": Account(
-            user: AppUser(id: "player-001", fullName: "Alex Kareem", email: "player@apollio.com"),
+            user: AppUser(id: "player-001", fullName: "Alex Kareem", username: "alex", email: "player@apollio.com"),
             password: "Player123"
+        ),
+        "admin@apollio.com": Account(
+            user: AppUser(id: "admin-001", fullName: "Admin", username: "admin", email: "admin@apollio.com", role: .admin),
+            password: "Admin123!"
         )
     ]
-    private var signedInUser: AppUser?
+    private var signedInEmail: String?
     private let delay: Duration
 
     /// - Parameter delay: Simulated network time, so loading states are visible.
@@ -33,15 +39,16 @@ final class MockAuthService: AuthService {
     }
 
     func restoreSession() async -> AppUser? {
-        signedInUser
+        signedInEmail.flatMap { accounts[$0]?.user }
     }
 
     func signIn(email: String, password: String) async throws -> AppUser {
         try await Task.sleep(for: delay)
-        guard let account = accounts[key(for: email)], account.password == password else {
+        let key = key(for: email)
+        guard let account = accounts[key], account.password == password else {
             throw AuthError.invalidCredentials
         }
-        signedInUser = account.user
+        signedInEmail = key
         return account.user
     }
 
@@ -51,9 +58,11 @@ final class MockAuthService: AuthService {
         guard accounts[key] == nil else { throw AuthError.emailAlreadyInUse }
         guard InputValidator.isStrongPassword(password) else { throw AuthError.weakPassword }
 
-        let user = AppUser(id: UUID().uuidString, fullName: fullName, email: key)
+        let taken = Set(accounts.values.map(\.user.username))
+        let username = UsernameGenerator.candidates(fromEmail: key).first { !taken.contains($0) } ?? UUID().uuidString
+        let user = AppUser(id: UUID().uuidString, fullName: fullName, username: username, email: key)
         accounts[key] = Account(user: user, password: password)
-        signedInUser = user
+        signedInEmail = key
         return user
     }
 
@@ -62,8 +71,21 @@ final class MockAuthService: AuthService {
         // Nothing to send in the mock. Succeeds for any address (see AuthService).
     }
 
+    func changePassword(current: String, new: String) async throws {
+        try await Task.sleep(for: delay)
+        guard let key = signedInEmail, accounts[key]?.password == current else { throw AuthError.wrongPassword }
+        accounts[key]?.password = new
+    }
+
+    func deleteAccount(password: String) async throws {
+        try await Task.sleep(for: delay)
+        guard let key = signedInEmail, accounts[key]?.password == password else { throw AuthError.wrongPassword }
+        accounts[key] = nil
+        signedInEmail = nil
+    }
+
     func signOut() throws {
-        signedInUser = nil
+        signedInEmail = nil
     }
 
     private func key(for email: String) -> String {

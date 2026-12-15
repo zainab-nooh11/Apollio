@@ -32,3 +32,22 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
         }
     }
 }
+
+/// Switches the main tab, e.g. Select a Quiz → "Create a Quiz" opens the Create Quiz tab.
+/// Call it like a function: `selectTab(.createQuiz)` (same pattern as SwiftUI's DismissAction).
+struct SelectTabAction {
+    private let action: (AppTab) -> Void
+
+    init(_ action: @escaping (AppTab) -> Void) {
+        self.action = action
+    }
+
+    func callAsFunction(_ tab: AppTab) {
+        action(tab)
+    }
+}
+
+extension EnvironmentValues {
+    /// Set by MainTabView; does nothing elsewhere (previews, admin flow).
+    @Entry var selectTab = SelectTabAction { _ in }
+}
