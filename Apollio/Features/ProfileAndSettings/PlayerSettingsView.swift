@@ -1,0 +1,296 @@
+//
+//  PlayerSettingsView.swift
+//  Apollio
+//
+//  Created by Zahra on 12/12/2026.
+//
+
+
+import SwiftUI
+
+struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccount: View>: View {
+    /// Shown in the Email field (read only).
+    let email: String
+    let onLogOut: () -> Void
+
+    private let changePassword: () -> ChangePassword
+    private let reportProblem: () -> ReportProblem
+    private let deleteAccount: () -> DeleteAccount
+
+    @State private var isConfirmingLogOut = false
+
+    @AppStorage(PlayerPreferenceKey.soundEffects) private var soundEffects = true
+    @AppStorage(PlayerPreferenceKey.backgroundMusic) private var backgroundMusic = false
+    @AppStorage(PlayerPreferenceKey.streakReminders) private var streakReminders = false
+    @AppStorage(PlayerPreferenceKey.challengeInvites) private var challengeInvites = true
+    @AppStorage(PlayerPreferenceKey.whoCanInvite) private var whoCanInvite: PlayerInvitePolicy = .everyone
+    // Theme and text size are shared with the admin side (see AppAppearance.swift).
+    @AppStorage(AppPreferenceKey.theme) private var theme: AppThemeChoice = .system
+    @AppStorage(AppPreferenceKey.textSize) private var textSize: AppTextSizeChoice = .standard
+
+    init(
+        email: String,
+        onLogOut: @escaping () -> Void,
+        @ViewBuilder changePassword: @escaping () -> ChangePassword,
+        @ViewBuilder reportProblem: @escaping () -> ReportProblem,
+        @ViewBuilder deleteAccount: @escaping () -> DeleteAccount
+    ) {
+        self.email = email
+        self.onLogOut = onLogOut
+        self.changePassword = changePassword
+        self.reportProblem = reportProblem
+        self.deleteAccount = deleteAccount
+    }
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
+                Text(L("PLAYER"))
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.brandBlueText)
+                    .accessibilityHidden(true)
+
+                accountSection
+                soundSection
+                notificationSection
+                privacySection
+                supportSection
+                accountButtons
+            }
+            .padding(AppSpacing.medium)
+            .readableContentWidth()
+        }
+        .appScreenBackground()
+        .appNavigationBar(L("Settings"))
+        .confirmationDialog(L("Log out of Apollio?"), isPresented: $isConfirmingLogOut, titleVisibility: .visible) {
+            Button(L("Log Out"), role: .destructive, action: onLogOut)
+        }
+    }
+
+    // MARK: Account
+
+    private var accountSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            AdminSectionTitle(L("Account"))
+
+            // Email (read only: it is the login email)
+            AppCard {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("Email"))
+                        .font(.appSubheadline.weight(.medium))
+                        .foregroundStyle(Color.appTextPrimary)
+                    Text(email)
+                        .font(.appBody)
+                        .foregroundStyle(Color.appTextPrimary)
+                        .padding(.horizontal, 14)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: AppRadius.field).fill(Color.appFieldFill))
+                }
+                .accessibilityElement(children: .combine)
+            }
+
+            // The shared Change Password screen
+            NavigationLink {
+                changePassword()
+            } label: {
+                AppCard {
+                    HStack {
+                        Text(L("Change password"))
+                            .font(.appBody)
+                            .foregroundStyle(Color.appTextPrimary)
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .font(.appFootnote.weight(.semibold))
+                            .foregroundStyle(Color.appTextSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    // MARK: Sound
+
+    private var soundSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            AdminSectionTitle(L("Sound"))
+                .padding(.top, AppSpacing.small)
+
+            AdminListCard {
+                AdminToggleRow(title: L("Sound effects"), subtitle: L("Answers and countdown"), isOn: $soundEffects)
+                AdminRowDivider()
+                AdminToggleRow(title: L("Background music"), subtitle: L("During challenges"), isOn: $backgroundMusic)
+            }
+        }
+    }
+
+    // MARK: Notification
+
+    private var notificationSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            AdminSectionTitle(L("Notification"))
+                .padding(.top, AppSpacing.small)
+
+            AdminListCard {
+                AdminToggleRow(title: L("Streak reminders"), subtitle: L("Daily nudge to keep your streak"), isOn: $streakReminders)
+                AdminRowDivider()
+                AdminToggleRow(title: L("Challenge invites"), subtitle: L("When a friend invites you"), isOn: $challengeInvites)
+            }
+        }
+    }
+
+    // MARK: Privacy & appearance
+
+    private var privacySection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            Text(L("Privacy & appearance"))
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
+                .padding(.top, AppSpacing.small)
+                .accessibilityAddTraits(.isHeader)
+
+            AppCard {
+                VStack(spacing: AppSpacing.medium) {
+                    PlayerPickerField(title: L("Who can invite me"), selection: $whoCanInvite)
+                    PlayerPickerField(title: L("Theme"), selection: $theme)
+                    PlayerPickerField(title: L("Text size"), selection: $textSize)
+                }
+            }
+        }
+    }
+
+    // MARK: Support
+
+    private var supportSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            AdminSectionTitle(L("Support"))
+                .padding(.top, AppSpacing.small)
+
+            AdminListCard {
+                // The shared Report a problem screen
+                NavigationLink {
+                    reportProblem()
+                } label: {
+                    AdminInfoRow(title: L("Report a problem"), showsChevron: true)
+                }
+                .buttonStyle(.plain)
+
+                AdminRowDivider()
+
+                AdminInfoRow(title: L("About"), value: "\(L("Version")) \(appVersion)")
+            }
+        }
+    }
+
+    // MARK: Log out + delete
+
+    private var accountButtons: some View {
+        VStack(spacing: AppSpacing.small) {
+            Button { isConfirmingLogOut = true } label: {
+                AdminDangerLabel(title: L("Log out"))
+            }
+
+            // The shared Delete Account screen
+            NavigationLink {
+                deleteAccount()
+            } label: {
+                AdminDangerLabel(title: L("Delete account"))
+            }
+        }
+        .buttonStyle(.plain)
+        .padding(.top, AppSpacing.medium)
+    }
+}
+
+// MARK: - A labelled field that opens a small menu (Figma: Who can invite me / Theme / Text size)
+
+private struct PlayerPickerField<Choice: SettingsChoice>: View {
+    let title: String
+    @Binding var selection: Choice
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.appSubheadline.weight(.medium))
+                .foregroundStyle(Color.appTextPrimary)
+
+            Menu {
+                Picker(title, selection: $selection) {
+                    ForEach(Array(Choice.allCases)) { choice in
+                        Text(L(choice.title)).tag(choice)
+                    }
+                }
+            } label: {
+                HStack {
+                    Text(L(selection.title))
+                        .font(.appBody)
+                        .foregroundStyle(Color.appTextPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.appFootnote.weight(.semibold))
+                        .foregroundStyle(Color.appTextSecondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(RoundedRectangle(cornerRadius: AppRadius.field).fill(Color.appFieldFill))
+                .overlay(
+                    RoundedRectangle(cornerRadius: AppRadius.field)
+                        .stroke(Color.appBorder.opacity(0.6), lineWidth: 1)
+                )
+            }
+            .accessibilityLabel(title)
+            .accessibilityValue(L(selection.title))
+        }
+    }
+}
+
+// MARK: - Preview (uses the SAME shared screens, only with demo data)
+
+#Preview("Player settings") {
+    NavigationStack {
+        PlayerSettingsView(
+            email: "player@apollio.app",
+            onLogOut: {},
+            changePassword: {
+                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()))
+            },
+            reportProblem: {
+                ReportProblemView(
+                    viewModel: .init(fromEmail: "player@apollio.app", service: MockAdminSettingsService()),
+                    eyebrow: L("PLAYER")
+                )
+            },
+            deleteAccount: {
+                DeleteAccountView(viewModel: .init(authService: MockAdminAuthService(), onDeleted: {}))
+            }
+        )
+    }
+}
+
+#Preview("Player settings – Dark") {
+    NavigationStack {
+        PlayerSettingsView(
+            email: "player@apollio.app",
+            onLogOut: {},
+            changePassword: {
+                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()))
+            },
+            reportProblem: {
+                ReportProblemView(
+                    viewModel: .init(fromEmail: "player@apollio.app", service: MockAdminSettingsService()),
+                    eyebrow: L("PLAYER")
+                )
+            },
+            deleteAccount: {
+                DeleteAccountView(viewModel: .init(authService: MockAdminAuthService(), onDeleted: {}))
+            }
+        )
+    }
+    .preferredColorScheme(.dark)
+}
