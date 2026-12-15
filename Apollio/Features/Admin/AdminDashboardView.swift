@@ -14,6 +14,7 @@ struct AdminDashboardView: View {
 
     private let authService: any AdminAuthService
     private let contentService: any AdminContentService
+    private let settingsService: any AdminSettingsService
     private let onSignOut: () -> Void
     private let onAccountDeleted: () -> Void
 
@@ -21,12 +22,14 @@ struct AdminDashboardView: View {
         viewModel: AdminDashboardViewModel,
         authService: any AdminAuthService,
         contentService: any AdminContentService,
+        settingsService: any AdminSettingsService,
         onSignOut: @escaping () -> Void,
         onAccountDeleted: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.authService = authService
         self.contentService = contentService
+        self.settingsService = settingsService
         self.onSignOut = onSignOut
         self.onAccountDeleted = onAccountDeleted
     }
@@ -69,6 +72,23 @@ struct AdminDashboardView: View {
                     viewModel: ReviewQuestionViewModel(quizID: route.quizID, questionID: route.questionID, service: contentService)
                 )
             }
+            .navigationDestination(for: AdminProfileRoute.self) { _ in
+                AdminProfileView(viewModel: AdminProfileViewModel(service: settingsService))
+            }
+            .navigationDestination(for: BadWordsRoute.self) { _ in
+                BadWordsView(viewModel: BadWordsViewModel(service: settingsService))
+            }
+            .navigationDestination(for: ReportProblemRoute.self) { _ in
+                ReportProblemView(
+                    viewModel: ReportProblemViewModel(fromEmail: viewModel.admin.email, service: settingsService)
+                )
+            }
+            .navigationDestination(for: ChallengeDetailRoute.self) { route in
+                ChallengeDetailView(viewModel: ChallengeDetailViewModel(challengeID: route.challengeID, service: contentService))
+            }
+            .navigationDestination(for: CategoryFormRoute.self) { route in
+                CategoryFormView(viewModel: CategoryFormViewModel(categoryID: route.categoryID, service: contentService))
+            }
             .navigationDestination(for: QuestionFormRoute.self) { route in
                 QuestionFormView(
                     viewModel: QuestionFormViewModel(quizID: route.quizID, questionID: route.questionID, service: contentService)
@@ -95,8 +115,16 @@ struct AdminDashboardView: View {
             AdminUsersView(viewModel: AdminUsersViewModel(service: contentService))
         case .quizzes:
             AdminQuizzesView(viewModel: AdminQuizzesViewModel(service: contentService))
+        case .categories:
+            AdminCategoriesView(viewModel: AdminCategoriesViewModel(service: contentService))
+        case .challenges:
+            AdminChallengesView(viewModel: AdminChallengesViewModel(service: contentService))
         case .settings:
-            AdminSettingsView(admin: viewModel.admin, onLogOut: onSignOut)
+            AdminSettingsView(
+                admin: viewModel.admin,
+                viewModel: AdminSettingsViewModel(service: settingsService),
+                onLogOut: onSignOut
+            )
         case .changePassword:
             ChangePasswordView(
                 viewModel: ChangePasswordViewModel(authService: authService),
@@ -107,10 +135,10 @@ struct AdminDashboardView: View {
                 viewModel: DeleteAccountViewModel(authService: authService, onDeleted: onAccountDeleted)
             )
         case .forgotPassword:
-                    AdminForgotPasswordView(
-                        email: viewModel.admin.email,
-                        sendReset: { try await authService.sendPasswordReset(email: $0) }
-                    )
+            AdminForgotPasswordView(
+                email: viewModel.admin.email,
+                sendReset: { try await authService.sendPasswordReset(email: $0) }
+            )
         default:
             // Replace each of these with the real screen as we build them.
             ComingSoonView(title: route.title)
@@ -297,6 +325,7 @@ private struct DashboardRow: View {
         ),
         authService: MockAdminAuthService(),
         contentService: MockAdminContentService(),
+        settingsService: MockAdminSettingsService(),
         onSignOut: {},
         onAccountDeleted: {}
     )
@@ -310,6 +339,7 @@ private struct DashboardRow: View {
         ),
         authService: MockAdminAuthService(),
         contentService: MockAdminContentService(),
+        settingsService: MockAdminSettingsService(),
         onSignOut: {},
         onAccountDeleted: {}
     )
