@@ -73,15 +73,29 @@ final class MockAuthService: AuthService {
 
     func changePassword(current: String, new: String) async throws {
         try await Task.sleep(for: delay)
-        guard let key = signedInEmail, accounts[key]?.password == current else { throw AuthError.wrongPassword }
-        accounts[key]?.password = new
+        guard let user = signedInUser, var account = accounts[key(for: user.email)] else {
+            throw AuthError.unknown
+        }
+        guard account.password == current else { throw AuthError.invalidCredentials }
+        guard InputValidator.isStrongPassword(new) else { throw AuthError.weakPassword }
+
+        account.password = new
+        accounts[key(for: user.email)] = account
     }
 
     func deleteAccount(password: String) async throws {
         try await Task.sleep(for: delay)
-        guard let key = signedInEmail, accounts[key]?.password == password else { throw AuthError.wrongPassword }
-        accounts[key] = nil
-        signedInEmail = nil
+        guard let user = signedInUser, let account = accounts[key(for: user.email)] else {
+            throw AuthError.unknown
+        }
+        guard account.password == password else { throw AuthError.invalidCredentials }
+
+        accounts[key(for: user.email)] = nil
+        signedInUser = nil
+    }
+
+    private func key(for email: String) -> String {
+        InputValidator.trimmed(email).lowercased()
     }
 
     func signOut() throws {
