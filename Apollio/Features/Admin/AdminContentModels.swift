@@ -120,6 +120,93 @@ struct ManagedQuiz: Identifiable, Hashable, Sendable {
     }
 }
 
+// MARK: - Challenges
+
+enum ChallengeVisibility: Sendable {
+    case publicChallenge, privateChallenge
+
+    var title: String {
+        switch self {
+        case .publicChallenge:  "Public"
+        case .privateChallenge: "Private"
+        }
+    }
+}
+
+enum ChallengeState: Sendable {
+    case waiting, live, reported
+
+    var title: String {
+        switch self {
+        case .waiting:  "Waiting"
+        case .live:     "Live"
+        case .reported: "Reported"
+        }
+    }
+}
+
+/// The segments above the challenges list: All / Live / Reported.
+enum ChallengeFilter: CaseIterable, Identifiable, Hashable {
+    case all, live, reported
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .all:      "All"
+        case .live:     "Live"
+        case .reported: "Reported"
+        }
+    }
+
+    func includes(_ state: ChallengeState) -> Bool {
+        switch self {
+        case .all:      true
+        case .live:     state == .live
+        case .reported: state == .reported
+        }
+    }
+}
+
+struct ManagedChallenge: Identifiable, Hashable, Sendable {
+    let id: String
+    var name: String
+    var hostName: String
+    var quizID: String
+    var quizTitle: String
+    var visibility: ChallengeVisibility
+    var state: ChallengeState
+    var joinCode: String
+    var players: Int
+
+    /// The word on the right of each row: Reported and Live win, otherwise Public / Private.
+    var listTag: String {
+        switch state {
+        case .reported: "Reported"
+        case .live:     "Live"
+        case .waiting:  visibility.title
+        }
+    }
+}
+
+// MARK: - Categories
+
+struct ManagedCategory: Identifiable, Hashable, Sendable {
+    let id: String
+    var name: String
+    var descriptionText: String
+    var isVisibleToCreators: Bool
+    var quizCount: Int
+    var liveChallengeCount: Int
+
+    /// "24 quizzes · 6 live challenges"
+    var usageText: String {
+        let quizzes = "\(quizCount) quiz\(quizCount == 1 ? "" : "zes")"
+        let challenges = "\(liveChallengeCount) live challenge\(liveChallengeCount == 1 ? "" : "s")"
+        return "\(quizzes) · \(challenges)"
+    }
+}
+
 // MARK: - Navigation values (what gets pushed on the dashboard's NavigationStack)
 
 struct UserDetailRoute: Hashable { let userID: String }
@@ -127,11 +214,18 @@ struct QuizDetailRoute: Hashable { let quizID: String }
 struct ReviewQuestionRoute: Hashable { let quizID: String; let questionID: String }
 /// `questionID == nil` means "add a new question".
 struct QuestionFormRoute: Hashable { let quizID: String; let questionID: String? }
+struct ChallengeDetailRoute: Hashable { let challengeID: String }
+/// `categoryID == nil` means "add a new category".
+struct CategoryFormRoute: Hashable { let categoryID: String? }
 
 enum AdminContentError: LocalizedError {
     case notFound
+    case duplicateName
 
     var errorDescription: String? {
-        "That item no longer exists."
+        switch self {
+        case .notFound:      "That item no longer exists."
+        case .duplicateName: "A category with this name already exists."
+        }
     }
 }
