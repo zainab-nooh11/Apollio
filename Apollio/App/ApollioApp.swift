@@ -31,6 +31,7 @@ struct ApollioApp: App {
                 .environment(session)
                 .environment(services)
                 .environment(toastCenter)
+                .appAppearance()
         }
     }
 }

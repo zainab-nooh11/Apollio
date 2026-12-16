@@ -24,13 +24,13 @@ struct ChangePasswordView: View {
 
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "SHARED", title: "Choose a new password")
+                ScreenHeader(eyebrow: L("SHARED"), title: L("Choose a new password"))
 
                 AppCard {
                     VStack(spacing: AppSpacing.medium) {
                         AppTextField(
-                            title: "Current password",
-                            placeholder: "Enter current password",
+                            title: L("Current password"),
+                            placeholder: L("Enter current password"),
                             text: $viewModel.currentPassword,
                             isSecure: true,
                             errorMessage: viewModel.currentError
@@ -41,8 +41,8 @@ struct ChangePasswordView: View {
                         .onChange(of: viewModel.currentPassword) { viewModel.currentError = nil }
 
                         AppTextField(
-                            title: "New password",
-                            placeholder: "Enter new password",
+                            title: L("New password"),
+                            placeholder: L("Enter new password"),
                             text: $viewModel.newPassword,
                             isSecure: true,
                             errorMessage: viewModel.newError
@@ -53,8 +53,8 @@ struct ChangePasswordView: View {
                         .onChange(of: viewModel.newPassword) { viewModel.newError = nil }
 
                         AppTextField(
-                            title: "Confirm new password",
-                            placeholder: "Re-enter new password",
+                            title: L("Confirm new password"),
+                            placeholder: L("Re-enter new password"),
                             text: $viewModel.confirmPassword,
                             isSecure: true,
                             errorMessage: viewModel.confirmError
@@ -76,19 +76,19 @@ struct ChangePasswordView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: AppSpacing.small) {
-                PrimaryButton(title: "Update password", isLoading: viewModel.isLoading, action: submit)
-                SecondaryButton(title: "Forgot password?", action: onForgotPassword)
+                PrimaryButton(title: L("Update password"), isLoading: viewModel.isLoading, action: submit)
+                SecondaryButton(title: L("Forgot password?"), action: onForgotPassword)
             }
             .padding(.horizontal, AppSpacing.medium)
             .padding(.bottom, AppSpacing.small)
             .readableContentWidth()
         }
         .appScreenBackground()
-        .appNavigationBar("Change Password")
-        .alert("Password updated", isPresented: $viewModel.didSucceed) {
-            Button("OK") { dismiss() }
+        .appNavigationBar(L("Change Password"))
+        .alert(L("Password updated"), isPresented: $viewModel.didSucceed) {
+            Button(L("OK")) { dismiss() }
         } message: {
-            Text("Use your new password the next time you log in.")
+            Text(L("Use your new password the next time you log in."))
         }
     }
 

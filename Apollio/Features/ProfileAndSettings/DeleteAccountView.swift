@@ -22,19 +22,19 @@ struct DeleteAccountView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Confirm your password")
+                    Text(L("Confirm your password"))
                         .font(.appLargeTitle)
                         .foregroundStyle(Color.appTextPrimary)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Enter your password to permanently delete your account.")
+                    Text(L("Enter your password to permanently delete your account."))
                         .font(.appSubheadline)
                         .foregroundStyle(Color.appTextPrimary)
                 }
 
                 AppCard {
                     AppTextField(
-                        title: "Password",
-                        placeholder: "Enter password",
+                        title: L("Password"),
+                        placeholder: L("Enter password"),
                         text: $viewModel.password,
                         isSecure: true,
                         errorMessage: viewModel.passwordError
@@ -55,15 +55,15 @@ struct DeleteAccountView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: AppSpacing.small) {
-                DestructiveButton(title: "Delete account", isLoading: viewModel.isLoading, action: submit)
-                SecondaryButton(title: "Cancel") { dismiss() }
+                DestructiveButton(title: L("Delete account"), isLoading: viewModel.isLoading, action: submit)
+                SecondaryButton(title: L("Cancel")) { dismiss() }
             }
             .padding(.horizontal, AppSpacing.medium)
             .padding(.bottom, AppSpacing.small)
             .readableContentWidth()
         }
         .appScreenBackground()
-        .appNavigationBar("Delete Account")
+        .appNavigationBar(L("Delete Account"))
     }
 
     private func submit() {

@@ -21,6 +21,18 @@ protocol AdminContentService: Sendable {
     func updateQuiz(_ quiz: ManagedQuiz) async throws
     /// Marks the quiz as removed (it still shows under the "Removed" filter).
     func deleteQuiz(id: String) async throws
+
+    // Challenges
+    func fetchChallenges() async throws -> [ManagedChallenge]
+    func fetchChallenge(id: String) async throws -> ManagedChallenge
+    func deleteChallenge(id: String) async throws
+
+    // Categories
+    func fetchCategories() async throws -> [ManagedCategory]
+    func fetchCategory(id: String) async throws -> ManagedCategory
+    /// Adds the category, or updates it if the id already exists. Throws .duplicateName if another category has the same name.
+    func saveCategory(_ category: ManagedCategory) async throws
+    func deleteCategory(id: String) async throws
 }
 
 // MARK: - Demo implementation
@@ -30,6 +42,8 @@ protocol AdminContentService: Sendable {
 actor MockAdminContentService: AdminContentService {
     private var users = MockContentData.users
     private var quizzes = MockContentData.quizzes
+    private var challenges = MockContentData.challenges
+    private var categories = MockContentData.categories
     private var sentWarnings: [String: [String]] = [:]
 
     // MARK: Users
@@ -88,6 +102,58 @@ actor MockAdminContentService: AdminContentService {
         quizzes[index].status = .removed
     }
 
+    // MARK: Challenges
+
+    func fetchChallenges() async throws -> [ManagedChallenge] {
+        try await pause()
+        return challenges
+    }
+
+    func fetchChallenge(id: String) async throws -> ManagedChallenge {
+        try await pause()
+        guard let challenge = challenges.first(where: { $0.id == id }) else { throw AdminContentError.notFound }
+        return challenge
+    }
+
+    func deleteChallenge(id: String) async throws {
+        try await pause()
+        guard challenges.contains(where: { $0.id == id }) else { throw AdminContentError.notFound }
+        challenges.removeAll { $0.id == id }
+    }
+
+    // MARK: Categories
+
+    func fetchCategories() async throws -> [ManagedCategory] {
+        try await pause()
+        return categories
+    }
+
+    func fetchCategory(id: String) async throws -> ManagedCategory {
+        try await pause()
+        guard let category = categories.first(where: { $0.id == id }) else { throw AdminContentError.notFound }
+        return category
+    }
+
+    func saveCategory(_ category: ManagedCategory) async throws {
+        try await pause()
+        let nameTaken = categories.contains {
+            $0.id != category.id && $0.name.localizedCaseInsensitiveCompare(category.name) == .orderedSame
+        }
+        if nameTaken { throw AdminContentError.duplicateName }
+
+        if let index = categories.firstIndex(where: { $0.id == category.id }) {
+            categories[index] = category
+        } else {
+            categories.append(category)
+        }
+    }
+
+    func deleteCategory(id: String) async throws {
+        try await pause()
+        guard categories.contains(where: { $0.id == id }) else { throw AdminContentError.notFound }
+        categories.removeAll { $0.id == id }
+    }
+
     private func pause() async throws {
         try await Task.sleep(for: .milliseconds(300))
     }
@@ -109,6 +175,36 @@ private nonisolated enum MockContentData {
                     status: .active, level: 7, challengesMade: 4, reports: 0, joined: date(2024, 2, 12)),
         ManagedUser(id: "u4", name: "Ali M.", username: "ali_m", email: "ali@example.com",
                     status: .reported, level: 3, challengesMade: 1, reports: 2, joined: date(2024, 8, 9))
+    ]
+
+    static let challenges: [ManagedChallenge] = [
+        ManagedChallenge(id: "c1", name: "Bahrain Landmarks Night", hostName: "Noor H.", quizID: "q1",
+                         quizTitle: "Bahrain Landmarks", visibility: .publicChallenge, state: .waiting,
+                         joinCode: "BH4L7N", players: 12),
+        ManagedChallenge(id: "c2", name: "IT8108 Revision", hostName: "Sarah A.", quizID: "q2",
+                         quizTitle: "Intro to OOP", visibility: .privateChallenge, state: .waiting,
+                         joinCode: "IT81R2", players: 8),
+        ManagedChallenge(id: "c3", name: "Football Friday", hostName: "Ali M.", quizID: "q4",
+                         quizTitle: "Football Basics", visibility: .publicChallenge, state: .live,
+                         joinCode: "FB5F9D", players: 15),
+        ManagedChallenge(id: "c4", name: "Late Night Trivia", hostName: "Yousif K.", quizID: "q5",
+                         quizTitle: "Meme Quiz", visibility: .privateChallenge, state: .reported,
+                         joinCode: "K7P2Q9", players: 6)
+    ]
+
+    static let categories: [ManagedCategory] = [
+        ManagedCategory(id: "cat1", name: "General Knowledge", descriptionText: "Everyday trivia from many topics",
+                        isVisibleToCreators: true, quizCount: 24, liveChallengeCount: 6),
+        ManagedCategory(id: "cat2", name: "Bahrain Culture & History", descriptionText: "Quizzes about Bahrain and its past",
+                        isVisibleToCreators: true, quizCount: 18, liveChallengeCount: 5),
+        ManagedCategory(id: "cat3", name: "University Subjects", descriptionText: "Revision quizzes for university courses",
+                        isVisibleToCreators: true, quizCount: 15, liveChallengeCount: 3),
+        ManagedCategory(id: "cat4", name: "Sports", descriptionText: "Quizzes about sports and games",
+                        isVisibleToCreators: true, quizCount: 9, liveChallengeCount: 0),
+        ManagedCategory(id: "cat5", name: "Entertainment", descriptionText: "Movies, music, memes and more",
+                        isVisibleToCreators: true, quizCount: 11, liveChallengeCount: 2),
+        ManagedCategory(id: "cat6", name: "Language", descriptionText: "Vocabulary and grammar quizzes",
+                        isVisibleToCreators: true, quizCount: 7, liveChallengeCount: 1)
     ]
 
     static let quizzes: [ManagedQuiz] = [

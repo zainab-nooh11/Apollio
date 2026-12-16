@@ -71,7 +71,7 @@ final class MockAuthService: AuthService {
         // Nothing to send in the mock. Succeeds for any address (see AuthService).
     }
 
-    func changePassword(current: String, new: String) async throws {
+func changePassword(current: String, new: String) async throws {
         try await Task.sleep(for: delay)
         guard let key = signedInEmail, accounts[key]?.password == current else { throw AuthError.wrongPassword }
         accounts[key]?.password = new

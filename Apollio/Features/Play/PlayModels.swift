@@ -4,9 +4,6 @@ import Foundation
 // These types are the contract between the Play tab and whoever provides the data
 // (Create Quiz / backend). The Play screens only display them, they never create them.
 
-// `Challenge` is the shared model in Core/Models/Challenge.swift (one model for host and players).
-// It keeps the names these screens use: title, code, category, players, isPublic, displayCode.
-
 /// A player shown in the waiting room.
 struct Participant: Identifiable, Sendable {
     let id: String
@@ -16,6 +13,28 @@ struct Participant: Identifiable, Sendable {
     var isMe: Bool
 }
 
+/// How hard a question is. Harder questions give more points and XP.
+enum Difficulty: String, Sendable {
+    case easy, medium, hard
+
+    var title: String {
+        switch self {
+        case .easy:   "Easy"
+        case .medium: "Medium"
+        case .hard:   "Hard"
+        }
+    }
+
+    /// Multiplies the points and XP of a correct answer.
+    var multiplier: Double {
+        switch self {
+        case .easy:   1.0
+        case .medium: 1.5
+        case .hard:   2.0
+        }
+    }
+}
+
 /// One multiple-choice question (created by the quiz creator).
 struct QuizQuestion: Identifiable, Sendable {
     let id: String
@@ -23,6 +42,8 @@ struct QuizQuestion: Identifiable, Sendable {
     var text: String
     var options: [String]
     var correctIndex: Int
+    /// Defaults to medium, so questions from Create Quiz keep working without it.
+    var difficulty: Difficulty = .medium
 }
 
 /// The player's answer to one question, sent to the server when the quiz ends.
@@ -57,6 +78,8 @@ enum JoinError: Error, Equatable {
     case expired
     case full
     case started
+    /// No quiz has this code.
+    case notFound
     /// Network or unknown error.
     case unavailable
 
@@ -66,6 +89,7 @@ enum JoinError: Error, Equatable {
         case .expired:     "This code has expired"
         case .full:        "This challenge is full"
         case .started:     "This challenge has already started"
+        case .notFound:    "We couldn't find a challenge with this code"
         case .unavailable: "Couldn't reach the server. Try again"
         }
     }

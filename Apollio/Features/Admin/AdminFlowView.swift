@@ -37,6 +37,7 @@ struct AdminFlowView: View {
     @State private var session: AdminSession
     private let statsService: any AdminStatsService
     private let contentService: any AdminContentService
+    private let settingsService: any AdminSettingsService
     private let onLoginAsPlayer: () -> Void
 
     // Swap the defaults for FirebaseAdminAuthService() (and a Firestore-backed
@@ -45,11 +46,13 @@ struct AdminFlowView: View {
         authService: any AdminAuthService = MockAdminAuthService(),
         statsService: any AdminStatsService = MockAdminStatsService(),
         contentService: any AdminContentService = MockAdminContentService(),
+        settingsService: any AdminSettingsService = MockAdminSettingsService(),
         onLoginAsPlayer: @escaping () -> Void = {}
     ) {
         _session = State(initialValue: AdminSession(authService: authService))
         self.statsService = statsService
         self.contentService = contentService
+        self.settingsService = settingsService
         self.onLoginAsPlayer = onLoginAsPlayer
     }
 
@@ -60,6 +63,7 @@ struct AdminFlowView: View {
                     viewModel: AdminDashboardViewModel(admin: admin, statsService: statsService),
                     authService: session.authService,
                     contentService: contentService,
+                    settingsService: settingsService,
                     onSignOut: { session.signOut() },
                     onAccountDeleted: { session.endSession() }
                 )
@@ -71,11 +75,12 @@ struct AdminFlowView: View {
                         onSuccess: { session.signIn($0) }
                     ),
                     sendPasswordReset: { try await session.authService.sendPasswordReset(email: $0) },
-                                        onLoginAsPlayer: onLoginAsPlayer
+                    onLoginAsPlayer: onLoginAsPlayer
                 )
             }
         }
         .animation(.default, value: session.admin)
+        .appAppearance()   // language, theme and text size from Settings
     }
 }
 

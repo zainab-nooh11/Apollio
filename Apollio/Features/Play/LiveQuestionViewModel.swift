@@ -25,10 +25,6 @@ final class LiveQuestionViewModel {
     private var answers: [SubmittedAnswer] = []
     private var timerTask: Task<Void, Never>?
 
-    /// The shared Challenge uses nil for "no time limit". Until the live game is connected
-    /// (Stage 5), this preview flow keeps a 20-second countdown in that case.
-    private var secondsPerQuestion: Int { challenge.secondsPerQuestion ?? 20 }
-
     init(challenge: Challenge, service: any PlayService) {
         self.challenge = challenge
         self.service = service
@@ -55,11 +51,11 @@ final class LiveQuestionViewModel {
 
         loadState = .loading
         do {
-            questions = try await service.questions(for: challenge)
+            let loaded = try await service.questions(for: challenge)
+            questions = loaded
+
             loadState = questions.isEmpty ? .failed : .ready
             if loadState == .ready { startTimer() }
-        } catch is CancellationError {
-            // The view went away while loading.
         } catch {
             loadState = .failed
         }
@@ -90,7 +86,7 @@ final class LiveQuestionViewModel {
         if secondsLeft <= 0 {
             secondsLeft = 0
             phase = .timeUp
-            record(selected: nil, seconds: secondsPerQuestion)
+            record(selected: nil, seconds: challenge.secondsPerQuestion ?? 20)
         }
     }
 
@@ -100,7 +96,7 @@ final class LiveQuestionViewModel {
     func select(_ option: Int) {
         guard phase == .answering, let question else { return }
         selected = option
-        record(selected: option, seconds: secondsPerQuestion - secondsLeft)
+        record(selected: option, seconds: challenge.secondsPerQuestion ?? 20 - secondsLeft)
         phase = (option == question.correctIndex) ? .correct : .wrong
     }
 
@@ -110,7 +106,7 @@ final class LiveQuestionViewModel {
         if index + 1 < questions.count {
             index += 1
             selected = nil
-            secondsLeft = secondsPerQuestion
+            secondsLeft = challenge.secondsPerQuestion ?? 20
             phase = .answering
             return nil
         }
