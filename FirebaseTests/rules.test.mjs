@@ -157,6 +157,37 @@ test('answer: player cannot read another player\'s answer', () => assertFails(db
 test('answer: host lists all answers for a question', () => assertSucceeds(db('alice').collection('challenges/live/answers').where('questionIndex', '==', 0).get()));
 test('leave live: player sets hasLeft', () => assertSucceeds(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true })));
 
+// ── Live game (Feature 4): standings after each question, ending, leaving
+const standings = { bob: { name: 'bob', score: 900, correctCount: 1, answeredCount: 1, totalSeconds: 2, rank: 1, lastPoints: 900, lastOutcome: 'correct', hasLeft: false } };
+const reveal = (uid, extra = {}) => db(uid).doc('challenges/live').update({ answersOpen: false, revealedAnswerIndex: 0, standings, lastScoredQuestionIndex: 0, ...extra });
+test('live: host closes, reveals and saves the standings after a question', () => assertSucceeds(reveal('alice')));
+test('live: player cannot write standings', () => assertFails(db('bob').doc('challenges/live').update({ standings })));
+test('live: host cannot reveal while answers are still open', () => assertFails(db('alice').doc('challenges/live').update({ revealedAnswerIndex: 0, standings, lastScoredQuestionIndex: 0 })));
+test('live: lastScoredQuestionIndex cannot go backwards', async () => {
+  await assertSucceeds(reveal('alice'));
+  await assertFails(db('alice').doc('challenges/live').update({ lastScoredQuestionIndex: -1 }));
+});
+test('live: standings cannot be written before the challenge is live', () => assertFails(db('alice').doc('challenges/ch1').update({ standings })));
+test('live: final results cannot be changed after completion', async () => {
+  await assertSucceeds(db('alice').doc('challenges/live').update({ status: 'completed', answersOpen: false,
+    results: { bob: { name: 'bob', score: 900, correctCount: 1, totalSeconds: 3, rank: 1, xpEarned: 50 } } }));
+  await assertFails(db('alice').doc('challenges/live').update({ results: { bob: { name: 'bob', score: 9999, correctCount: 1, totalSeconds: 3, rank: 1, xpEarned: 50 } } }));
+});
+test('live: completed challenge cannot go back to live', async () => {
+  await assertSucceeds(db('alice').doc('challenges/live').update({ status: 'completed', answersOpen: false }));
+  await assertFails(db('alice').doc('challenges/live').update({ status: 'live' }));
+});
+test('live: a player who left cannot answer', async () => {
+  await assertSucceeds(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true }));
+  await assertFails(answer('bob'));
+});
+test('live: player cannot mark another player as left', () => assertFails(db('carol').doc('challenges/live/players/bob').update({ hasLeft: true })));
+test('live: player cannot undo leaving', async () => {
+  await assertSucceeds(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true }));
+  await assertFails(db('bob').doc('challenges/live/players/bob').update({ hasLeft: false }));
+});
+test('live: players read the standings in the challenge', () => assertSucceeds(db('bob').doc('challenges/live').get()));
+
 // ── Challenge setup (Feature 2): drafts, settings, opening the lobby
 const seed = (path, data) => env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(path).set(data));
 const draft = (extra = {}) => seed('challenges/draft1', challenge({ status: 'draft', ...extra }));

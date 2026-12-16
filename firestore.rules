@@ -348,6 +348,11 @@ service cloud.firestore {
               || resource.data.status == 'waiting'
               || canHostQuiz(request.resource.data.quizId))
           && (!changedKeys().hasAny(['joinCode']) || hasReservedJoinCode(challengeId, request.resource.data))
+          // Scores (standings after each question, final results) change only while live, so the
+          // final leaderboard is fixed once completed. Scoring a question never goes backwards.
+          && (!changedKeys().hasAny(['standings', 'results', 'lastScoredQuestionIndex'])
+              || resource.data.status == 'live')
+          && request.resource.data.get('lastScoredQuestionIndex', -1) >= resource.data.get('lastScoredQuestionIndex', -1)
           // Players change playerCount when joining or leaving. The host only lowers it
           // by 1, when removing a player from the waiting room.
           && (!changedKeys().hasAny(['playerCount'])
@@ -412,8 +417,8 @@ service cloud.firestore {
                == challengeData(challengeId).playerCount - 1;
       }
 
-      // challenges/{id}/answers/{questionIndex}_{uid}: one answer per player per question.
-      // Can't be changed or deleted. Only the host and the answering player read them.
+      // challenges/{id}/answers/{questionIndex}_{uid}: one answer per player per question, from a
+      // player who joined and hasn't left. Can't be changed or deleted. Only the host and the answering player read them.
       // The host scores from answeredAt (a server time).
       match /answers/{answerId} {
         allow read: if isHost(challengeId)
@@ -429,7 +434,8 @@ service cloud.firestore {
                   && request.resource.data.selectedIndex >= 0
                   && request.resource.data.selectedIndex < 4))
           && request.resource.data.answeredAt == request.time
-          && exists(playerPath(challengeId, request.auth.uid))
+          // Joined and still playing: a player who left can't answer.
+          && get(playerPath(challengeId, request.auth.uid)).data.get('hasLeft', false) == false
           && isQuestionOpen(challengeData(challengeId), request.resource.data.questionIndex);
       }
     }

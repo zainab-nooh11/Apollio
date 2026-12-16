@@ -55,7 +55,7 @@ MyViewModel(quizService: services.quizzes, categoryService: services.categories)
 | `QuizService` | Create, update and delete quizzes. List your own or public ones. Share codes. Keeps correct answers private (see below) |
 | `CategoryService` | List categories. Admins add, edit and delete them, and count quizzes per category |
 | `ReportService` | Send a report (raises the item's `reportCount`) |
-| `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete, follow the lobby live (challenge and players), start. Live play is added in Feature 4 |
+| `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete, follow the lobby live (challenge and players), start, and run the live game (open, close, score and reveal each question, complete) |
 | `SessionManager` | Current user, sign out, change password, delete account |
 
 **Correct answers are private.** They're stored apart from the quiz (`quizzes/{id}/private/answers`). Always read and save quizzes through `QuizService`, never Firestore directly, or the answers will be missing. When you can't see an answer (e.g. `publicQuizzes()`), `question.isAnswerHidden` is true.
@@ -91,7 +91,8 @@ Details are in section 4 of `FIREBASE_SCHEMA.md`.
 2. **No quiz approval.** Creators publish directly; admins moderate afterwards. No "In Review" or "Rejected".
 3. **The host's device calculates scores.** Players can't write scores, and the rules limit cheating.
 4. **Answers kept private.** Players get one question at a time and its answer only after it closes.
-5. **Up to 50 players** per challenge, host not counted. Final leaderboard only.
+5. **Up to 50 players** per challenge, host not counted.
+6. **Standings after every question**, then the final results. The host's device controls the game; players follow the challenge document (schema: "Live game flow").
 
 **Still open:** guest play (later).
 

@@ -96,6 +96,94 @@ final class MockChallengeService: ChallengeService {
         stored[started.id] = started
         return started
     }
+
+    // MARK: Live game
+    // The sample players answer by themselves, so the host screen can be tried without Firebase.
+
+    private var simulatedAnswers: [String: [ChallengeAnswer]] = [:]
+
+    private func live(_ challengeId: String) throws -> Challenge {
+        guard let challenge = stored[challengeId] else { throw ServiceError.notFound }
+        return challenge
+    }
+
+    func openQuestion(_ index: Int, _ question: LiveQuestion, questionCount: Int,
+                      in challengeId: String) async throws -> Challenge {
+        var challenge = try live(challengeId)
+        if challenge.currentQuestionIndex >= index { return challenge }
+        guard challenge.status == .live, challenge.currentQuestionIndex == index - 1, !challenge.answersOpen else {
+            throw ServiceError.outOfDate
+        }
+        challenge.currentQuestionIndex = index
+        challenge.currentQuestion = question
+        challenge.questionStartedAt = .now
+        challenge.answersOpen = true
+        challenge.revealedAnswerIndex = nil
+        challenge.questionCount = questionCount
+        stored[challengeId] = challenge
+
+        // Each sample player answers once, at a random moment before the time limit.
+        let limit = Double(challenge.secondsPerQuestion ?? 8)
+        let players = ChallengePlayer.samples.prefix(challenge.playerCount)
+        simulatedAnswers["\(challengeId)#\(index)"] = players.map { player in
+            ChallengeAnswer(id: ChallengeAnswer.documentID(questionIndex: index, playerId: player.id),
+                            playerId: player.id, questionIndex: index,
+                            selectedIndex: Int.random(in: 0..<question.options.count),
+                            answeredAt: .now.addingTimeInterval(Double.random(in: 1...(max(limit - 1, 2)))))
+        }
+        return challenge
+    }
+
+    func closeQuestion(_ index: Int, in challengeId: String) async throws -> Challenge {
+        var challenge = try live(challengeId)
+        guard challenge.currentQuestionIndex == index, challenge.answersOpen else { return challenge }
+        challenge.answersOpen = false
+        stored[challengeId] = challenge
+        return challenge
+    }
+
+    /// Answers whose time has come, checked twice a second.
+    func answers(in challengeId: String, questionIndex: Int) -> AsyncThrowingStream<[ChallengeAnswer], Error> {
+        let all = simulatedAnswers["\(challengeId)#\(questionIndex)"] ?? []
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                while !Task.isCancelled {
+                    continuation.yield(all.filter { ($0.answeredAt ?? .distantFuture) <= .now })
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func finalAnswers(in challengeId: String, questionIndex: Int) async throws -> [ChallengeAnswer] {
+        try await Task.sleep(for: .milliseconds(300))
+        return (simulatedAnswers["\(challengeId)#\(questionIndex)"] ?? []).filter { ($0.answeredAt ?? .distantFuture) <= .now }
+    }
+
+    func reveal(_ index: Int, correctIndex: Int, standings: [String: PlayerStanding],
+                in challengeId: String) async throws -> Challenge {
+        var challenge = try live(challengeId)
+        if challenge.lastScoredQuestionIndex >= index { return challenge }
+        guard challenge.currentQuestionIndex == index, !challenge.answersOpen else { throw ServiceError.outOfDate }
+        challenge.revealedAnswerIndex = correctIndex
+        challenge.standings = standings
+        challenge.lastScoredQuestionIndex = index
+        stored[challengeId] = challenge
+        return challenge
+    }
+
+    func complete(_ challengeId: String, results: [String: PlayerResult]) async throws -> Challenge {
+        try await Task.sleep(for: .milliseconds(300))
+        var challenge = try live(challengeId)
+        guard challenge.status == .live else { return challenge }
+        challenge.status = .completed
+        challenge.answersOpen = false
+        challenge.results = results
+        challenge.endedAt = .now
+        stored[challengeId] = challenge
+        return challenge
+    }
 }
 
 extension ChallengePlayer {
