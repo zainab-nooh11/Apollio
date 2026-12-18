@@ -24,8 +24,11 @@ private actor LocalState {
 struct LocalPlayService: PlayService {
     private let state = LocalState()
 
+    @MainActor
     private func allQuizzes() async -> [PublishedQuiz] {
-        await MainActor.run { QuizStore.shared.quizzes }
+        await MainActor.run {
+            PublishedQuiz.QuizStore.shared.quizzes
+        }
     }
 
     // MARK: Real data (from Create Quiz)
@@ -64,7 +67,10 @@ struct LocalPlayService: PlayService {
         }
         let difficulty = Difficulty(rawValue: quiz.difficulty.lowercased()) ?? .medium
 
-        let built = quiz.questions.map { question -> QuizQuestion in
+        // New question order every play, only when the creator turned "Shuffle questions" on.
+        let ordered = quiz.shuffleQuestions ? quiz.questions.shuffled() : quiz.questions
+
+        let built = ordered.map { question -> QuizQuestion in
             // Shuffle the answers only when the creator turned "Shuffle answers" on.
             let order = quiz.shuffleAnswers ? Array(question.options.indices).shuffled()
                                             : Array(question.options.indices)
@@ -79,9 +85,7 @@ struct LocalPlayService: PlayService {
         return built
     }
 
-    /// Scoring stand-in (a real server would do this): faster answers earn more, harder questions earn more.
     func submit(answers: [SubmittedAnswer], for challenge: Challenge) async throws -> ChallengeResult {
-        let limit = Double(max(challenge.secondsPerQuestion ?? 20, 1))
         var correct = 0
         var points = 0
         var xp = 0
@@ -91,10 +95,12 @@ struct LocalPlayService: PlayService {
                   let question = await state.question(id: answer.questionID),
                   picked == question.correctIndex else { continue }
 
-            let timeLeftFraction = max(0, limit - Double(answer.secondsTaken)) / limit
+            let reward = Scoring.reward(secondsTaken: answer.secondsTaken,
+                                        limit: challenge.secondsPerQuestion,
+                                        difficulty: question.difficulty)
             correct += 1
-            points += Int((500 + 500 * timeLeftFraction) * question.difficulty.multiplier)
-            xp += Int((40 + 40 * timeLeftFraction) * question.difficulty.multiplier)
+            points += reward.points
+            xp += reward.xp
         }
 
         await state.save(points: points)

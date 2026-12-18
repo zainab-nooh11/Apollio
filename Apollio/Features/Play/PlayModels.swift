@@ -4,6 +4,9 @@ import Foundation
 // These types are the contract between the Play tab and whoever provides the data
 // (Create Quiz / backend). The Play screens only display them, they never create them.
 
+// `Challenge` is the shared model in Core/Models/Challenge.swift (one model for host and players).
+// It keeps the names these screens use: title, code, category, players, isPublic, displayCode.
+
 /// A player shown in the waiting room.
 struct Participant: Identifiable, Sendable {
     let id: String
@@ -13,25 +16,31 @@ struct Participant: Identifiable, Sendable {
     var isMe: Bool
 }
 
-/// How hard a question is. Harder questions give more points and XP.
-enum Difficulty: String, Sendable {
+/// Difficulty chosen by the quiz creator. Harder questions earn more points and XP.
+enum Difficulty: String, Sendable, Codable, Hashable {
     case easy, medium, hard
 
-    var title: String {
-        switch self {
-        case .easy:   "Easy"
-        case .medium: "Medium"
-        case .hard:   "Hard"
-        }
-    }
+    var title: String { rawValue.capitalized }
 
-    /// Multiplies the points and XP of a correct answer.
     var multiplier: Double {
         switch self {
         case .easy:   1.0
         case .medium: 1.5
         case .hard:   2.0
         }
+    }
+}
+
+/// Scoring stand-in (a real server would do this).
+/// Faster answers earn more, harder questions earn more.
+enum Scoring {
+    static func reward(secondsTaken: Int, limit: Int?, difficulty: Difficulty) -> (points: Int, xp: Int) {
+        // With no time limit, 30 seconds is the reference.
+        let limit = Double(max(limit ?? 30, 1))
+        // 1 = instant answer, 0 = used all the time.
+        let speed = min(1, max(0, limit - Double(secondsTaken)) / limit)
+        let m = difficulty.multiplier
+        return (Int((500 + 500 * speed) * m), Int((20 + 60 * speed) * m))
     }
 }
 
@@ -42,7 +51,6 @@ struct QuizQuestion: Identifiable, Sendable {
     var text: String
     var options: [String]
     var correctIndex: Int
-    /// Defaults to medium, so questions from Create Quiz keep working without it.
     var difficulty: Difficulty = .medium
 }
 
@@ -75,21 +83,20 @@ struct LeaderboardEntry: Identifiable, Sendable {
 /// Reasons why joining a challenge can fail (each has its own message in the Figma design).
 enum JoinError: Error, Equatable {
     case required
+    case notFound
     case expired
     case full
     case started
-    /// No quiz has this code.
-    case notFound
     /// Network or unknown error.
     case unavailable
 
     var message: String {
         switch self {
         case .required:    "Challenge code is required"
+        case .notFound:    "We couldn't find a challenge with this code"
         case .expired:     "This code has expired"
         case .full:        "This challenge is full"
         case .started:     "This challenge has already started"
-        case .notFound:    "We couldn't find a challenge with this code"
         case .unavailable: "Couldn't reach the server. Try again"
         }
     }

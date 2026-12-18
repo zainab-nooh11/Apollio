@@ -18,16 +18,27 @@ struct PreviewPlayService: PlayService {
 
     // MARK: Sample data
 
+    /// Public challenges (shown in Discover). Different time limits to test the timer:
+    /// 20s, 10s, 30s and nil (no time limit).
     private static let challenges: [Challenge] = [
         Challenge(id: "c1", title: "Bahrain Heritage", code: "274819", category: "Bahrain",
-                  questionCount: 3, players: 18, maxPlayers: 30, secondsPerQuestion: 20, isPublic: true),
+                  questionCount: 3, players: 18, maxPlayers: 30, secondsPerQuestion: 20,
+                  isPublic: true),
         Challenge(id: "c2", title: "Science Sprint", code: "310452", category: "Science",
-                  questionCount: 3, players: 9, maxPlayers: 20, secondsPerQuestion: 20, isPublic: true),
+                  questionCount: 3, players: 9, maxPlayers: 20, secondsPerQuestion: 10,
+                  isPublic: true),
         Challenge(id: "c3", title: "Rooted in Nature", code: "558201", category: "Nature",
-                  questionCount: 3, players: 3, maxPlayers: 20, secondsPerQuestion: 20, isPublic: true),
+                  questionCount: 3, players: 3, maxPlayers: 20, secondsPerQuestion: 30,
+                  isPublic: true),
         Challenge(id: "c4", title: "Bahrain Through Time", code: "902337", category: "History",
-                  questionCount: 3, players: 24, maxPlayers: 30, secondsPerQuestion: 20, isPublic: true)
+                  questionCount: 3, players: 24, maxPlayers: 30, secondsPerQuestion: nil,
+                  isPublic: true)
     ]
+
+    /// Private challenge: not listed in Discover, join it with the code 274823.
+    private static let privateChallenge = Challenge(
+        id: "c5", title: "Friends Quiz Night", code: "274823", category: "General",
+        questionCount: 3, players: 4, maxPlayers: 10, secondsPerQuestion: nil, isPublic: false)
 
     private static let questions: [QuizQuestion] = [
         QuizQuestion(id: "q1", topic: "THE SOLAR SYSTEM", text: "Which planet has the longest day?",
@@ -49,7 +60,8 @@ struct PreviewPlayService: PlayService {
 
     // MARK: Sprint 1
 
-    /// Test codes: 274819 works, 274820 expired, 274821 full, 274822 started, empty = required.
+    /// Test codes: 274819 works (public), 274823 works (private), 274820 expired,
+    /// 274821 full, 274822 started, empty = required.
     func join(code: String) async throws -> Challenge {
         let digits = code.filter(\.isNumber)
         guard !digits.isEmpty else { throw JoinError.required }
@@ -58,6 +70,7 @@ struct PreviewPlayService: PlayService {
         case "274820": throw JoinError.expired
         case "274821": throw JoinError.full
         case "274822": throw JoinError.started
+        case "274823": return Self.privateChallenge
         default:       return Self.challenges[0]
         }
     }
@@ -70,7 +83,8 @@ struct PreviewPlayService: PlayService {
 
     func questions(for challenge: Challenge) async throws -> [QuizQuestion] {
         try? await Task.sleep(for: .milliseconds(400))
-        return Self.questions
+        // A new order every play, like the creator's "Shuffle questions" setting.
+        return Self.questions.shuffled()
     }
 
     func participants(for challenge: Challenge) -> AsyncStream<[Participant]> {
@@ -108,9 +122,7 @@ struct PreviewPlayService: PlayService {
 
     func submit(answers: [SubmittedAnswer], for challenge: Challenge) async throws -> ChallengeResult {
         // Stand-in for the server-side scoring (the real server does this, not the app).
-        // A correct answer earns 500...1000 points and 40...80 XP: the faster the answer, the more.
-        // The result is then multiplied by the question difficulty.
-        let limit = Double(max(challenge.secondsPerQuestion ?? 20, 1))
+        // Faster answers and harder questions earn more points and XP.
         var correct = 0
         var points = 0
         var xp = 0
@@ -120,11 +132,12 @@ struct PreviewPlayService: PlayService {
                   let question = Self.questions.first(where: { $0.id == answer.questionID }),
                   picked == question.correctIndex else { continue }
 
-            // 1 = answered instantly, 0 = answered at the last second.
-            let timeLeftFraction = max(0, limit - Double(answer.secondsTaken)) / limit
+            let reward = Scoring.reward(secondsTaken: answer.secondsTaken,
+                                        limit: challenge.secondsPerQuestion,
+                                        difficulty: question.difficulty)
             correct += 1
-            points += Int((500 + 500 * timeLeftFraction) * question.difficulty.multiplier)
-            xp += Int((40 + 40 * timeLeftFraction) * question.difficulty.multiplier)
+            points += reward.points
+            xp += reward.xp
         }
 
         await state.save(points: points)

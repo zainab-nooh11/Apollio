@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Logic of the live question screen: loading questions, countdown, answering and submitting.
+/// Logic of the live question screen: loading questions, timer, answering and submitting.
 /// It does not calculate points. The server does that when the answers are submitted.
 @Observable
 @MainActor
@@ -16,7 +16,9 @@ final class LiveQuestionViewModel {
     private(set) var questions: [QuizQuestion] = []
     private(set) var index = 0
     private(set) var selected: Int?
-    private(set) var secondsLeft: Int
+    /// With a time limit: seconds left (counts down).
+    /// Without a time limit: seconds elapsed (counts up).
+    private(set) var seconds: Int
     private(set) var phase: Phase = .answering
     private(set) var isSubmitting = false
     private(set) var submitFailed = false
@@ -25,20 +27,22 @@ final class LiveQuestionViewModel {
     private var answers: [SubmittedAnswer] = []
     private var timerTask: Task<Void, Never>?
 
+    /// nil means the creator chose "None" (no time limit).
+    private var limit: Int? { challenge.secondsPerQuestion }
+
     init(challenge: Challenge, service: any PlayService) {
         self.challenge = challenge
         self.service = service
-        self.secondsLeft = challenge.secondsPerQuestion ?? 20
+        self.seconds = challenge.secondsPerQuestion ?? 0
     }
 
     // MARK: Derived state for the view
 
-    /// The current question, or nil while loading.
     var question: QuizQuestion? { questions.indices.contains(index) ? questions[index] : nil }
     var total: Int { questions.count }
     var progress: Double { questions.isEmpty ? 0 : Double(index + 1) / Double(questions.count) }
     var isAnswered: Bool { phase != .answering }
-    var timerText: String { String(format: "%02d:%02d", secondsLeft / 60, secondsLeft % 60) }
+    var timerText: String { String(format: "%02d:%02d", seconds / 60, seconds % 60) }
 
     // MARK: Loading
 
@@ -51,11 +55,11 @@ final class LiveQuestionViewModel {
 
         loadState = .loading
         do {
-            let loaded = try await service.questions(for: challenge)
-            questions = loaded
-
+            questions = try await service.questions(for: challenge)
             loadState = questions.isEmpty ? .failed : .ready
             if loadState == .ready { startTimer() }
+        } catch is CancellationError {
+            // The view went away while loading.
         } catch {
             loadState = .failed
         }
@@ -82,11 +86,17 @@ final class LiveQuestionViewModel {
     /// Runs every second. Does nothing once the question was answered or time is up.
     private func tick() {
         guard phase == .answering else { return }
-        secondsLeft -= 1
-        if secondsLeft <= 0 {
-            secondsLeft = 0
+
+        guard let limit else {
+            seconds += 1            // No time limit: just count up.
+            return
+        }
+
+        seconds -= 1
+        if seconds <= 0 {
+            seconds = 0
             phase = .timeUp
-            record(selected: nil, seconds: challenge.secondsPerQuestion ?? 20)
+            record(selected: nil, seconds: limit)
         }
     }
 
@@ -96,7 +106,8 @@ final class LiveQuestionViewModel {
     func select(_ option: Int) {
         guard phase == .answering, let question else { return }
         selected = option
-        record(selected: option, seconds: challenge.secondsPerQuestion ?? 20 - secondsLeft)
+        let taken = limit.map { $0 - seconds } ?? seconds
+        record(selected: option, seconds: taken)
         phase = (option == question.correctIndex) ? .correct : .wrong
     }
 
@@ -106,7 +117,7 @@ final class LiveQuestionViewModel {
         if index + 1 < questions.count {
             index += 1
             selected = nil
-            secondsLeft = challenge.secondsPerQuestion ?? 20
+            seconds = limit ?? 0
             phase = .answering
             return nil
         }
