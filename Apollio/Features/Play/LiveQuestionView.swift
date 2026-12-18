@@ -81,15 +81,11 @@ struct LiveQuestionView: View {
                     .tint(Color.appPrimaryButton)
 
                 // Topic on the left, difficulty level on the right
-                HStack {
-                    Text(question.topic)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.brandBlueText)
-                    Spacer()
-                    DifficultyBadge(difficulty: question.difficulty)
-                }
-                .padding(.top, AppSpacing.small)
-
+                Text(question.topic)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.brandBlueText)
+                    .padding(.top, AppSpacing.small)
+                 
                 Text(question.text)
                     .font(.appLargeTitle)
                     .foregroundStyle(Color.appTextPrimary)
@@ -230,7 +226,7 @@ private struct OptionRow: View {
 private struct FeedbackBanner: View {
     let phase: LiveQuestionViewModel.Phase
     let correctAnswer: String
-
+    
     var body: some View {
         switch phase {
         case .answering:
@@ -246,16 +242,23 @@ private struct FeedbackBanner: View {
                    fill: Color.appError.opacity(0.15), text: Color.appError)
         }
     }
-
+    
+    
     private func banner(title: String, message: String, fill: Color, text: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.appHeadline)
-            Text(message).font(.appFootnote)
+            Text(title)
+                .font(.appHeadline)
+            
+            Text(message)
+                .font(.appFootnote)
         }
         .foregroundStyle(text)
         .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: AppRadius.field).fill(fill))
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.field)
+                .fill(fill)
+        )
         .accessibilityElement(children: .combine)
     }
 }

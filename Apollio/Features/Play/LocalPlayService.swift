@@ -25,8 +25,10 @@ struct LocalPlayService: PlayService {
     private let state = LocalState()
 
     @MainActor
-    private func allQuizzes() -> [PublishedQuiz] {
-        QuizStore.shared.quizzes
+    private func allQuizzes() async -> [PublishedQuiz] {
+        await MainActor.run {
+            PublishedQuiz.QuizStore.shared.quizzes
+        }
     }
 
     // MARK: Real data (from Create Quiz)
