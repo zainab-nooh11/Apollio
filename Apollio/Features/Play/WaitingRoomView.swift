@@ -15,7 +15,7 @@ struct WaitingRoomView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "LIVE ROOM",
+                ScreenHeader(eyebrow: "LIVE ROOM · \(viewModel.challenge.isPublic ? "PUBLIC" : "PRIVATE")",
                              title: viewModel.challenge.title,
                              subtitle: viewModel.subtitle)
 

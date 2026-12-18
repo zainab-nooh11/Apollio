@@ -16,17 +16,31 @@ struct Participant: Identifiable, Sendable {
     var isMe: Bool
 }
 
-/// Difficulty chosen by the quiz creator. Harder questions earn more points.
-enum Difficulty: String, Sendable {
+/// Difficulty chosen by the quiz creator. Harder questions earn more points and XP.
+enum Difficulty: String, Sendable, Codable, Hashable {
     case easy, medium, hard
 
-    /// Score multiplier used by the scoring stand-in.
+    var title: String { rawValue.capitalized }
+
     var multiplier: Double {
         switch self {
         case .easy:   1.0
         case .medium: 1.5
         case .hard:   2.0
         }
+    }
+}
+
+/// Scoring stand-in (a real server would do this).
+/// Faster answers earn more, harder questions earn more.
+enum Scoring {
+    static func reward(secondsTaken: Int, limit: Int?, difficulty: Difficulty) -> (points: Int, xp: Int) {
+        // With no time limit, 30 seconds is the reference.
+        let limit = Double(max(limit ?? 30, 1))
+        // 1 = instant answer, 0 = used all the time.
+        let speed = min(1, max(0, limit - Double(secondsTaken)) / limit)
+        let m = difficulty.multiplier
+        return (Int((500 + 500 * speed) * m), Int((20 + 60 * speed) * m))
     }
 }
 
