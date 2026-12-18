@@ -32,8 +32,7 @@ struct PublishedQuiz: Identifiable, Hashable, Sendable, Codable {
     var asChallenge: Challenge {
         Challenge(id: id, title: title, code: code, category: category,
                   questionCount: questions.count, players: 1, maxPlayers: 30,
-                  secondsPerQuestion: secondsPerQuestion, isPublic: isPublic,
-                  )
+                  secondsPerQuestion: secondsPerQuestion, isPublic: isPublic)
     }
 }
 

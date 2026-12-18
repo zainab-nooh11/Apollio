@@ -1,5 +1,5 @@
 import SwiftUI
-
+    
 /// Live question screen (Figma: LiveQuestion, -Correct, -Wrong, TimesUp).
 struct LiveQuestionView: View {
     /// Called after the player confirms leaving (progress is lost).
@@ -80,14 +80,10 @@ struct LiveQuestionView: View {
                 ProgressView(value: viewModel.progress)
                     .tint(Color.appPrimaryButton)
 
-                HStack {
-                    Text(question.topic)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.brandBlueText)
-                    Spacer()
-                    DifficultyBadge(difficulty: question.difficulty)
-                }
-                .padding(.top, AppSpacing.small)
+                Text(question.topic)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Color.brandBlueText)
+                    .padding(.top, AppSpacing.small)
 
                 Text(question.text)
                     .font(.appLargeTitle)
@@ -231,29 +227,5 @@ private struct FeedbackBanner: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: AppRadius.field).fill(fill))
         .accessibilityElement(children: .combine)
-    }
-}
-// MARK: - Difficulty badge
-
-/// Small label showing how hard the question is (Easy / Medium / Hard).
-private struct DifficultyBadge: View {
-    let difficulty: Difficulty
-
-    private var tint: Color {
-        switch difficulty {
-        case .easy:   Color.brandGreen
-        case .medium: Color.brandGold
-        case .hard:   Color.appError
-        }
-    }
-
-    var body: some View {
-        Text(difficulty.title)
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(tint.opacity(0.15)))
-            .accessibilityLabel("Difficulty: \(difficulty.title)")
     }
 }

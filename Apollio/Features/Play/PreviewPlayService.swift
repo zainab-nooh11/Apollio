@@ -31,11 +31,11 @@ struct PreviewPlayService: PlayService {
 
     private static let questions: [QuizQuestion] = [
         QuizQuestion(id: "q1", topic: "THE SOLAR SYSTEM", text: "Which planet has the longest day?",
-                     options: ["Mercury", "Venus", "Mars", "Jupiter"], correctIndex: 1, difficulty: .hard),
+                     options: ["Mercury", "Venus", "Mars", "Jupiter"], correctIndex: 1),
         QuizQuestion(id: "q2", topic: "THE SOLAR SYSTEM", text: "Which planet is known as the Red Planet?",
-                     options: ["Venus", "Mars", "Saturn", "Neptune"], correctIndex: 1, difficulty: .easy),
+                     options: ["Venus", "Mars", "Saturn", "Neptune"], correctIndex: 1),
         QuizQuestion(id: "q3", topic: "THE SOLAR SYSTEM", text: "Which planet has the most moons?",
-                     options: ["Saturn", "Earth", "Mercury", "Mars"], correctIndex: 0, difficulty: .medium)
+                     options: ["Saturn", "Earth", "Mercury", "Mars"], correctIndex: 0)
     ]
 
     private static func roster(meReady: Bool) -> [Participant] {
@@ -108,31 +108,19 @@ struct PreviewPlayService: PlayService {
 
     func submit(answers: [SubmittedAnswer], for challenge: Challenge) async throws -> ChallengeResult {
         // Stand-in for the server-side scoring (the real server does this, not the app).
-        // A correct answer earns 500...1000 points and 40...80 XP: the faster the answer, the more.
-        // The result is then multiplied by the question difficulty.
-        let limit = Double(max(challenge.secondsPerQuestion ?? 20, 1))
         var correct = 0
-        var points = 0
-        var xp = 0
-
         for answer in answers {
             guard let picked = answer.selectedIndex,
-                  let question = Self.questions.first(where: { $0.id == answer.questionID }),
-                  picked == question.correctIndex else { continue }
-
-            // 1 = answered instantly, 0 = answered at the last second.
-            let timeLeftFraction = max(0, limit - Double(answer.secondsTaken)) / limit
-            correct += 1
-            points += Int((500 + 500 * timeLeftFraction) * question.difficulty.multiplier)
-            xp += Int((40 + 40 * timeLeftFraction) * question.difficulty.multiplier)
+                  let question = Self.questions.first(where: { $0.id == answer.questionID }) else { continue }
+            if picked == question.correctIndex { correct += 1 }
         }
-
+        let points = correct * 1000
         await state.save(points: points)
         return ChallengeResult(correct: correct,
                                total: answers.count,
                                seconds: answers.reduce(0) { $0 + $1.secondsTaken },
                                points: points,
-                               xp: xp)
+                               xp: correct * 80)
     }
 
     func leaderboard(for challenge: Challenge) async throws -> [LeaderboardEntry] {
@@ -145,3 +133,4 @@ struct PreviewPlayService: PlayService {
         return entries.sorted { $0.points > $1.points }
     }
 }
+
