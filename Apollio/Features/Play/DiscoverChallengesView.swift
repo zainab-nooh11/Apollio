@@ -95,27 +95,50 @@ struct DiscoverChallengesView: View {
 }
 
 /// One row in the challenges list.
+
+/// One row in the challenges list.
+
 private struct ChallengeRow: View {
+
     let challenge: Challenge
     let action: () -> Void
 
+    @State private var sampleDifficulty =
+        ["Easy", "Medium", "Hard"].randomElement() ?? "Easy"
+
     var body: some View {
-        Button(action: action) {
+        Button {
+            action()
+        } label: {
             HStack(spacing: AppSpacing.medium) {
-                // #ICON challenge icon
+
                 Image(systemName: PlayIcon.challenge)
                     .foregroundStyle(Color.brandGold)
                     .frame(width: 36, height: 36)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.appFieldFill))
+                    .background(
+                        RoundedRectangle(cornerRadius: 10)
+                            .fill(Color.appFieldFill)
+                    )
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 4) {
+
                     Text(challenge.title)
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appTextSecondary)
+
+                    HStack(spacing: 5) {
+                        Text("\(challenge.questionCount) questions")
+                        Text("·")
+                        Text(sampleDifficulty)
+                        Text("·")
+                        Text("\(challenge.players)/\(challenge.maxPlayers) players")
+                    }
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
                 }
+
                 Spacer()
+
                 Image(systemName: "chevron.right")
                     .font(.footnote)
                     .foregroundStyle(Color.appTextSecondary)
