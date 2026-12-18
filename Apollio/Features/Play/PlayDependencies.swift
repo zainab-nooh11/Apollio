@@ -1,8 +1,7 @@
 import Foundation
 
 /// Single place that decides which PlayService the app uses.
-/// LocalPlayService reads the quizzes published from Create Quiz.
-/// To use the sample data instead, change it to PreviewPlayService().
+/// When the backend is ready, replace PreviewPlayService() with the real service.
 enum PlayDependencies {
-    static let service: any PlayService = LocalPlayService()
+    static let service: any PlayService = PreviewPlayService()
 }
