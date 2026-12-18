@@ -112,7 +112,6 @@ private struct ChallengeRow: View {
                     Text(challenge.title)
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text("\(challenge.questionCount) questions · \(challenge.players)/\(challenge.maxPlayers) players")
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }

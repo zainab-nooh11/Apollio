@@ -1,5 +1,5 @@
 import SwiftUI
-    
+
 /// Live question screen (Figma: LiveQuestion, -Correct, -Wrong, TimesUp).
 struct LiveQuestionView: View {
     /// Called after the player confirms leaving (progress is lost).
@@ -66,7 +66,7 @@ struct LiveQuestionView: View {
     private func questionContent(_ question: QuizQuestion) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                // "QUESTION 3 OF 10" and the countdown
+                // "QUESTION 3 OF 10" and the timer
                 HStack {
                     Text("QUESTION \(viewModel.index + 1) OF \(viewModel.total)")
                         .font(.system(size: 11, weight: .bold))
@@ -80,10 +80,15 @@ struct LiveQuestionView: View {
                 ProgressView(value: viewModel.progress)
                     .tint(Color.appPrimaryButton)
 
-                Text(question.topic)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.brandBlueText)
-                    .padding(.top, AppSpacing.small)
+                // Topic on the left, difficulty level on the right
+                HStack {
+                    Text(question.topic)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color.brandBlueText)
+                    Spacer()
+                    DifficultyBadge(difficulty: question.difficulty)
+                }
+                .padding(.top, AppSpacing.small)
 
                 Text(question.text)
                     .font(.appLargeTitle)
@@ -139,6 +144,31 @@ struct LiveQuestionView: View {
         // The option the player picked, when it was wrong.
         if viewModel.selected == i { return .wrong }
         return .normal
+    }
+}
+
+// MARK: - Difficulty badge
+
+/// Easy (green), Medium (gold) or Hard (red).
+private struct DifficultyBadge: View {
+    let difficulty: Difficulty
+
+    private var tint: Color {
+        switch difficulty {
+        case .easy:   Color.brandGreen
+        case .medium: Color.brandGold
+        case .hard:   Color.appError
+        }
+    }
+
+    var body: some View {
+        Text(difficulty.title.uppercased())
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(tint.opacity(0.15)))
+            .accessibilityLabel("Difficulty: \(difficulty.title)")
     }
 }
 
