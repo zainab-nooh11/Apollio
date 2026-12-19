@@ -39,15 +39,17 @@ protocol QuizQuestionGenerator: AnyObject {
     func generate(_ request: QuestionRequest) async throws -> [Question]
 }
 
-/// The generator the app uses. Gemini as soon as the FirebaseAILogic library is
-/// in the project; until then, the test generator.
+/// The generator the app uses: Gemini when the FirebaseAILogic library is in
+/// the project and Firebase has started; otherwise the test generator, so the
+/// app never crashes for a teammate without GoogleService-Info.plist.
 enum QuestionGenerators {
     static func current() -> any QuizQuestionGenerator {
         #if canImport(FirebaseAILogic)
-        GeminiQuestionGenerator()
-        #else
-        MockQuestionGenerator()
+        if FirebaseSetup.isConfigured {
+            return GeminiQuestionGenerator()
+        }
         #endif
+        return MockQuestionGenerator()
     }
 }
 
