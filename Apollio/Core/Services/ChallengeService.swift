@@ -22,7 +22,9 @@ protocol ChallengeService: AnyObject {
     /// Saves the settings and opens the lobby: reserves a unique 6-digit join code
     /// and sets the status to waiting. Works for new challenges and drafts.
     func openLobby(_ challenge: Challenge) async throws -> Challenge
-    /// Deletes a challenge nobody has joined (e.g. a draft) and frees its join code.
+    /// Deletes a draft, waiting or live challenge with its players, answers and join code, all at once.
+    /// Everyone following it with `updates(of:)` gets ServiceError.notFound, so they can leave.
+    /// Throws `outOfDate` if it's already completed or removed. Does nothing if it's already deleted.
     func delete(_ challenge: Challenge) async throws
 
     // MARK: Lobby (Feature 3)
@@ -36,4 +38,28 @@ protocol ChallengeService: AnyObject {
     /// Starts the challenge (waiting → live). `readyPlayerIDs` are the players who are ready;
     /// at least `Challenge.minimumReadyPlayersToStart` are needed, and the rules check them.
     func start(_ challenge: Challenge, readyPlayerIDs: [String]) async throws -> Challenge
+
+    // MARK: Live game (Feature 4, host)
+    // The host's device is the only writer of the challenge while it's live. Each step checks
+    // the stored state in a transaction, so repeating one (a retry, a second tap, the app
+    // reopening) never opens, scores or completes something twice.
+
+    /// Opens question `index` for answers: the question without its answer, the server start
+    /// time, and answers open. Only the first question, or the one after the last scored question.
+    /// `questionCount` is the number of questions in play (the quiz may have changed since setup).
+    func openQuestion(_ index: Int, _ question: LiveQuestion, questionCount: Int,
+                      in challengeId: String) async throws -> Challenge
+    /// Stops accepting answers for question `index`. Does nothing if it's already closed.
+    func closeQuestion(_ index: Int, in challengeId: String) async throws -> Challenge
+    /// The answers to question `index`, live, for "players answered". Stops when the task is cancelled.
+    func answers(in challengeId: String, questionIndex: Int) -> AsyncThrowingStream<[ChallengeAnswer], Error>
+    /// The answers to question `index`, read from the server. Used to score once it's closed.
+    func finalAnswers(in challengeId: String, questionIndex: Int) async throws -> [ChallengeAnswer]
+    /// Reveals the correct answer of the closed question `index` and saves the standings after it.
+    /// Saved only if `index` wasn't scored yet; otherwise returns the challenge unchanged.
+    func reveal(_ index: Int, correctIndex: Int, standings: [String: PlayerStanding],
+                in challengeId: String) async throws -> Challenge
+    /// Ends the challenge (live → completed) with the final leaderboard and adds one play to the quiz.
+    /// Does nothing if it's already completed.
+    func complete(_ challengeId: String, results: [String: PlayerResult]) async throws -> Challenge
 }

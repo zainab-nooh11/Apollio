@@ -55,10 +55,15 @@ MyViewModel(quizService: services.quizzes, categoryService: services.categories)
 | `QuizService` | Create, update and delete quizzes. List your own or public ones. Share codes. Keeps correct answers private (see below) |
 | `CategoryService` | List categories. Admins add, edit and delete them, and count quizzes per category |
 | `ReportService` | Send a report (raises the item's `reportCount`) |
-| `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete, follow the lobby live (challenge and players), start. Live play is added in Feature 4 |
+| `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete (with players, answers and code; followers get `ServiceError.notFound`), follow the lobby live (challenge and players), start, and run the live game (open, close, score and reveal each question, complete) |
 | `SessionManager` | Current user, sign out, change password, delete account |
+| `ChallengeAlertService` | Challenge-start alert for players in the waiting room (no Firebase). See below |
 
 **Correct answers are private.** They're stored apart from the quiz (`quizzes/{id}/private/answers`). Always read and save quizzes through `QuizService`, never Firestore directly, or the answers will be missing. When you can't see an answer (e.g. `publicQuizzes()`), `question.isAnswerHidden` is true.
+
+**Standings (Features 4 and 12).** Use the shared `StandingsList` (`Core/Components/StandingsList.swift`) for every leaderboard of a challenge; don't build another one. After each question: `StandingsList(standings: challenge.rankedStandings, currentPlayerID: uid)`. Final results: `StandingsList(results: challenge.leaderboard, questionCount: challenge.questionCount, currentPlayerID: uid)`. `currentPlayerID` highlights the player's own row; the host leaves it out. The host saves the scores; screens only display them.
+
+**Challenge-start alerts (Features 3 and 12).** `LocalChallengeAlertService.shared` (`Core/Services/ChallengeAlertService.swift`). The waiting room calls `beginWaiting(for: challenge.name)` when it opens, `requestPermission()` after "I'm ready", `challengeStarted()` when the challenge goes live and `endWaiting()` when it closes (`WaitingRoomViewModel` already does). App open: a sound (Settings → Sound effects) and a haptic. App in the background: a local "Challenge started" notification while iOS still runs the app (about 30 seconds), plus a "Still in …?" reminder after 20 seconds. It isn't guaranteed later: true push needs a server (Cloud Functions, paid Blaze plan), so it's future work. Keep the waiting room's Firestore listener running until `endWaiting()`.
 
 Feature-specific Firestore code (admin user management, challenge lobby, …) goes in a service inside your feature folder: a protocol plus a Firestore implementation. Use `FirestoreCoding` and `ServiceError` from `Core/Services`.
 
@@ -91,7 +96,8 @@ Details are in section 4 of `FIREBASE_SCHEMA.md`.
 2. **No quiz approval.** Creators publish directly; admins moderate afterwards. No "In Review" or "Rejected".
 3. **The host's device calculates scores.** Players can't write scores, and the rules limit cheating.
 4. **Answers kept private.** Players get one question at a time and its answer only after it closes.
-5. **Up to 50 players** per challenge, host not counted. Final leaderboard only.
+5. **Up to 50 players** per challenge, host not counted.
+6. **Standings after every question**, then the final results. The host's device controls the game; players follow the challenge document (schema: "Live game flow").
 
 **Still open:** guest play (later).
 
