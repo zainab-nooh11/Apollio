@@ -39,11 +39,15 @@ protocol QuizQuestionGenerator: AnyObject {
     func generate(_ request: QuestionRequest) async throws -> [Question]
 }
 
-/// The generator the app uses. Change this one line to switch to the real AI
-/// once Firebase AI Logic is enabled (FirebaseQuestionGenerator).
+/// The generator the app uses. Gemini as soon as the FirebaseAILogic library is
+/// in the project; until then, the test generator.
 enum QuestionGenerators {
     static func current() -> any QuizQuestionGenerator {
+        #if canImport(FirebaseAILogic)
+        GeminiQuestionGenerator()
+        #else
         MockQuestionGenerator()
+        #endif
     }
 }
 
