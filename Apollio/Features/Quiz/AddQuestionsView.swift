@@ -18,7 +18,6 @@ struct AddQuestionsView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "QUIZ CREATOR",
                     title: "Add questions",
                     subtitle: "\(draft.countText) · Step 2 of 4"
                 )
@@ -38,7 +37,10 @@ struct AddQuestionsView: View {
             AddEditQuestionView(draft: draft)
         }
         .navigationDestination(isPresented: $goToAI) {
-            ComingSoonView(title: "Generate with AI")
+            // Closing this destination after Continue also closes the review screen.
+            GenerateWithAIView(draft: draft) {
+                goToAI = false
+            }
         }
         .navigationDestination(isPresented: $goToReview) {
             ReviewQuestionsView(draft: draft)
@@ -85,7 +87,7 @@ struct AddQuestionsView: View {
 
     private var filledState: some View {
         VStack(spacing: AppSpacing.medium) {
-            QuizQuestionsCard(questions: draft.questions)
+            QuizQuestionsCard(draft: draft)
 
             VStack(spacing: AppSpacing.small) {
                 PrimaryButton(title: "Review questions") {
@@ -94,6 +96,10 @@ struct AddQuestionsView: View {
 
                 SecondaryButton(title: "Add another question") {
                     goToAddQuestion = true
+                }
+
+                SecondaryButton(title: "Generate more with AI") {
+                    goToAI = true
                 }
             }
         }
@@ -104,10 +110,14 @@ struct AddQuestionsView: View {
     NavigationStack {
         AddQuestionsView(draft: QuizDraft())
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }
 
 #Preview("With questions") {
     NavigationStack {
         AddQuestionsView(draft: QuizDraft.sample)
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }

@@ -7,10 +7,13 @@
 
 import SwiftUI
 
-struct QuizSegmentedControl: View {
+/// Pill-shaped picker (Figma: Difficulty, Time per question, Visibility).
+/// Works with any type: `label` turns each option into the text shown.
+struct QuizSegmentedControl<Value: Hashable>: View {
     let title: String
-    let options: [String]
-    @Binding var selection: String
+    let options: [Value]
+    @Binding var selection: Value
+    let label: (Value) -> String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -25,7 +28,7 @@ struct QuizSegmentedControl: View {
                             selection = option
                         }
                     } label: {
-                        Text(option)
+                        Text(label(option))
                             .font(.appFootnote.weight(.medium))
                             .foregroundStyle(Color.appTextPrimary)
                             .frame(maxWidth: .infinity, minHeight: 34)
@@ -46,11 +49,11 @@ struct QuizSegmentedControl: View {
 }
 
 #Preview {
-    @Previewable @State var difficulty = "Easy"
+    @Previewable @State var difficulty = Quiz.Difficulty.easy
     QuizSegmentedControl(
         title: "Difficulty",
-        options: ["Easy", "Medium", "Hard"],
+        options: Quiz.Difficulty.allCases,
         selection: $difficulty
-    )
+    ) { $0.title }
     .padding()
 }
