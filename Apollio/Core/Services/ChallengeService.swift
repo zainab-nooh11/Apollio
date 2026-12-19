@@ -22,7 +22,9 @@ protocol ChallengeService: AnyObject {
     /// Saves the settings and opens the lobby: reserves a unique 6-digit join code
     /// and sets the status to waiting. Works for new challenges and drafts.
     func openLobby(_ challenge: Challenge) async throws -> Challenge
-    /// Deletes a challenge nobody has joined (e.g. a draft) and frees its join code.
+    /// Deletes a draft, waiting or live challenge with its players, answers and join code, all at once.
+    /// Everyone following it with `updates(of:)` gets ServiceError.notFound, so they can leave.
+    /// Throws `outOfDate` if it's already completed or removed. Does nothing if it's already deleted.
     func delete(_ challenge: Challenge) async throws
 
     // MARK: Lobby (Feature 3)

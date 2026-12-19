@@ -51,7 +51,8 @@ final class MockChallengeService: ChallengeService {
     }
 
     func delete(_ challenge: Challenge) async throws {
-        guard (stored[challenge.id]?.playerCount ?? 0) == 0 else { throw ServiceError.permissionDenied }
+        guard let current = stored[challenge.id] else { return }
+        guard Challenge.deletableStatuses.contains(current.status) else { throw ServiceError.outOfDate }
         stored[challenge.id] = nil
     }
 

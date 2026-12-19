@@ -13,6 +13,7 @@ import SwiftUI
 /// the standings, and the host moves on. The host doesn't answer.
 struct HostLiveView: View {
     @State private var viewModel: HostLiveViewModel
+    @State private var scrollPosition = ScrollPosition(edge: .top)
     @Environment(HostNavigator.self) private var navigator
 
     init(challenge: Challenge, service: any ChallengeService, quizService: any QuizService) {
@@ -38,6 +39,13 @@ struct HostLiveView: View {
             .readableContentWidth()
             .animation(.snappy, value: viewModel.phase)
             .animation(.easeOut(duration: 0.2), value: viewModel.errorMessage)
+        }
+        .scrollPosition($scrollPosition)
+        // Next Question can be tapped from far down the standings: start each question at the top.
+        .onChange(of: viewModel.questionIndex) { scrollPosition.scrollTo(edge: .top) }
+        // A bar, so it's always in reach below the standings without covering them.
+        .safeAreaBar(edge: .bottom) {
+            if viewModel.loadState == .ready, viewModel.phase == .revealed { nextBar }
         }
         .appScreenBackground()
         .appNavigationBar("Live Challenge")
@@ -163,7 +171,7 @@ struct HostLiveView: View {
         }
     }
 
-    /// The main action for the phase, in the scroll content (CLAUDE.md layout rule).
+    /// What the host can do while a question is open or being scored. Next Question is in `nextBar`.
     @ViewBuilder
     private var controls: some View {
         switch viewModel.phase {
@@ -178,38 +186,26 @@ struct HostLiveView: View {
                 ProgressView("Scoring answers…")
                     .frame(maxWidth: .infinity)
             }
-        case .revealed:
-            PrimaryButton(title: viewModel.nextButtonTitle, isLoading: viewModel.isWorking) {
-                Task { await viewModel.next() }
-            }
-        case .notStarted, .finished:
+        case .revealed, .notStarted, .finished:
             EmptyView()
         }
+    }
+
+    /// "Next Question" or "Finish Challenge", when the host is ready.
+    private var nextBar: some View {
+        PrimaryButton(title: viewModel.nextButtonTitle, isLoading: viewModel.isWorking) {
+            Task { await viewModel.next() }
+        }
+        .padding(.horizontal, AppSpacing.large)
+        .padding(.vertical, AppSpacing.small)
+        .readableContentWidth()
     }
 
     /// The leaderboard after each question: rank, name, points from this question and total.
     private var standingsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             HostSectionTitle(title: viewModel.standingsTitle)
-            if viewModel.standings.isEmpty {
-                AppCard {
-                    Text("No players to rank yet.")
-                        .font(.appSubheadline)
-                        .foregroundStyle(Color.appTextSecondary)
-                        .frame(maxWidth: .infinity)
-                }
-            } else {
-                AppCard {
-                    LazyVStack(spacing: 0) {
-                        ForEach(viewModel.standings) { standing in
-                            StandingRow(standing: standing)
-                            if standing.id != viewModel.standings.last?.id {
-                                Divider().padding(.leading, 48)
-                            }
-                        }
-                    }
-                }
-            }
+            StandingsList(standings: viewModel.standings)
         }
         .transition(.opacity)
     }
@@ -237,7 +233,7 @@ struct HostLiveView: View {
     private func failedState(_ message: String) -> some View {
         VStack(spacing: AppSpacing.medium) {
             EmptyStateView(systemImage: "exclamationmark.triangle", title: "Can't continue", message: message)
-            if viewModel.challenge.status == .live {
+            if viewModel.challenge.status == .live, !viewModel.isDeleted {
                 SecondaryButton(title: "Try Again") { viewModel.retry() }
                 endButton
             }
@@ -294,64 +290,6 @@ private struct HostOptionRow: View {
             isCorrect ? "correct answer" : nil,
             pickCount.map { "\($0) player\($0 == 1 ? "" : "s")" }
         ].compactMap { $0 }.joined(separator: ", "))
-    }
-}
-
-/// One player in the standings after a question.
-private struct StandingRow: View {
-    let standing: PlayerStanding
-
-    private var outcomeIcon: (name: String, color: Color) {
-        switch standing.lastOutcome {
-        case .correct:  ("checkmark.circle.fill", .brandGreen)
-        case .wrong:    ("xmark.circle.fill", .appError)
-        case .noAnswer: ("minus.circle", .appTextSecondary)
-        }
-    }
-
-    private var outcomeText: String {
-        switch standing.lastOutcome {
-        case .correct:  "correct"
-        case .wrong:    "wrong"
-        case .noAnswer: "no answer"
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: AppSpacing.small + 4) {
-            Text("\(standing.rank)")
-                .font(.appHeadline.monospacedDigit())
-                .foregroundStyle(standing.rank <= 3 ? Color.white : Color.appTextPrimary)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(standing.rank == 1 ? Color.brandGold : standing.rank <= 3 ? Color.brandBlue : Color.appFieldFill))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(standing.name)
-                    .font(.appHeadline)
-                    .foregroundStyle(standing.hasLeft ? Color.appTextSecondary : Color.appTextPrimary)
-                    .lineLimit(1)
-                HStack(spacing: 4) {
-                    Image(systemName: outcomeIcon.name)
-                        .foregroundStyle(outcomeIcon.color)
-                    Text(standing.hasLeft ? "Left · \(outcomeText)" : outcomeText.capitalized)
-                        .foregroundStyle(Color.appTextSecondary)
-                }
-                .font(.appFootnote)
-            }
-            Spacer(minLength: AppSpacing.small)
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(standing.score.formatted())
-                    .font(.appHeadline.monospacedDigit())
-                    .foregroundStyle(Color.brandBlueText)
-                if standing.lastPoints > 0 {
-                    Text("+\(standing.lastPoints.formatted())")
-                        .font(.appFootnote.monospacedDigit())
-                        .foregroundStyle(Color.brandGreen)
-                }
-            }
-        }
-        .padding(.vertical, AppSpacing.small + 2)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rank \(standing.rank), \(standing.name), \(standing.score) points, last question \(outcomeText), plus \(standing.lastPoints)\(standing.hasLeft ? ", left the challenge" : "")")
     }
 }
 

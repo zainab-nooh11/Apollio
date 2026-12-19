@@ -9,12 +9,15 @@ private enum LocalError: Error { case quizNotFound }
 private actor LocalState {
     var meReady = false
     var lastPoints = 0
+    /// The challenge after the last submit, for the final leaderboard.
+    var lastChallenge: Challenge?
     /// Questions exactly as the player saw them (answers may be shuffled), by id, for scoring.
     private var served: [String: QuizQuestion] = [:]
 
     func setReady() { meReady = true }
     func reset() { meReady = false }
     func save(points: Int) { lastPoints = points }
+    func save(challenge: Challenge) { lastChallenge = challenge }
     func remember(_ questions: [QuizQuestion]) {
         served = Dictionary(questions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
@@ -104,6 +107,7 @@ struct LocalPlayService: PlayService {
         }
 
         await state.save(points: points)
+        await state.save(challenge: try await self.challenge(challenge, afterAnswers: answers))
         return ChallengeResult(correct: correct,
                                total: answers.count,
                                seconds: answers.reduce(0) { $0 + $1.secondsTaken },
@@ -146,6 +150,22 @@ struct LocalPlayService: PlayService {
             try? await Task.sleep(for: .milliseconds(300))
         }
         try? await Task.sleep(for: .seconds(2))
+    }
+
+    // MARK: Standings (sample data in the shared Challenge fields)
+
+    var playerID: String { SampleStandings.myID }
+
+    func challenge(_ challenge: Challenge, afterAnswers answers: [SubmittedAnswer]) async throws -> Challenge {
+        var questions: [QuizQuestion] = []
+        for answer in answers {
+            if let question = await state.question(id: answer.questionID) { questions.append(question) }
+        }
+        return SampleStandings.challenge(challenge, after: answers, questions: questions)
+    }
+
+    func completedChallenge(_ challenge: Challenge) async throws -> Challenge {
+        SampleStandings.completed(await state.lastChallenge ?? challenge)
     }
 
     func leaderboard(for challenge: Challenge) async throws -> [LeaderboardEntry] {

@@ -279,7 +279,73 @@ test('delete: host deletes an empty waiting challenge and frees its code', async
   b.delete(d.doc('challenges/ch1')); b.delete(d.doc('joinCodes/444444'));
   await assertSucceeds(b.commit());
 });
-test('delete: host cannot delete a challenge players have joined', () => assertFails(db('alice').doc('challenges/live').delete()));
+/// Like the app: the challenge with its players, answers and join code in one transaction.
+const deleteAll = async (uid, id, related) => {
+  const d = db(uid);
+  return d.runTransaction(async (t) => {
+    await t.get(d.doc(`challenges/${id}`));
+    related.forEach((path) => t.delete(d.doc(path)));
+    t.delete(d.doc(`challenges/${id}`));
+  });
+};
+const liveDocs = ['challenges/live/players/bob', 'challenges/live/players/carol', 'challenges/live/answers/0_carol', 'joinCodes/555555'];
+const isGone = (path) => env.withSecurityRulesDisabled(async (ctx) => {
+  if ((await ctx.firestore().doc(path).get()).exists) throw new Error(`${path} was left behind`);
+});
+test('delete: host deletes a waiting challenge with a joined player and its code', async () => {
+  await seed('joinCodes/444444', { challengeId: 'ch1', hostId: 'alice' });
+  await join('bob');
+  await assertSucceeds(deleteAll('alice', 'ch1', ['challenges/ch1/players/bob', 'joinCodes/444444']));
+  for (const path of ['challenges/ch1', 'challenges/ch1/players/bob', 'joinCodes/444444']) await isGone(path);
+});
+test('delete: host deletes a live challenge with players, answers and code', async () => {
+  await seed('joinCodes/555555', { challengeId: 'live', hostId: 'alice' });
+  await assertSucceeds(deleteAll('alice', 'live', liveDocs));
+  for (const path of ['challenges/live', ...liveDocs]) await isGone(path);
+});
+test('delete: a full 50-player challenge with 20 answered questions', async () => {
+  const paths = [];
+  for (let p = 0; p < 50; p++) {
+    paths.push(`challenges/live/players/p${p}`);
+    for (let q = 0; q < 20; q++) paths.push(`challenges/live/answers/${q}_p${p}`);
+  }
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (const path of paths) ctx.firestore().doc(path).set({ name: 'p' });
+    await ctx.firestore().waitForPendingWrites();
+  });
+  await assertSucceeds(deleteAll('alice', 'live', paths));
+});
+test('delete: host cannot delete players or answers of a live challenge on their own', async () => {
+  await assertFails(db('alice').doc('challenges/live/players/bob').delete());
+  await assertFails(db('alice').doc('challenges/live/answers/0_carol').delete());
+});
+test('delete: a player cannot delete the challenge, other players or answers', async () => {
+  await assertFails(deleteAll('bob', 'live', []));
+  await assertFails(deleteAll('bob', 'live', liveDocs.slice(0, 3)));
+  await assertFails(db('carol').doc('challenges/live/answers/0_carol').delete());
+});
+test('delete: host cannot delete a completed or admin-removed challenge', async () => {
+  for (const status of ['completed', 'removed']) {
+    await seed(`challenges/${status}`, challenge({ status }));
+    await assertFails(db('alice').doc(`challenges/${status}`).delete());
+  }
+});
+for (const id of ['ch1', 'live']) {
+  test(`delete: a player following the ${id === 'live' ? 'live' : 'waiting'} challenge is told it's gone, not denied`, async () => {
+    if (id === 'ch1') await join('bob');
+    let stop;
+    const gone = new Promise((resolve, reject) => {
+      stop = db('bob').doc(`challenges/${id}`).onSnapshot((s) => { if (!s.exists) resolve(); else ready(); }, reject);
+    });
+    let ready; const first = new Promise((r) => { ready = r; });
+    await first;
+    await deleteAll('alice', id, id === 'ch1' ? ['challenges/ch1/players/bob'] : liveDocs.slice(0, 3));
+    await gone; stop();
+    // Reopening the app later also finds it missing.
+    const s = await assertSucceeds(db('bob').doc(`challenges/${id}`).get());
+    if (s.exists) throw new Error('still there');
+  });
+}
 test('delete: another player cannot delete a challenge', () => assertFails(db('bob').doc('challenges/ch1').delete()));
 
 // ── Admin and reports

@@ -9,6 +9,7 @@ struct LiveQuestionView: View {
 
     @State private var viewModel: LiveQuestionViewModel
     @State private var showLeaveAlert = false
+    @State private var scrollPosition = ScrollPosition(edge: .top)
 
     init(challenge: Challenge, service: any PlayService,
          onLeave: @escaping () -> Void, onFinish: @escaping (ChallengeResult) -> Void) {
@@ -107,24 +108,60 @@ struct LiveQuestionView: View {
                 FeedbackBanner(phase: viewModel.phase,
                                correctAnswer: question.options[question.correctIndex])
 
-                if viewModel.submitFailed {
-                    Text("Couldn't submit your answers. Tap Continue to try again.")
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appError)
-                }
-
                 if viewModel.isAnswered {
-                    PrimaryButton(title: "Continue", isLoading: viewModel.isSubmitting) {
-                        Task {
-                            if let result = await viewModel.advance() { onFinish(result) }
-                        }
-                    }
+                    standingsSection
+                        .task(id: viewModel.index) { await viewModel.loadStandings() }
                 }
             }
             .padding(.horizontal, AppSpacing.large)
             .padding(.vertical, AppSpacing.medium)
             .readableContentWidth()
         }
+        .scrollPosition($scrollPosition)
+        // Continue can be tapped from far down the standings: start each question at the top.
+        .onChange(of: viewModel.index) { scrollPosition.scrollTo(edge: .top) }
+        // A bar, so Continue stays in reach below the standings without covering them.
+        .safeAreaBar(edge: .bottom) {
+            if viewModel.isAnswered { continueBar }
+        }
+    }
+
+    /// The shared standings (Core/Components/StandingsList.swift), with the player's row highlighted.
+    private var standingsSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
+            Text(viewModel.standingsTitle)
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if let standings = viewModel.standings {
+                StandingsList(standings: standings, currentPlayerID: viewModel.playerID)
+            } else if viewModel.standingsFailed {
+                Text("Couldn't load the standings.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appError)
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.top, AppSpacing.small)
+    }
+
+    private var continueBar: some View {
+        VStack(spacing: AppSpacing.small) {
+            if viewModel.submitFailed {
+                Text("Couldn't submit your answers. Tap Continue to try again.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appError)
+            }
+            PrimaryButton(title: "Continue", isLoading: viewModel.isSubmitting) {
+                Task {
+                    if let result = await viewModel.advance() { onFinish(result) }
+                }
+            }
+        }
+        .padding(.horizontal, AppSpacing.large)
+        .padding(.vertical, AppSpacing.small)
+        .readableContentWidth()
     }
 
     /// A, B, C, D...

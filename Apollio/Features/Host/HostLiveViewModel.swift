@@ -36,6 +36,8 @@ final class HostLiveViewModel {
     /// A step (open, close, score, end) is being saved.
     private(set) var isWorking = false
     private(set) var isEnding = false
+    /// Deleted on another device while this screen is open: nothing left to run or end.
+    private(set) var isDeleted = false
     private(set) var errorMessage: String?
     /// Set when the challenge is completed; the view opens the results.
     private(set) var finishedChallenge: Challenge?
@@ -160,7 +162,8 @@ final class HostLiveViewModel {
             }
         } catch is CancellationError {
         } catch ServiceError.notFound {
-            loadState = .failed("This challenge no longer exists.")
+            isDeleted = true
+            loadState = .failed("This challenge was deleted.")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -196,6 +199,7 @@ final class HostLiveViewModel {
                 loadState = .failed("The quiz for this challenge was deleted, so it can't continue. You can still end it.")
                 return
             }
+            guard !isDeleted else { return }
             let deck = LiveQuestionDeck(quiz: quiz, challengeId: challenge.id)
             guard deck.isPlayable else {
                 loadState = .failed("This quiz's questions or answers can't be loaded. You can still end the challenge.")

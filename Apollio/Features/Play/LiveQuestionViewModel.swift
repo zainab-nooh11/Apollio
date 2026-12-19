@@ -22,6 +22,9 @@ final class LiveQuestionViewModel {
     private(set) var phase: Phase = .answering
     private(set) var isSubmitting = false
     private(set) var submitFailed = false
+    /// The standings after the current question, from the shared challenge. nil until they load.
+    private(set) var standings: [PlayerStanding]?
+    private(set) var standingsFailed = false
 
     private let service: any PlayService
     private var answers: [SubmittedAnswer] = []
@@ -43,6 +46,30 @@ final class LiveQuestionViewModel {
     var progress: Double { questions.isEmpty ? 0 : Double(index + 1) / Double(questions.count) }
     var isAnswered: Bool { phase != .answering }
     var timerText: String { String(format: "%02d:%02d", seconds / 60, seconds % 60) }
+
+    /// The current user's row in the standings.
+    var playerID: String { service.playerID }
+    /// "Standings after question 3" (same wording as the host's screen)
+    var standingsTitle: String { "Standings after question \(index + 1)" }
+
+    // MARK: Standings
+
+    /// Gets the standings once the current question is answered or its time is up.
+    func loadStandings() async {
+        guard isAnswered, standings == nil else { return }
+        standingsFailed = false
+        let question = index
+        do {
+            let updated = try await service.challenge(challenge, afterAnswers: answers)
+            // The player may have moved on while they loaded.
+            guard index == question, isAnswered else { return }
+            standings = updated.rankedStandings
+        } catch is CancellationError {
+            // The view went away while loading.
+        } catch {
+            if index == question { standingsFailed = true }
+        }
+    }
 
     // MARK: Loading
 
@@ -119,6 +146,8 @@ final class LiveQuestionViewModel {
             selected = nil
             seconds = limit ?? 0
             phase = .answering
+            standings = nil
+            standingsFailed = false
             return nil
         }
 

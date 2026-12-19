@@ -212,7 +212,7 @@ Fields: `playerId`, `questionIndex`, `selectedIndex` (int, or null/missing when 
 Rules:
 - Only for the current question, while `answersOpen` is true, and before the deadline (plus 2 seconds for network delay).
 - Only from a player who joined and hasn't left (`hasLeft == false`).
-- One per player per question. They can't be changed or deleted.
+- One per player per question. They can't be changed, and are only deleted together with the whole challenge.
 - Only the host and the answering player can read them.
 
 **`joinCodes/{code}`:** `challengeId`, `hostId`. Created only by the challenge's host.
@@ -279,7 +279,8 @@ Rules:
 
 - **Draft:** `ChallengeService.saveDraft` creates the challenge (or updates a draft's settings) with `status = "draft"` and no join code. Only the host can read or list it.
 - **Open the lobby:** `openLobby` reserves `joinCodes/{code}` and writes the challenge (`status = "waiting"`, `joinCode`) **in one transaction**, for a new challenge or a draft. It retries with a new code if one is taken.
-- **Delete:** a challenge nobody has joined (`playerCount == 0`), together with its `joinCodes/` reservation.
+- **Delete:** the host can delete a `draft`, `waiting` or `live` challenge, with or without players (with confirmation). `ChallengeService.delete` removes the challenge, its `players/`, its `answers/` and its `joinCodes/` reservation **in one transaction**, so nothing is left behind. For a live question, answers are closed first. Completed challenges (results are kept) and ones an admin removed can't be deleted. Reports about a deleted challenge stay for admins.
+- **Players of a deleted challenge:** the challenge document stops existing, so `updates(of:)` ends with `ServiceError.notFound`. Every player screen (waiting room and live game) must then stop its listeners, show "The host deleted this challenge" and return to Play. No results are saved. To end a live game and keep the results, the host uses End Challenge.
 - **My Challenges:** one query, `hostId == myUid` (no index needed), sorted by `createdAt` in the app.
 
 #### Challenge lobby (Feature 3)

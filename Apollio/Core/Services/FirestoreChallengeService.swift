@@ -85,14 +85,37 @@ final class FirestoreChallengeService: ChallengeService {
     }
 
     func delete(_ challenge: Challenge) async throws {
-        try await ServiceError.wrap {
-            let batch = db.batch()
-            batch.deleteDocument(challenges.document(challenge.id))
-            if let code = challenge.joinCode {
-                batch.deleteDocument(joinCodes.document(code))
+        // Try again if a player joins or leaves, or the game moves on, while deleting.
+        for attempt in 1...3 {
+            do {
+                return try await ServiceError.wrap { try await deleteOnce(challenge.id) }
+            } catch ServiceError.outOfDate where attempt < 3 {
+                continue
             }
-            try await batch.commit()
         }
+    }
+
+    /// Firestore doesn't delete subcollections with their document, so this finds the players and
+    /// answers and deletes them with the challenge in one transaction: all of it or nothing.
+    private func deleteOnce(_ challengeId: String) async throws {
+        let reference = challenges.document(challengeId)
+        guard var current = try FirestoreCoding.decode(Challenge.self, from: try await reference.getDocument(source: .server)) else {
+            return  // Already deleted.
+        }
+        guard Challenge.deletableStatuses.contains(current.status) else { throw ServiceError.outOfDate }
+        // No new answers while they're being collected.
+        if current.status == .live, current.answersOpen {
+            current = try await closeQuestion(current.currentQuestionIndex, in: challengeId)
+        }
+
+        var related = try await reference.collection("players").getDocuments(source: .server).documents.map(\.reference)
+        if current.status == .live {
+            related += try await reference.collection("answers").getDocuments(source: .server).documents.map(\.reference)
+        }
+        if let code = current.joinCode { related.append(joinCodes.document(code)) }
+
+        try await LiveTransaction.delete(reference, with: related, ifStatus: current.status.rawValue,
+                                         playerCount: current.playerCount, in: db)
     }
 
     // MARK: Lobby (Feature 3)
@@ -351,6 +374,30 @@ nonisolated private enum LiveTransaction {
             }
         }
         return result as? Bool ?? false
+    }
+
+    /// Deletes the challenge and its `related` documents, only if nobody joined or left and the
+    /// game didn't move on since they were listed. Otherwise throws `outOfDate`.
+    static func delete(_ reference: DocumentReference, with related: [DocumentReference],
+                       ifStatus status: String, playerCount: Int, in db: Firestore) async throws {
+        _ = try await db.runTransaction { transaction, errorPointer -> Any? in
+            do {
+                let snapshot = try transaction.getDocument(reference)
+                guard snapshot.exists else { return nil }
+                let state = LiveState(snapshot)
+                guard state.status == status, !state.answersOpen,
+                      (snapshot.get("playerCount") as? NSNumber)?.intValue == playerCount else {
+                    throw ServiceError.outOfDate
+                }
+                related.forEach { transaction.deleteDocument($0) }
+                transaction.deleteDocument(reference)
+            } catch let error as ServiceError {
+                errorPointer?.pointee = LiveTransaction.wrap(error)
+            } catch {
+                errorPointer?.pointee = error as NSError
+            }
+            return nil
+        }
     }
 
     /// Carries a ServiceError out of the transaction (it only passes NSError).

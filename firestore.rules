@@ -303,8 +303,11 @@ service cloud.firestore {
     // challenges/{id}
     match /challenges/{challengeId} {
       // Open one by ID (e.g. after a join-code lookup): anything but someone else's draft.
+      // `resource == null`: a deleted challenge reads as missing, so players following it are
+      // told it was deleted instead of getting a permission error.
       allow get: if isSignedIn()
-        && (resource.data.status != 'draft'
+        && (resource == null
+            || resource.data.status != 'draft'
             || resource.data.hostId == request.auth.uid
             || isAdmin());
       // Lists: public challenges, your own, or everything for admins. Private challenges
@@ -377,8 +380,10 @@ service cloud.firestore {
         || (isAdmin() && changedKeys().hasOnly(['status']) && request.resource.data.status == 'removed')
         || isReportCountIncrement();
 
-      // The host deletes a challenge nobody has joined (e.g. a draft). Admins: any.
-      allow delete: if (isOwner(resource.data.hostId) && resource.data.playerCount == 0)
+      // The host deletes a challenge that hasn't finished, with or without players. Completed
+      // results and challenges an admin removed stay. Admins: any.
+      allow delete: if (isOwner(resource.data.hostId)
+                         && resource.data.status in ['draft', 'waiting', 'live'])
                     || isAdmin();
 
       // challenges/{id}/players/{uid}: one document per player. The host isn't a player.
@@ -411,14 +416,17 @@ service cloud.firestore {
         // the challenge's `results` map, so players can't change their own score.
 
         // Leave a waiting room, or the host removes a player: playerCount - 1 in the same batch.
-        allow delete: if (isOwner(playerId) || isHost(challengeId))
-          && challengeData(challengeId).status == 'waiting'
-          && getAfter(challengePath(challengeId)).data.playerCount
-               == challengeData(challengeId).playerCount - 1;
+        // Or the host deletes the whole challenge in the same transaction.
+        allow delete: if (isHost(challengeId) && !existsAfter(challengePath(challengeId)))
+          || ((isOwner(playerId) || isHost(challengeId))
+            && challengeData(challengeId).status == 'waiting'
+            && getAfter(challengePath(challengeId)).data.playerCount
+                 == challengeData(challengeId).playerCount - 1);
       }
 
       // challenges/{id}/answers/{questionIndex}_{uid}: one answer per player per question, from a
-      // player who joined and hasn't left. Can't be changed or deleted. Only the host and the answering player read them.
+      // player who joined and hasn't left. Can't be changed, and only
+      // deleted together with the whole challenge. Only the host and the answering player read them.
       // The host scores from answeredAt (a server time).
       match /answers/{answerId} {
         allow read: if isHost(challengeId)
@@ -437,6 +445,8 @@ service cloud.firestore {
           // Joined and still playing: a player who left can't answer.
           && get(playerPath(challengeId, request.auth.uid)).data.get('hasLeft', false) == false
           && isQuestionOpen(challengeData(challengeId), request.resource.data.questionIndex);
+
+        allow delete: if isHost(challengeId) && !existsAfter(challengePath(challengeId));
       }
     }
 

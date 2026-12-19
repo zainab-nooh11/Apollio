@@ -23,6 +23,8 @@ struct Challenge: Identifiable, Hashable, Codable, Sendable {
     /// Maximum Players: host not counted. (Design Document: 2–30; raised to 50 by team decision.)
     static let playerLimits = 2...50
     static let defaultMaxPlayers = 20
+    /// The host can delete a challenge until it's completed (results are kept). The rules check this too.
+    static let deletableStatuses: [Status] = [.draft, .waiting, .live]
     /// Ready players needed before the host can start (host not counted). Rule enforced.
     static let minimumReadyPlayersToStart = 2
     static let maximumNameLength = 50
