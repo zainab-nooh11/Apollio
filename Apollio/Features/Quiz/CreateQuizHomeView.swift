@@ -8,6 +8,11 @@
 import SwiftUI
 
 struct CreateQuizHomeView: View {
+    @Environment(AppServices.self) private var services
+    @Environment(SessionManager.self) private var session
+
+    @State private var viewModel = CreateQuizHomeViewModel()
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -20,6 +25,10 @@ struct CreateQuizHomeView: View {
             .appScreenBackground()
             .appNavigationBar("Create Quiz")
             .toolbarColorScheme(.dark, for: .navigationBar)
+            // Runs every time the screen appears, so the numbers update after you create a quiz.
+            .task {
+                await viewModel.load(quizService: services.quizzes, ownerId: session.currentUser?.id)
+            }
         }
     }
 
@@ -62,9 +71,11 @@ struct CreateQuizHomeView: View {
 
     private var statsRow: some View {
         HStack(spacing: AppSpacing.small) {
-            QuizStatCard(value: "12", title: "My quizzes")
-            QuizStatCard(value: "3", title: "Drafts", valueColor: .appError)
-            QuizStatCard(value: "4.8", title: "Avg rating")
+            QuizStatCard(value: viewModel.text(for: viewModel.totalCount), title: "My quizzes")
+            QuizStatCard(value: viewModel.text(for: viewModel.draftCount), title: "Drafts",
+                         valueColor: .statusDraftText)
+            QuizStatCard(value: viewModel.text(for: viewModel.publishedCount), title: "Published",
+                         valueColor: .statusLiveText)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -92,22 +103,26 @@ struct CreateQuizHomeView: View {
                 rowDivider
 
                 NavigationLink {
-                    ComingSoonView(title: "Manage Your Quizzes")
+                    MyQuizzesView(quizService: services.quizzes,
+                                  ownerId: session.currentUser?.id ?? "")
                 } label: {
                     QuizToolRow(systemImage: "book",
                                 title: "Manage Your Quizzes",
-                                subtitle: "Edit, filter, reorder, or delete")
+                                subtitle: "Edit, filter, duplicate, or delete")
                 }
                 .buttonStyle(.plain)
 
                 rowDivider
 
                 NavigationLink {
-                    ComingSoonView(title: "Share Your Quiz")
+                    // Pick a published quiz, then Share quiz on its summary.
+                    MyQuizzesView(quizService: services.quizzes,
+                                  ownerId: session.currentUser?.id ?? "",
+                                  filter: .published)
                 } label: {
                     QuizToolRow(systemImage: "point.3.connected.trianglepath.dotted",
                                 title: "Share Your Quiz",
-                                subtitle: "Room code and direct link")
+                                subtitle: "Share a quiz with its code")
                 }
                 .buttonStyle(.plain)
             }
@@ -129,4 +144,6 @@ struct CreateQuizHomeView: View {
 
 #Preview {
     CreateQuizHomeView()
+        .environment(SessionManager.preview)
+        .environment(AppServices.preview)
 }

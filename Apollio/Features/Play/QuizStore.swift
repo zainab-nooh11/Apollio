@@ -61,16 +61,15 @@ struct PublishedQuiz: Identifiable, Hashable, Sendable, Codable {
                 id: UUID().uuidString,
                 title: title.isEmpty ? "Untitled quiz" : title,
                 details: draft.details,
-                category: draft.category ?? "General",
-                difficulty: draft.difficulty,
-                secondsPerQuestion: Self.seconds(from: draft.timePerQuestion),
-                isPublic: draft.visibility == "Public",
+                category: draft.categoryName ?? "General",
+                difficulty: draft.difficulty.title,
+                secondsPerQuestion: draft.secondsPerQuestion,
+                isPublic: draft.visibility == .public,
                 shuffleQuestions: draft.shuffleQuestions,
                 shuffleAnswers: draft.shuffleAnswers,
                 code: makeCode(),
-                // For now the first option (A) is the correct answer, same rule as Create Quiz.
                 questions: draft.questions.map {
-                    PublishedQuestion(id: UUID().uuidString, text: $0.text, options: $0.options, correctIndex: 0)
+                    PublishedQuestion(id: $0.id, text: $0.text, options: $0.options, correctIndex: $0.correctIndex)
                 }
             )
             quizzes.append(quiz)
@@ -79,11 +78,6 @@ struct PublishedQuiz: Identifiable, Hashable, Sendable, Codable {
         }
         
         // MARK: Private
-        
-        /// "20s" becomes 20. "None" becomes nil (no time limit).
-        private static func seconds(from text: String) -> Int? {
-            Int(text.replacingOccurrences(of: "s", with: ""))
-        }
         
         private func makeCode() -> String {
             while true {

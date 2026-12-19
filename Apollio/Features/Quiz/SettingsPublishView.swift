@@ -8,32 +8,36 @@
 import SwiftUI
 
 struct SettingsPublishView: View {
+    @Environment(AppServices.self) private var services
+    @Environment(SessionManager.self) private var session
+
     @Bindable var draft: QuizDraft
 
+    /// True while publishing, false while saving a draft (changes the loading text).
     @State private var isPublishing = false
     @State private var showPublished = false
+    @State private var showDraftSaved = false
+    /// True when the quiz was already published before this save (editing it).
+    @State private var savedChangesOnly = false
+    @State private var goToShare = false
 
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "QUIZ CREATOR",
                     title: "Settings & publish",
                     subtitle: "Final review · Step 4 of 4"
                 )
 
                 QuizStepProgress(step: 4)
 
+                if let error = draft.saveError {
+                    ErrorBanner(message: error)
+                }
+
                 summaryCard
 
                 togglesCard
-            }
-            .opacity(isPublishing ? 0.4 : 1)
-            .disabled(isPublishing)
-        }
-        .overlay {
-            if isPublishing {
-                publishingOverlay
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -44,12 +48,38 @@ struct SettingsPublishView: View {
                 .frame(maxWidth: AppLayout.maxFormWidth)
                 .frame(maxWidth: .infinity)
         }
+        .loadingOverlay(draft.isSaving, message: isPublishing ? "Publishing your quiz…" : "Saving your draft…")
+        .appToast("Draft saved", isPresented: $showDraftSaved)
         .appScreenBackground()
-        .appNavigationBar("Create Custom Quiz")
-        .alert("Quiz published", isPresented: $showPublished) {
-            Button("OK") { }
+        .appNavigationBar(draft.isEditing ? "Edit Quiz" : "Create Custom Quiz")
+        .navigationDestination(isPresented: $goToShare) {
+            ShareQuizView(quiz: savedQuiz, quizService: services.quizzes)
+        }
+        .onAppear {
+            // Don't show an old error from the details screen.
+            draft.saveError = nil
+        }
+        .alert(savedChangesOnly ? "Changes saved" : "Quiz published", isPresented: $showPublished) {
+            Button("Share quiz") { goToShare = true }
+            Button("Done", role: .cancel) { }
         } message: {
-            Text("Your quiz is ready. Saving it online will be added later.")
+            Text(publishedMessage)
+        }
+    }
+
+    /// The saved quiz, for the share screen (it loads the latest copy from Firebase itself).
+    private var savedQuiz: Quiz {
+        draft.makeQuiz(id: draft.quizId ?? "",
+                       ownerId: session.currentUser?.id ?? "",
+                       ownerName: session.currentUser?.fullName ?? "",
+                       status: draft.status)
+    }
+
+    private var publishedMessage: String {
+        if savedChangesOnly { return "Your published quiz has been updated." }
+        switch draft.visibility {
+        case .public:  return "Your quiz is live. Anyone can find and play it now."
+        case .private: return "Your quiz is live. Only people with its code can open it."
         }
     }
 
@@ -58,7 +88,7 @@ struct SettingsPublishView: View {
     private var summaryCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                SummaryField(title: "Visibility", value: draft.visibility)
+                SummaryField(title: "Visibility", value: draft.visibility.title)
                 SummaryField(title: "Time per question", value: draft.timeText)
             }
         }
@@ -89,36 +119,33 @@ struct SettingsPublishView: View {
         }
     }
 
-    // MARK: Publishing
-
-    private var publishingOverlay: some View {
-        VStack(spacing: AppSpacing.small) {
-            ProgressView()
-            Text("Publishing your quiz...")
-                .font(.appSubheadline)
-                .foregroundStyle(Color.appTextPrimary)
-        }
-    }
+    // MARK: Buttons
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Publish quiz", isEnabled: !isPublishing) {
-                publish()
+            PrimaryButton(title: draft.status == .published ? "Save changes" : "Publish quiz",
+                          isEnabled: !draft.isSaving) {
+                save(publish: true)
             }
 
-            SecondaryButton(title: "Save as draft", isEnabled: !isPublishing) {
-                // Later: save the quiz as a draft.
+            SecondaryButton(title: "Save as draft", isEnabled: !draft.isSaving) {
+                save(publish: false)
             }
         }
     }
 
-    private func publish() {
-        isPublishing = true
+    /// Saves to Firebase through the shared QuizService, then shows the result.
+    private func save(publish: Bool) {
+        isPublishing = publish
+        savedChangesOnly = publish && draft.status == .published
         Task {
-            // Pretend to publish. Later this will call the real service.
-            try? await Task.sleep(for: .seconds(2))
-            isPublishing = false
-            showPublished = true
+            let saved = await draft.save(publish: publish, using: services.quizzes, owner: session.currentUser)
+            guard saved else { return }
+            if publish {
+                showPublished = true
+            } else {
+                showDraftSaved = true
+            }
         }
     }
 }
@@ -154,4 +181,6 @@ private struct SummaryField: View {
     NavigationStack {
         SettingsPublishView(draft: QuizDraft.sample)
     }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }
