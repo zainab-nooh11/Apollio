@@ -87,7 +87,9 @@ struct HostLiveView: View {
             standingsSection
         }
 
-        endButton
+        if !viewModel.isReadyToFinish {
+            endButton
+        }
     }
 
     /// Figma: "QUESTION 3 OF 10", the timer, and the progress bar.
@@ -166,8 +168,10 @@ struct HostLiveView: View {
     private var controls: some View {
         switch viewModel.phase {
         case .answering:
-            SecondaryButton(title: "Close Question", isEnabled: !viewModel.isWorking) {
-                Task { await viewModel.requestClose() }
+            if viewModel.canCloseManually {
+                SecondaryButton(title: "Close Question", isEnabled: !viewModel.isWorking) {
+                    Task { await viewModel.requestClose() }
+                }
             }
         case .closed:
             if viewModel.errorMessage == nil {

@@ -128,6 +128,12 @@ final class HostLiveViewModel {
 
     var nextButtonTitle: String { challenge.isOnLastQuestion ? "Finish Challenge" : "Next Question" }
 
+    /// Only questions without a time limit can be closed by the host. Timed ones close by themselves.
+    var canCloseManually: Bool { phase == .answering && challenge.secondsPerQuestion == nil }
+
+    /// The last question's results are showing: Finish Challenge ends the game, so End Challenge is hidden.
+    var isReadyToFinish: Bool { phase == .revealed && challenge.isOnLastQuestion }
+
     /// Shown in the end confirmation.
     var endSummary: String {
         guard questionIndex >= 0 else { return "Players will be taken directly to results." }
@@ -249,7 +255,7 @@ final class HostLiveViewModel {
         }
     }
 
-    /// "Close Question": asks first while players are still answering, otherwise closes.
+    /// "Close Question" (no time limit only): asks first while players are still answering, otherwise closes.
     func requestClose() async {
         guard phase == .answering, !isWorking else { return }
         if hasLoadedPlayers, everyoneAnswered {
@@ -259,7 +265,7 @@ final class HostLiveViewModel {
         }
     }
 
-    /// Stops answers early (or ends a question without a time limit).
+    /// Ends a question without a time limit.
     func closeNow() async {
         guard phase == .answering, !isWorking else { return }
         await perform { try await self.closeAnswers() }

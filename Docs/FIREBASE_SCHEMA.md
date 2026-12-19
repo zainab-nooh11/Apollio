@@ -237,9 +237,9 @@ Rules:
 1. **Open (host):** `currentQuestionIndex`, `currentQuestion` (no answer), `questionStartedAt` (server time), `answersOpen = true`, `revealedAnswerIndex = null`. Only the first question, or the one after the last scored question.
 2. **Countdown:** each device counts down locally from when the question arrived: `secondsPerQuestion` minus the time since it arrived. **No writes or reads per tick.**
 3. **Answer (player):** one `answers/{index}_{uid}` document (`selectedIndex`, or null when time ran out; `answeredAt` = server time). The host listens to `answers` where `questionIndex == current` for "18 of 24 players answered".
-4. **Close (host):** `answersOpen = false` when the countdown ends (plus 2 seconds for answers still on their way), when every player still in the game has answered, or when the host taps Close Question (needed for "no time limit" quizzes).
+4. **Close (host):** `answersOpen = false` when the countdown ends (plus 2 seconds for answers still on their way), when every player still in the game has answered, or, only for "no time limit" quizzes, when the host taps Close Question (with confirmation). Timed questions have no manual close.
 5. **Score and reveal (host):** reads the closed question's answers from the server, scores them with `ScoreCalculator`, and writes `revealedAnswerIndex`, `standings` and `lastScoredQuestionIndex` together. Only if that question wasn't scored yet.
-6. **Next (host):** the host taps Next Question; players stay on the standings until then. After the last question the host taps Finish Challenge.
+6. **Next (host):** the host taps Next Question; players stay on the standings until then. The app never opens the next question by itself. After the last question the host taps Finish Challenge.
 
 **End:** Finish Challenge, or End Challenge at any time (with confirmation). An open question is closed and scored first, so answers already sent count. Then `status = "completed"`, `results` (final leaderboard with XP), `endedAt` (server time), and the quiz's `playCount + 1`. Players listening see the final results.
 
