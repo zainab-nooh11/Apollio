@@ -31,7 +31,7 @@ The **single source of truth** for Apollio's Firestore data. Every feature reads
 | Quizzes | `@Environment(AppServices.self) var services` → `services.quizzes` (`QuizService`) |
 | Categories | `services.categories` (`CategoryService`) |
 | Reporting | `services.reports` (`ReportService`) |
-| Challenges (host) | `services.challenges` (`ChallengeService`): list your hosted challenges, save drafts, open the lobby, delete |
+| Challenges (host) | `services.challenges` (`ChallengeService`): list your hosted challenges, save drafts, open the lobby, delete, follow the lobby live, start |
 | Errors | `ServiceError` (data) and `AuthError` (sign-in). Both have user-friendly messages |
 | Previews | `.environment(SessionManager.preview)` and `.environment(AppServices.preview)` |
 
@@ -175,13 +175,14 @@ One shared Swift model, `Challenge` (`Core/Models/Challenge.swift`), used by the
 | visibility | `"public"` \| `"private"` | Rule: private challenges never appear in other players' lists |
 | maxPlayers | int | **2–50**, host not counted. Rule enforced. (The Design Document says 2–30; raised to 50 by team decision) |
 | playerCount | int | Changes by ±1 only together with a `players/` document being added or removed. Rule: the host can only lower it by 1 (removing a player while `waiting`) |
-| status | `"draft"` \| `"waiting"` \| `"live"` \| `"completed"` \| `"removed"` | Rule: the host moves only forward, draft → waiting → live → completed (a new challenge may start as `draft` or `waiting`). Admins can only set `removed` |
+| status | `"draft"` \| `"waiting"` \| `"live"` \| `"completed"` \| `"removed"` | Rule: the host moves only forward, draft → waiting → live → completed (a new challenge may start as `draft` or `waiting`). Starting (waiting → live) needs at least 2 Ready players (see `readyAtStart`). Admins can only set `removed` |
 | joinCode | string? | 6 digits, reserved in `joinCodes/`. Set when the lobby opens. Rule: must be reserved for this challenge (same transaction) |
 | currentQuestionIndex | int | Host-controlled. `-1` before the first question |
 | currentQuestion | map? `{text, options, type}` | The question being played, **without the answer**. Rule: no other keys |
 | questionStartedAt | timestamp | Server time. Countdown deadline = this + `secondsPerQuestion` |
 | answersOpen | bool | The host opens a question, then closes it when time is up or everyone answered |
 | revealedAnswerIndex | int or null | The correct answer, set by the host only after closing the question. Rule: must be null while `answersOpen` |
+| readyAtStart | array? of UIDs | Written by the host when starting: the players who were ready. Rule: the first two must be different, joined and `isReady`. Can't change after the start |
 | results | map? `{uid: {name, score, correctCount, totalSeconds, rank, xpEarned}}` | Final leaderboard, written once by the host at the end |
 | reportCount | int | |
 | createdAt, startedAt, endedAt | timestamp | Server |
@@ -252,6 +253,12 @@ Rules:
 - **Open the lobby:** `openLobby` reserves `joinCodes/{code}` and writes the challenge (`status = "waiting"`, `joinCode`) **in one transaction**, for a new challenge or a draft. It retries with a new code if one is taken.
 - **Delete:** a challenge nobody has joined (`playerCount == 0`), together with its `joinCodes/` reservation.
 - **My Challenges:** one query, `hostId == myUid` (no index needed), sorted by `createdAt` in the app.
+
+#### Challenge lobby (Feature 3)
+
+- **Live updates:** while the lobby is open, the host listens to the challenge document (`ChallengeService.updates(of:)`) and to `players/` (`players(in:)`). Both listeners stop when the screen closes.
+- **Start:** `start(_:readyPlayerIDs:)` sets `status = "live"`, `startedAt` (server time) and `readyAtStart`. Rule: only the host, only from `waiting`, and only with **at least 2 Ready players**, however many have joined (`Challenge.minimumReadyPlayersToStart`; the host doesn't play). Rules can't count a collection, so they check the first two IDs in `readyAtStart`: different players whose `players/` documents exist with `isReady == true`. If 2+ are ready but others aren't, the host can start after confirming; if everyone is ready, it starts at once.
+- **What players do (Layal, Features 11–12):** join with a transaction (`players/{uid}` with `isReady = false`, `hasLeft = false`, `joinedAt` server time, and `playerCount + 1`); toggle `isReady` while waiting; leave by deleting `players/{uid}` with `playerCount - 1`; watch the challenge's `status` and move to the game when it becomes `live`.
 
 #### Moving Play to the shared `Challenge`
 

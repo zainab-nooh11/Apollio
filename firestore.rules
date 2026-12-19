@@ -281,6 +281,19 @@ service cloud.firestore {
         || (from == 'live' && to == 'completed');
     }
 
+    // The start lists the ready players in `readyAtStart`. Rules can't count a collection, so
+    // they check the first two: different, joined (their players/ document exists) and ready.
+    // Players can't change isReady once the challenge is live.
+    function hasTwoReadyPlayers(challengeId, data) {
+      return data.get('readyAtStart', null) is list
+        && data.readyAtStart.size() >= 2
+        && data.readyAtStart[0] is string
+        && data.readyAtStart[1] is string
+        && data.readyAtStart[0] != data.readyAtStart[1]
+        && get(playerPath(challengeId, data.readyAtStart[0])).data.isReady == true
+        && get(playerPath(challengeId, data.readyAtStart[1])).data.isReady == true;
+    }
+
     // A join code in the challenge must be reserved for it in joinCodes/ (same transaction).
     function hasReservedJoinCode(challengeId, data) {
       return data.get('joinCode', null) == null
@@ -320,6 +333,10 @@ service cloud.firestore {
           && resource.data.status != 'removed'
           && request.resource.data.status in ['draft', 'waiting', 'live', 'completed']
           && isValidStatusChange(resource.data.status, request.resource.data.status)
+          // Starting (waiting → live) needs at least 2 Ready players; the host doesn't count.
+          && (request.resource.data.status != 'live' || resource.data.status == 'live'
+              || hasTwoReadyPlayers(challengeId, request.resource.data))
+          && (!changedKeys().hasAny(['readyAtStart']) || resource.data.status == 'waiting')
           && !changedKeys().hasAny(['hostId', 'reportCount', 'createdAt'])
           && hasValidPlayerLimits(request.resource.data)
           && hidesAnswers(request.resource.data)

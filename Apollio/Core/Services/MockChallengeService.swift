@@ -54,6 +54,58 @@ final class MockChallengeService: ChallengeService {
         guard (stored[challenge.id]?.playerCount ?? 0) == 0 else { throw ServiceError.permissionDenied }
         stored[challenge.id] = nil
     }
+
+    // MARK: Lobby
+
+    /// Sends the stored challenge once (the mock has no other devices changing it).
+    func updates(of challengeId: String) -> AsyncThrowingStream<Challenge, Error> {
+        AsyncThrowingStream { continuation in
+            if let challenge = stored[challengeId] {
+                continuation.yield(challenge)
+            } else {
+                continuation.finish(throwing: ServiceError.notFound)
+            }
+        }
+    }
+
+    /// Sample players for previews; one more becomes ready after a moment, to show live updates.
+    func players(in challengeId: String) -> AsyncThrowingStream<[ChallengePlayer], Error> {
+        let count = stored[challengeId]?.playerCount ?? 0
+        var players = Array(ChallengePlayer.samples.prefix(count))
+        return AsyncThrowingStream { continuation in
+            continuation.yield(players)
+            guard let index = players.firstIndex(where: { !$0.isReady }) else { return }
+            let task = Task {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+                players[index].isReady = true
+                continuation.yield(players)
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func start(_ challenge: Challenge, readyPlayerIDs: [String]) async throws -> Challenge {
+        try await Task.sleep(for: .milliseconds(400))
+        guard challenge.status == .waiting, Set(readyPlayerIDs).count >= Challenge.minimumReadyPlayersToStart else {
+            throw ServiceError.permissionDenied
+        }
+        var started = challenge
+        started.status = .live
+        started.startedAt = .now
+        stored[started.id] = started
+        return started
+    }
+}
+
+extension ChallengePlayer {
+    /// Sample players for previews and the mock service.
+    static let samples: [ChallengePlayer] = [
+        ChallengePlayer(id: "u1", name: "Lina M.", isReady: true, joinedAt: .now.addingTimeInterval(-300)),
+        ChallengePlayer(id: "u2", name: "Omar H.", isReady: true, joinedAt: .now.addingTimeInterval(-240)),
+        ChallengePlayer(id: "u3", name: "Sami A.", isReady: false, joinedAt: .now.addingTimeInterval(-120)),
+        ChallengePlayer(id: "u4", name: "Noor K.", isReady: false, joinedAt: .now.addingTimeInterval(-60))
+    ]
 }
 
 extension Challenge {

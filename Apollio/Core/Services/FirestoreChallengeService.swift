@@ -95,7 +95,65 @@ final class FirestoreChallengeService: ChallengeService {
         }
     }
 
+    // MARK: Lobby (Feature 3)
+
+    func updates(of challengeId: String) -> AsyncThrowingStream<Challenge, Error> {
+        listen(to: challenges.document(challengeId)) { snapshot in
+            guard let challenge = try FirestoreCoding.decode(Challenge.self, from: snapshot) else {
+                throw ServiceError.notFound
+            }
+            return challenge
+        }
+    }
+
+    func players(in challengeId: String) -> AsyncThrowingStream<[ChallengePlayer], Error> {
+        AsyncThrowingStream { continuation in
+            let registration = challenges.document(challengeId).collection("players")
+                .addSnapshotListener { snapshot, error in
+                    if let error { return continuation.finish(throwing: ServiceError(error)) }
+                    guard let snapshot else { return }
+                    let players = FirestoreCoding.decodeAll(ChallengePlayer.self, from: snapshot)
+                        .sorted { ($0.joinedAt ?? .distantFuture) < ($1.joinedAt ?? .distantFuture) }
+                    continuation.yield(players)
+                }
+            let listener = Listener(registration)
+            continuation.onTermination = { _ in listener.remove() }
+        }
+    }
+
+    func start(_ challenge: Challenge, readyPlayerIDs: [String]) async throws -> Challenge {
+        guard challenge.status == .waiting, Set(readyPlayerIDs).count >= Challenge.minimumReadyPlayersToStart else {
+            throw ServiceError.permissionDenied
+        }
+        try await ServiceError.wrap {
+            try await challenges.document(challenge.id).updateData([
+                "status": Challenge.Status.live.rawValue,
+                "startedAt": FieldValue.serverTimestamp(),
+                // The rules check that the first two are joined and ready.
+                "readyAtStart": readyPlayerIDs
+            ])
+        }
+        var started = challenge
+        started.status = .live
+        started.startedAt = .now
+        return started
+    }
+
     // MARK: Helpers
+
+    /// One document as a stream. The listener is removed when the stream ends.
+    private func listen<T>(to reference: DocumentReference,
+                           _ transform: @escaping (DocumentSnapshot) throws -> T) -> AsyncThrowingStream<T, Error> {
+        AsyncThrowingStream { continuation in
+            let registration = reference.addSnapshotListener { snapshot, error in
+                if let error { return continuation.finish(throwing: ServiceError(error)) }
+                guard let snapshot else { return }
+                do { continuation.yield(try transform(snapshot)) } catch { continuation.finish(throwing: error) }
+            }
+            let listener = Listener(registration)
+            continuation.onTermination = { _ in listener.remove() }
+        }
+    }
 
     /// Settings the host edits in Challenge Settings (Feature 2).
     private static func settings(of challenge: Challenge) -> [String: Any] {
@@ -131,4 +189,11 @@ final class FirestoreChallengeService: ChallengeService {
         }
         return data
     }
+}
+
+/// Lets a stream's termination handler (which can run on any thread) remove a Firestore listener.
+nonisolated private final class Listener: @unchecked Sendable {
+    private let registration: any ListenerRegistration
+    init(_ registration: any ListenerRegistration) { self.registration = registration }
+    func remove() { registration.remove() }
 }

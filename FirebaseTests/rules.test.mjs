@@ -254,6 +254,46 @@ test('delete: another player cannot delete a challenge', () => assertFails(db('b
 // ── Admin and reports
 test('admin: removes a challenge', () => assertSucceeds(db('admin').doc('challenges/live').update({ status: 'removed' })));
 test('admin: player cannot remove a challenge', () => assertFails(db('bob').doc('challenges/ch1').update({ status: 'removed' })));
+// ───────────── Challenge lobby (Feature 3) ─────────────
+
+const start = (uid, ready = ['bob', 'carol'], id = 'ch1') =>
+  db(uid).doc(`challenges/${id}`).update({ status: 'live', startedAt: FV.serverTimestamp(), readyAtStart: ready });
+// A lobby with these players; `ready` lists who is ready.
+const lobbyWith = async (joined, ready = joined) => {
+  await seed('challenges/ch1', challenge({ maxPlayers: 4, playerCount: joined.length }));
+  for (const uid of joined) await seed(`challenges/ch1/players/${uid}`, { name: uid, isReady: ready.includes(uid), hasLeft: false });
+};
+
+test('start: host starts with 2 ready players', async () => { await lobbyWith(['bob', 'carol']); await assertSucceeds(start('alice')); });
+test('start: 2 ready and 1 waiting can start', async () => {
+  await lobbyWith(['bob', 'carol', 'dave'], ['bob', 'carol']);
+  await assertSucceeds(start('alice'));
+});
+test('start: 3 joined but only 1 ready rejected', async () => {
+  await lobbyWith(['bob', 'carol', 'dave'], ['bob']);
+  await assertFails(start('alice', ['bob', 'carol']));
+});
+test('start: naming a player who is not ready rejected', async () => {
+  await lobbyWith(['bob', 'carol'], ['bob']);
+  await assertFails(start('alice', ['bob', 'carol']));
+});
+test('start: the same ready player twice rejected', async () => { await lobbyWith(['bob', 'carol']); await assertFails(start('alice', ['bob', 'bob'])); });
+test('start: a player who left (no document) rejected', async () => { await lobbyWith(['bob']); await assertFails(start('alice', ['bob', 'carol'])); });
+test('start: without readyAtStart rejected', async () => {
+  await lobbyWith(['bob', 'carol']);
+  await assertFails(db('alice').doc('challenges/ch1').update({ status: 'live', startedAt: FV.serverTimestamp() }));
+});
+test('start: host cannot start an empty lobby', async () => { await lobbyWith([]); await assertFails(start('alice')); });
+test('start: a player cannot start the challenge', async () => { await lobbyWith(['bob', 'carol']); await assertFails(start('bob')); });
+test('start: a draft cannot skip the lobby', async () => {
+  await seed('challenges/ch1', challenge({ status: 'draft', playerCount: 2 }));
+  await assertFails(start('alice'));
+});
+test('start: readyAtStart cannot be changed once live', () => assertFails(db('alice').doc('challenges/live').update({ readyAtStart: ['x', 'y'] })));
+test('lobby: host sees the joined players', async () => { await lobbyWith(['bob', 'carol']); await assertSucceeds(db('alice').collection('challenges/ch1/players').get()); });
+test('lobby: host listens to the waiting challenge', async () => { await lobbyWith(['bob', 'carol']); await assertSucceeds(db('alice').doc('challenges/ch1').get()); });
+test('lobby: player cannot mark ready after the start', () => assertFails(db('bob').doc('challenges/live/players/bob').update({ isReady: false })));
+
 test('report: valid report raises reportCount', () => {
   const d = db('bob'); const b = d.batch();
   b.set(d.collection('reports').doc(), { targetType: 'quiz', targetId: 'pubQuiz', targetTitle: 'Quiz', reason: 'Wrong', source: 'player', reporterId: 'bob', status: 'open', createdAt: FV.serverTimestamp() });

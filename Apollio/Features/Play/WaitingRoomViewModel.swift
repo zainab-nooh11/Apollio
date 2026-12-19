@@ -31,8 +31,7 @@ final class WaitingRoomViewModel {
     var buttonTitle: String { meReady ? "Ready" : "I'm ready" }
 
     var subtitle: String {
-        allReady ? "Everyone is ready"
-                 : "\(challenge.questionCount) questions · \(challenge.isPublic ? "Public" : "Private")"
+        allReady ? "Everyone is ready" : "\(challenge.questionCount) questions"
     }
 
     // MARK: Lifecycle
