@@ -40,6 +40,8 @@ final class HostLiveViewModel {
     /// Set when the challenge is completed; the view opens the results.
     private(set) var finishedChallenge: Challenge?
     var confirmsEnd = false
+    /// "Close Question" was tapped while some players are still answering.
+    var confirmsClose = false
 
     private let service: any ChallengeService
     private let quizService: any QuizService
@@ -96,6 +98,16 @@ final class HostLiveViewModel {
     var answeredText: String {
         let total = activePlayers.count
         return "\(answeredCount) of \(total) player\(total == 1 ? "" : "s") answered"
+    }
+
+    /// Every player still in the game has answered. Players who left aren't waited for.
+    var everyoneAnswered: Bool { answeredCount >= activePlayers.count }
+
+    /// Shown in the close confirmation: "2 players haven't answered yet."
+    var closeSummary: String {
+        let waiting = max(activePlayers.count - answeredCount, 0)
+        return "\(waiting) player\(waiting == 1 ? " hasn't" : "s haven't") answered yet. "
+            + "They won't be able to answer this question."
     }
 
     /// "2 players left the challenge", or nil.
@@ -213,8 +225,8 @@ final class HostLiveViewModel {
 
     private var shouldCloseAnswers: Bool {
         if let deadline, Date.now >= deadline.addingTimeInterval(Self.closeGrace) { return true }
-        // Everyone still playing has answered (once the player list has loaded).
-        return hasLoadedPlayers && answeredCount >= activePlayers.count
+        // Everyone still playing has answered (once the player list has loaded): close at once.
+        return hasLoadedPlayers && everyoneAnswered
     }
 
     private func updateCountdown() {
@@ -237,7 +249,17 @@ final class HostLiveViewModel {
         }
     }
 
-    /// "Close Question": stops answers early (or ends a question without a time limit).
+    /// "Close Question": asks first while players are still answering, otherwise closes.
+    func requestClose() async {
+        guard phase == .answering, !isWorking else { return }
+        if hasLoadedPlayers, everyoneAnswered {
+            await closeNow()
+        } else {
+            confirmsClose = true
+        }
+    }
+
+    /// Stops answers early (or ends a question without a time limit).
     func closeNow() async {
         guard phase == .answering, !isWorking else { return }
         await perform { try await self.closeAnswers() }
@@ -326,6 +348,8 @@ final class HostLiveViewModel {
         guard updated.isAtOrAfter(challenge) else { return }
         let movedToNewQuestion = updated.currentQuestionIndex != challenge.currentQuestionIndex
         challenge = updated
+        // The question closed by itself (time up or everyone answered) while the host was deciding.
+        if updated.livePhase != .answering { confirmsClose = false }
         if movedToNewQuestion {
             answers = []
             deadline = nil

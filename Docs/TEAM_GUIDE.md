@@ -57,8 +57,11 @@ MyViewModel(quizService: services.quizzes, categoryService: services.categories)
 | `ReportService` | Send a report (raises the item's `reportCount`) |
 | `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete, follow the lobby live (challenge and players), start, and run the live game (open, close, score and reveal each question, complete) |
 | `SessionManager` | Current user, sign out, change password, delete account |
+| `ChallengeAlertService` | Challenge-start alert for players in the waiting room (no Firebase). See below |
 
 **Correct answers are private.** They're stored apart from the quiz (`quizzes/{id}/private/answers`). Always read and save quizzes through `QuizService`, never Firestore directly, or the answers will be missing. When you can't see an answer (e.g. `publicQuizzes()`), `question.isAnswerHidden` is true.
+
+**Challenge-start alerts (Features 3 and 12).** `LocalChallengeAlertService.shared` (`Core/Services/ChallengeAlertService.swift`). The waiting room calls `beginWaiting(for: challenge.name)` when it opens, `requestPermission()` after "I'm ready", `challengeStarted()` when the challenge goes live and `endWaiting()` when it closes (`WaitingRoomViewModel` already does). App open: a sound (Settings → Sound effects) and a haptic. App in the background: a local "Challenge started" notification while iOS still runs the app (about 30 seconds), plus a "Still in …?" reminder after 20 seconds. It isn't guaranteed later: true push needs a server (Cloud Functions, paid Blaze plan), so it's future work. Keep the waiting room's Firestore listener running until `endWaiting()`.
 
 Feature-specific Firestore code (admin user management, challenge lobby, …) goes in a service inside your feature folder: a protocol plus a Firestore implementation. Use `FirestoreCoding` and `ServiceError` from `Core/Services`.
 

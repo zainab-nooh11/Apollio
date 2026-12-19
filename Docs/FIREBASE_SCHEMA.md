@@ -324,3 +324,4 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 - Use real-time listeners only for live screens (lobby, live challenge), and stop them when the screen closes.
 - Never write to Firestore on a timer tick. Countdowns run on each device.
 - Don't load whole collections to count them: use count queries.
+- No push notifications: sending them needs Cloud Functions (Blaze) and an Apple push key. Challenge-start alerts are local notifications (`ChallengeAlertService`); no extra Firestore fields, reads or writes.

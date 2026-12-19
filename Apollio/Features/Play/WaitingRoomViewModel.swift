@@ -13,12 +13,16 @@ final class WaitingRoomViewModel {
     private(set) var errorMessage: String?
 
     private let service: any PlayService
+    /// Sound or notification when the host starts (shared, Core/Services/ChallengeAlertService.swift).
+    private let alerts: any ChallengeAlertService
     private var listenTask: Task<Void, Never>?
     private var startTask: Task<Void, Never>?
 
-    init(challenge: Challenge, service: any PlayService) {
+    init(challenge: Challenge, service: any PlayService,
+         alerts: (any ChallengeAlertService)? = nil) {
         self.challenge = challenge
         self.service = service
+        self.alerts = alerts ?? LocalChallengeAlertService.shared
     }
 
     // MARK: Derived state for the view
@@ -39,6 +43,7 @@ final class WaitingRoomViewModel {
     /// Starts listening to the player list and waits for the host to start.
     func start() {
         guard listenTask == nil else { return }
+        alerts.beginWaiting(for: challenge.name)
 
         listenTask = Task { [weak self, service, challenge] in
             for await list in service.participants(for: challenge) {
@@ -46,10 +51,11 @@ final class WaitingRoomViewModel {
             }
         }
 
-        startTask = Task { [weak self, service, challenge] in
+        startTask = Task { [weak self, service, challenge, alerts] in
             await service.challengeStarted(challenge)
             guard !Task.isCancelled else { return }
             self?.hasStarted = true
+            alerts.challengeStarted()
         }
     }
 
@@ -59,6 +65,7 @@ final class WaitingRoomViewModel {
         startTask?.cancel()
         listenTask = nil
         startTask = nil
+        alerts.endWaiting()
     }
 
     // MARK: Actions
@@ -68,6 +75,7 @@ final class WaitingRoomViewModel {
             do {
                 try await service.setReady(in: challenge)
                 errorMessage = nil
+                await alerts.requestPermission()
             } catch {
                 errorMessage = "Couldn't update your status. Try again."
             }

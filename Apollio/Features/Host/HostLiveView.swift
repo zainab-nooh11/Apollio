@@ -52,6 +52,11 @@ struct HostLiveView: View {
         } message: {
             Text(viewModel.endSummary)
         }
+        .confirmationDialog("Close this question?", isPresented: $viewModel.confirmsClose, titleVisibility: .visible) {
+            Button("Close Question", role: .destructive) { Task { await viewModel.closeNow() } }
+        } message: {
+            Text(viewModel.closeSummary)
+        }
     }
 
     // MARK: Game
@@ -162,7 +167,7 @@ struct HostLiveView: View {
         switch viewModel.phase {
         case .answering:
             SecondaryButton(title: "Close Question", isEnabled: !viewModel.isWorking) {
-                Task { await viewModel.closeNow() }
+                Task { await viewModel.requestClose() }
             }
         case .closed:
             if viewModel.errorMessage == nil {
