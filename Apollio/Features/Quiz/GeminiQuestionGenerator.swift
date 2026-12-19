@@ -17,11 +17,13 @@ import FirebaseAILogic
 /// Firebase handles access, protected by App Check.
 final class GeminiQuestionGenerator: QuizQuestionGenerator {
     enum GeneratorError: LocalizedError {
+        case serviceUnavailable
         case emptyResponse
         case noQuestions
 
         var errorDescription: String? {
             switch self {
+            case .serviceUnavailable: "The AI service isn't available right now. Please try again in a moment."
             case .emptyResponse: "The AI didn't answer. Please try again."
             case .noQuestions: "The AI didn't return any usable questions. Try again or change the topic."
             }
@@ -40,7 +42,11 @@ final class GeminiQuestionGenerator: QuizQuestionGenerator {
         let correctIndex: Int
     }
 
-    private let model: GenerativeModel
+    /// No-cost models, tried in order. If the first one is busy (for example
+    /// "overloaded"), the next one answers instead.
+    private static let modelNames = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+
+    private let models: [GenerativeModel]
 
     init() {
         let schema = Schema.object(properties: [
@@ -51,20 +57,39 @@ final class GeminiQuestionGenerator: QuizQuestionGenerator {
                 "correctIndex": .integer(description: "Position of the correct answer in options, counting from 0.")
             ]))
         ])
+        let config = GenerationConfig(responseMIMEType: "application/json", responseSchema: schema)
+        let ai = FirebaseAI.firebaseAI(backend: .googleAI())
 
-        model = FirebaseAI.firebaseAI(backend: .googleAI()).generativeModel(
-            modelName: "gemini-3.8-flash",
-            generationConfig: GenerationConfig(responseMIMEType: "application/json", responseSchema: schema)
-        )
+        models = Self.modelNames.map { ai.generativeModel(modelName: $0, generationConfig: config) }
     }
 
     func generate(_ request: QuestionRequest) async throws -> [Question] {
-        let response = try await model.generateContent(prompt(for: request))
+        let text = prompt(for: request)
+
+        // Ask each model in turn until one answers. Technical details go to the
+        // Xcode console only; the user sees a short, clear message.
+        var answer: GenerateContentResponse?
+        for (index, model) in models.enumerated() {
+            do {
+                answer = try await model.generateContent(text)
+                break
+            } catch {
+                print("⚠️ Gemini request failed (\(Self.modelNames[index])): \(error)")
+            }
+        }
+        guard let response = answer else { throw GeneratorError.serviceUnavailable }
 
         guard let json = response.text, let data = json.data(using: .utf8) else {
             throw GeneratorError.emptyResponse
         }
-        let list = try JSONDecoder().decode(GeneratedList.self, from: data)
+
+        let list: GeneratedList
+        do {
+            list = try JSONDecoder().decode(GeneratedList.self, from: data)
+        } catch {
+            print("⚠️ Gemini answer wasn't valid JSON: \(error)")
+            throw GeneratorError.noQuestions
+        }
 
         let questions = list.questions.compactMap { makeQuestion(from: $0, request: request) }
         guard !questions.isEmpty else { throw GeneratorError.noQuestions }
