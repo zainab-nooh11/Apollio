@@ -31,6 +31,15 @@ enum FirestoreCoding {
         }
     }
 
+    /// Writes the same fields to many documents, in batches of up to 400 (Firestore allows 500).
+    static func update(_ references: [DocumentReference], with fields: [String: Any], in db: Firestore) async throws {
+        for start in stride(from: 0, to: references.count, by: 400) {
+            let batch = db.batch()
+            references[start..<min(start + 400, references.count)].forEach { batch.updateData(fields, forDocument: $0) }
+            try await batch.commit()
+        }
+    }
+
     /// The document fields for a model, without `id`.
     static func encode<T: Encodable>(_ value: T) throws -> [String: Any] {
         var data = try Firestore.Encoder().encode(value)

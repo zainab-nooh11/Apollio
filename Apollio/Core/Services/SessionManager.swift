@@ -71,6 +71,26 @@ final class SessionManager {
         try await authService.changePassword(current: current, new: new)
     }
 
+    /// Saves a new name and username, and updates `currentUser` so every screen shows them.
+    func updateProfile(fullName: String, username: String) async throws {
+        currentUser = try await authService.updateProfile(
+            fullName: InputValidator.trimmed(fullName),
+            username: InputValidator.normalizedUsername(username)
+        )
+    }
+
+    /// Saves a profile picture shrunk by ProfilePhoto, or removes it when nil.
+    func updatePhoto(_ photo: Data?) async throws {
+        try await authService.updatePhoto(photo)
+        currentUser?.photo = photo
+    }
+
+    /// Shows progress saved by ProgressService (XP, level, streak, wins) on every screen.
+    func showProgress(from updated: AppUser) {
+        guard currentUser?.id == updated.id else { return }
+        currentUser?.takeProgress(from: updated)
+    }
+
     /// Deletes the account and its profile, then ends the session.
     func deleteAccount(password: String) async throws {
         try await authService.deleteAccount(password: password)

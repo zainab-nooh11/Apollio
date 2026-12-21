@@ -22,7 +22,7 @@ final class MockAuthService: AuthService {
     /// Accounts keyed by lowercased email.
     private var accounts: [String: Account] = [
         "player@apollio.com": Account(
-            user: AppUser(id: "player-001", fullName: "Alex Kareem", username: "alex", email: "player@apollio.com"),
+            user: MockAuthService.demoPlayer,
             password: "Player123"
         ),
         "admin@apollio.com": Account(
@@ -31,6 +31,19 @@ final class MockAuthService: AuthService {
         )
     ]
     private var signedInEmail: String?
+
+    /// Progress matches PlayRecord.samples.
+    private static let demoPlayer: AppUser = {
+        var user = AppUser(id: "player-001", fullName: "Alex Kareem", username: "alex", email: "player@apollio.com")
+        user.xp = 145
+        user.level = 2
+        user.streak = 3
+        user.longestStreak = 3
+        user.lastPlayedDay = PlayerProgress.day(of: .now)
+        user.challengesPlayed = 3
+        user.stats.challengesWon = 1
+        return user
+    }()
     private let delay: Duration
 
     /// - Parameter delay: Simulated network time, so loading states are visible.
@@ -75,6 +88,23 @@ func changePassword(current: String, new: String) async throws {
         try await Task.sleep(for: delay)
         guard let key = signedInEmail, accounts[key]?.password == current else { throw AuthError.wrongPassword }
         accounts[key]?.password = new
+    }
+
+    func updateProfile(fullName: String, username: String) async throws -> AppUser {
+        try await Task.sleep(for: delay)
+        guard let key = signedInEmail, var user = accounts[key]?.user else { throw AuthError.unknown }
+        let isTaken = accounts.values.contains { $0.user.id != user.id && $0.user.username == username }
+        guard !isTaken else { throw AuthError.usernameTaken }
+        user.fullName = fullName
+        user.username = username
+        accounts[key]?.user = user
+        return user
+    }
+
+    func updatePhoto(_ photo: Data?) async throws {
+        try await Task.sleep(for: delay)
+        guard let key = signedInEmail else { throw AuthError.unknown }
+        accounts[key]?.user.photo = photo
     }
 
     func deleteAccount(password: String) async throws {

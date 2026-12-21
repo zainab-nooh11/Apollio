@@ -114,16 +114,21 @@ enum ScoreCalculator {
 
     // MARK: Final results
 
-    /// XP for one player. Provisional values, kept here so they can change in one place once the
-    /// team agrees the level formula: 10 for taking part, 10 per correct answer, and 50 / 30 / 20
-    /// for the top three when at least 2 players took part.
-    static func xp(for standing: PlayerStanding, playerCount: Int) -> Int {
-        var xp = 10 + 10 * standing.correctCount
-        if playerCount >= 2 {
+    /// XP for one player (agreed 20 Dec 2026), at most 80 per challenge; 100 XP is one level:
+    /// - 10 for taking part (answering at least one question), otherwise nothing
+    /// - 5 per correct answer, up to 50
+    /// - 20 / 10 / 5 for the top three who scored, but never for last place
+    /// firestore.rules rejects more than 80, so change both together.
+    /// - lastRank: the lowest place in this challenge.
+    static func xp(for standing: PlayerStanding, lastRank: Int) -> Int {
+        guard standing.answeredCount > 0 else { return 0 }
+        var xp = 10 + min(5 * standing.correctCount, 50)
+        // Everyone tied in first place isn't last.
+        if standing.score > 0, standing.rank == 1 || standing.rank < lastRank {
             switch standing.rank {
-            case 1: xp += 50
-            case 2: xp += 30
-            case 3: xp += 20
+            case 1: xp += 20
+            case 2: xp += 10
+            case 3: xp += 5
             default: break
             }
         }
@@ -133,10 +138,11 @@ enum ScoreCalculator {
     /// The final leaderboard (`Challenge.results`) from the final standings.
     static func results(from standings: [String: PlayerStanding]) -> [String: PlayerResult] {
         let standings = ranked(standings)
+        let lastRank = standings.values.map(\.rank).max() ?? 1
         return standings.mapValues { standing in
             PlayerResult(name: standing.name, score: standing.score, correctCount: standing.correctCount,
                          totalSeconds: Int(standing.totalSeconds.rounded()), rank: standing.rank,
-                         xpEarned: xp(for: standing, playerCount: standings.count))
+                         xpEarned: xp(for: standing, lastRank: lastRank))
         }
     }
 }

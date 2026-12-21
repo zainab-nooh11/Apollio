@@ -22,11 +22,13 @@ enum FirestoreReservation {
 
     /// In one transaction: if `reference` doesn't exist yet, creates it with `data`
     /// and applies `otherWrites`. Returns false if the value is already taken.
+    /// `oldReference` is the reservation it replaces (e.g. the previous username), deleted with it.
     /// `nonisolated`: Firestore runs the transaction block on its own queue, not the main thread.
     nonisolated static func claim(
         _ reference: DocumentReference,
         data: [String: Any],
         with otherWrites: [Write] = [],
+        releasing oldReference: DocumentReference? = nil,
         in db: Firestore
     ) async throws -> Bool {
         let result = try await db.runTransaction { transaction, errorPointer -> Any? in
@@ -36,6 +38,7 @@ enum FirestoreReservation {
                 for write in otherWrites {
                     transaction.setData(write.data, forDocument: write.reference, merge: write.merge)
                 }
+                if let oldReference { transaction.deleteDocument(oldReference) }
                 return true
             } catch {
                 errorPointer?.pointee = error as NSError

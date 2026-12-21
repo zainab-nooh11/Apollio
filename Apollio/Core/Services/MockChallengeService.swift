@@ -26,6 +26,14 @@ final class MockChallengeService: ChallengeService {
             .sorted { ($0.createdAt ?? .now) > ($1.createdAt ?? .now) }
     }
 
+    func challengeCount(hostedBy hostId: String) async throws -> Int {
+        stored.values.count { $0.hostId == hostId }
+    }
+
+    func updateHostName(_ name: String, hostedBy hostId: String) async throws {
+        for (id, challenge) in stored where challenge.hostId == hostId { stored[id]?.hostName = name }
+    }
+
     func saveDraft(_ challenge: Challenge) async throws -> Challenge {
         guard challenge.isNew || stored[challenge.id]?.status == .draft else { throw ServiceError.permissionDenied }
         var saved = challenge
@@ -214,10 +222,10 @@ extension Challenge {
                                .public, .completed, players: 4, daysAgo: 6, code: "274819")
         completed.endedAt = .now.addingTimeInterval(-6 * day + 900)
         completed.results = [
-            "u1": PlayerResult(name: "Lina M.", score: 1_960, correctCount: 2, totalSeconds: 14, rank: 1, xpEarned: 120),
-            "u2": PlayerResult(name: "Omar H.", score: 1_720, correctCount: 2, totalSeconds: 21, rank: 2, xpEarned: 100),
-            "u3": PlayerResult(name: "Sami A.", score: 880, correctCount: 1, totalSeconds: 25, rank: 3, xpEarned: 60),
-            "u4": PlayerResult(name: "Noor K.", score: 0, correctCount: 0, totalSeconds: 40, rank: 4, xpEarned: 20)
+            "u1": PlayerResult(name: "Lina M.", score: 1_960, correctCount: 2, totalSeconds: 14, rank: 1, xpEarned: 40),
+            "u2": PlayerResult(name: "Omar H.", score: 1_720, correctCount: 2, totalSeconds: 21, rank: 2, xpEarned: 30),
+            "u3": PlayerResult(name: "Sami A.", score: 880, correctCount: 1, totalSeconds: 25, rank: 3, xpEarned: 20),
+            "u4": PlayerResult(name: "Noor K.", score: 0, correctCount: 0, totalSeconds: 40, rank: 4, xpEarned: 10)
         ]
         return [
             sample("ch-live", "Pearl Divers Quiz", quiz: "quiz-bahrain", questions: 2, .public, .live, players: 6, daysAgo: 0.1, code: "558201"),

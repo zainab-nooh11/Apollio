@@ -23,6 +23,11 @@ protocol AuthService: AnyObject {
     /// Checks the current password, then sets the new one.
     /// Throws `AuthError.wrongPassword` if the current one is wrong.
     func changePassword(current: String, new: String) async throws
+    /// Changes the signed-in user's name and username, and returns the updated profile.
+    /// Throws `AuthError.usernameTaken` if someone else has the username; nothing changes then.
+    func updateProfile(fullName: String, username: String) async throws -> AppUser
+    /// Saves the profile picture (already shrunk by ProfilePhoto), or removes it when nil.
+    func updatePhoto(_ photo: Data?) async throws
     /// Checks the password, then permanently deletes the signed-in account and its profile.
     func deleteAccount(password: String) async throws
     func signOut() throws
@@ -32,6 +37,7 @@ protocol AuthService: AnyObject {
 enum AuthError: LocalizedError, Equatable {
     case invalidCredentials
     case emailAlreadyInUse
+    case usernameTaken
     case weakPassword
     case wrongPassword
     case tooManyAttempts
@@ -50,6 +56,7 @@ enum AuthError: LocalizedError, Equatable {
         switch self {
         case .invalidCredentials:    "The email or password is incorrect."
         case .emailAlreadyInUse:     "This email is already registered"
+        case .usernameTaken:         "That username is already taken"
         case .weakPassword:          "Use at least \(InputValidator.minimumPasswordLength) characters with a number"
         case .wrongPassword:         "That password is incorrect."
         case .tooManyAttempts:       "Too many attempts. Please wait a moment and try again."
