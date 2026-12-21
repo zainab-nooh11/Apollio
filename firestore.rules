@@ -410,6 +410,8 @@ service cloud.firestore {
         && request.resource.data.visibility in ['public', 'private']
         && request.resource.data.playerCount == 0
         && request.resource.data.reportCount == 0
+        // Scores and the list of players are written only during the game.
+        && !request.resource.data.keys().hasAny(['standings', 'results', 'playerIds', 'readyAtStart'])
         && hasValidPlayerLimits(request.resource.data)
         && hidesAnswers(request.resource.data)
         && isValidChallengeName(request.resource.data)

@@ -285,6 +285,12 @@ test('progress: a player lists the finished challenges they played, including pr
   if (s.size !== 1) throw new Error(`expected 1, got ${s.size}`);
   await assertFails(mine('dave', 'bob'));
 });
+test('progress: a new challenge cannot start with results or players filled in', async () => {
+  for (const extra of [{ results: { bob: result() } }, { playerIds: ['bob'] }, { standings: {} }, { readyAtStart: ['bob', 'carol'] }]) {
+    await assertFails(db('alice').doc('challenges/new').set(challenge({ status: 'draft', ...extra })));
+  }
+  await assertSucceeds(db('alice').doc('challenges/new').set(challenge({ status: 'draft' })));
+});
 test('progress: the host saves who played only while completing the challenge', async () => {
   await assertSucceeds(db('alice').doc('challenges/live').update({ status: 'completed', answersOpen: false, endedAt: FV.serverTimestamp(),
     results: { bob: result() }, playerIds: ['bob'] }));
