@@ -88,7 +88,7 @@ struct ProfileView: View {
     private func identityCard(_ user: AppUser) -> some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                HStack(spacing: AppSpacing.medium) {
+                HStack(alignment: .top, spacing: AppSpacing.medium) {
                     photoButton(user)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(user.fullName)
@@ -105,7 +105,9 @@ struct ProfileView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .combine)
+                    .frame(minHeight: 68)   // centred beside the picture
                     Spacer(minLength: 0)
+                    editButton(user)
                 }
                 levelProgress(user)
             }
@@ -215,14 +217,29 @@ struct ProfileView: View {
         }
     }
 
-    private func actions(_ user: AppUser) -> some View {
-        VStack(spacing: AppSpacing.small + 4) {
-            PrimaryButton(title: "Edit Profile") { editedUser = user }
-            Button { confirmsLogOut = true } label: {
-                AdminDangerLabel(title: "Log out")
-            }
-            .buttonStyle(.plain)
+    /// Small pencil beside the name, so editing is always in reach without scrolling.
+    private func editButton(_ user: AppUser) -> some View {
+        Button { editedUser = user } label: {
+            Image(systemName: "pencil")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.brandBlueText)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(Color.appFieldFill))
+                .frame(width: 44, height: 44)   // full-size tap target
+                .contentShape(Circle())
         }
+        .buttonStyle(.plain)
+        .padding(.top, -6)
+        .padding(.trailing, -6)
+        .accessibilityLabel("Edit Profile")
+        .accessibilityHint("Change your name and username")
+    }
+
+    private func actions(_ user: AppUser) -> some View {
+        Button { confirmsLogOut = true } label: {
+            AdminDangerLabel(title: "Log out")
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: Actions
