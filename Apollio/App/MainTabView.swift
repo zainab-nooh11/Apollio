@@ -14,6 +14,8 @@ struct MainTabView: View {
     @State private var selection: AppTab = .home
     /// Home tab path, so the host flow (Features 2–4) can return to My Challenges.
     @State private var hostNavigator = HostNavigator()
+    @Environment(AppServices.self) private var services
+    @Environment(SessionManager.self) private var session
 
     var body: some View {
         TabView(selection: $selection) {
@@ -35,6 +37,11 @@ struct MainTabView: View {
         .tint(Color.appPrimaryButton)
         .environment(hostNavigator)
         .environment(\.selectTab, SelectTabAction { selection = $0 })
+        // At launch and after a rename: quizzes and challenges show the current name.
+        .task(id: session.currentUser?.fullName) {
+            guard let user = session.currentUser else { return }
+            await CopiedNameSync.run(for: user, quizzes: services.quizzes, challenges: services.challenges)
+        }
     }
 
     @ViewBuilder
@@ -43,19 +50,8 @@ struct MainTabView: View {
         case .home:       HomeView()                             // Zainab (Feature 1; host flow: Feature 2)
         case .play:       PlayRootView(service: PlayDependencies.service)         // Layal
         case .createQuiz: CreateQuizHomeView()                   // Ejlal
-        case .profile:    ComingSoonView(title: "Profile")       // Zainab
-                              .toolbar { TemporaryLogOutButton() }
+        case .profile:    ProfileView(challengeService: services.challenges, quizService: services.quizzes)   // Zainab (Feature 10)
         }
-    }
-}
-
-/// TEMPORARY: lets players log out for authentication testing.
-/// Remove when the Profile screen (Feature 10) adds the real Log Out.
-private struct TemporaryLogOutButton: View {
-    @Environment(SessionManager.self) private var session
-
-    var body: some View {
-        Button("Log Out") { try? session.signOut() }
     }
 }
 
