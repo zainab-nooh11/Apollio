@@ -7,9 +7,11 @@
 
 import SwiftUI
 
-/// The player's badges as separate tiles. Each track has its own brand colour: blue for learning,
-/// gold for daily play, green for winning. The harder badge of each track wears a laurel wreath.
-/// A badge earned since the last visit unlocks with a small animation once it's on screen.
+/// The player's badges as collectible medals, three per row, with no card behind them. Each track
+/// has its own brand colour: blue for learning, gold for daily play, green for winning. The harder
+/// badge of each track wears a laurel wreath. Locked medals are grey, with a thin ring that fills
+/// as the player gets closer. Tap a medal to see how to earn it. A badge earned since the last
+/// visit unlocks with a small animation once it's on screen.
 struct AchievementsGrid: View {
     let user: AppUser
 
@@ -29,12 +31,12 @@ struct AchievementsGrid: View {
 
     /// Three columns line up each track's two badges; fewer at larger text sizes.
     private var columns: [GridItem] {
-        let count = dynamicTypeSize.isAccessibilitySize ? 1 : (dynamicTypeSize > .xLarge ? 2 : 3)
-        return Array(repeating: GridItem(.flexible(), spacing: AppSpacing.small + 2), count: count)
+        let count = dynamicTypeSize.isAccessibilitySize ? 1 : (dynamicTypeSize > .large ? 2 : 3)
+        return Array(repeating: GridItem(.flexible(), spacing: AppSpacing.small, alignment: .top), count: count)
     }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: AppSpacing.small + 2) {
+        LazyVGrid(columns: columns, spacing: AppSpacing.medium) {
             ForEach(Achievement.allCases) { badge in
                 AchievementTile(badge: badge,
                                 isEarned: badge.isEarned(by: user) && seen.contains(badge.rawValue),
@@ -57,121 +59,139 @@ struct AchievementsGrid: View {
     }
 }
 
-// MARK: - Tile
+// MARK: - Badge
 
 private struct AchievementTile: View {
     let badge: Achievement
     let isEarned: Bool
     let stepsDone: Int
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: AppRadius.field + 4, style: .continuous) }
+    @State private var showsDetails = false
 
     var body: some View {
-        VStack(spacing: 6) {
-            AchievementMedal(badge: badge, isEarned: isEarned)
-                .padding(.bottom, 2)
-
-            // Two lines are always reserved, so every tile lines up whatever the text length.
-            Text(badge.title)
-                .font(.appFootnote.weight(.semibold))
-                .foregroundStyle(isEarned ? Color.appTextPrimary : Color.appTextSecondary)
-                .lineLimit(2, reservesSpace: true)
-            Text(badge.requirement)
-                .font(.caption2)
-                .foregroundStyle(Color.appTextSecondary)
-                .lineLimit(2, reservesSpace: true)
-
-            status
+        Button { showsDetails = true } label: {
+            VStack(spacing: 6) {
+                AchievementMedal(badge: badge, isEarned: isEarned,
+                                 progress: Double(stepsDone) / Double(badge.goal))
+                // Two lines are always reserved, so every row lines up whatever the name length.
+                Text(badge.title)
+                    .font(.appFootnote.weight(.semibold))
+                    .foregroundStyle(isEarned ? Color.appTextPrimary : Color.appTextSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2, reservesSpace: true)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
-        .multilineTextAlignment(.center)
-        .minimumScaleFactor(0.85)
-        .padding(.horizontal, AppSpacing.small)
-        .padding(.vertical, AppSpacing.small + 4)
-        .frame(maxWidth: .infinity)
-        .background(shape.fill(badge.tint.opacity(isEarned ? 0.14 : 0)))
-        .background(shape.fill(Color.appSurface))
-        .overlay(shape.strokeBorder(badge.tint.opacity(isEarned ? 0.6 : 0), lineWidth: 1.5))
-        .appCardShadow()
-        .accessibilityElement(children: .ignore)
+        .buttonStyle(.plain)
+        .popover(isPresented: $showsDetails) {
+            details.presentationCompactAdaptation(.popover)
+        }
         .accessibilityLabel("\(badge.title) badge")
         .accessibilityValue(isEarned ? "Earned. \(badge.requirement)"
                                      : "Locked. \(badge.requirement). \(stepsDone) of \(badge.goal)")
+        .accessibilityHint("Shows how to earn it")
     }
 
-    /// "Earned", or a small progress bar in the same space.
-    private var status: some View {
-        Label("Earned", systemImage: "checkmark")
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(Color.appTextPrimary)
-            .labelIconToTitleSpacing(3)
-            .opacity(isEarned ? 1 : 0)
-            .overlay {
-                if !isEarned {
-                    ProgressView(value: Double(stepsDone), total: Double(badge.goal))
-                        .tint(badge.tint)
-                        .frame(width: 64)
-                }
-            }
+    /// How to earn it, and the progress so far.
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(badge.title)
+                .font(.appHeadline)
+                .foregroundStyle(Color.appTextPrimary)
+            Text(badge.requirement)
+                .font(.appSubheadline)
+                .foregroundStyle(Color.appTextSecondary)
+            Text(isEarned ? "Earned" : "\(stepsDone) of \(badge.goal)")
+                .font(.appFootnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(isEarned ? Color.statusLiveText : Color.brandBlueText)
+                .padding(.top, 2)
+        }
+        .fixedSize()
+        .padding(AppSpacing.medium)
     }
 }
 
 // MARK: - Medal
 
-/// A coin in the track's colour. Locked: a flat grey coin with a lock, keeping the same symbol.
+/// A round medal in the track's colour with a bright rim. Locked: grey, keeping the same symbol,
+/// with the progress shown as a thin ring around it.
 private struct AchievementMedal: View {
     let badge: Achievement
     let isEarned: Bool
+    /// 0 to 1, shown only while locked.
+    let progress: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let size: CGFloat = 48
+    @ScaledMetric(relativeTo: .title) private var size: CGFloat = 64
 
     var body: some View {
-        HStack(spacing: 1) {
-            if badge.hasLaurels { laurel("laurel.leading") }
-            coin
-            if badge.hasLaurels { laurel("laurel.trailing") }
+        ZStack {
+            if badge.hasLaurels {
+                HStack(spacing: size * 0.42) {
+                    laurel("laurel.leading")
+                    laurel("laurel.trailing")
+                }
+            }
+            medal
         }
+        // Same width with or without laurels, so the names line up.
+        .frame(width: size * 1.6, height: size + 8)
         // One pop when it unlocks.
-        .phaseAnimator([1.0, 1.18, 1.0], trigger: isEarned) { medal, scale in
+        .phaseAnimator([1.0, 1.15, 1.0], trigger: isEarned) { medal, scale in
             medal.scaleEffect(reduceMotion ? 1 : scale)
         } animation: { _ in .spring(duration: 0.35, bounce: 0.4) }
     }
 
-    private var coin: some View {
-        Image(systemName: badge.systemImage)
-            .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(isEarned ? Color.white : Color.appTextSecondary.opacity(0.75))
-            .frame(width: size, height: size)
-            .background {
+    private var medal: some View {
+        ZStack {
+            if isEarned {
+                // Rim, then a darker face so the white symbol stands out in light and dark mode.
+                Circle().fill(LinearGradient(colors: [badge.tint.mix(with: .white, by: 0.35), badge.tint.mix(with: .black, by: 0.2)],
+                                             startPoint: .topLeading, endPoint: .bottomTrailing))
+                Circle()
+                    .fill(LinearGradient(colors: [badge.tint.mix(with: .black, by: 0.1), badge.tint.mix(with: .black, by: 0.45)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .padding(size * 0.08)
+                Circle()
+                    .strokeBorder(.white.opacity(0.45), lineWidth: 1)
+                    .padding(size * 0.14)
+            } else {
                 Circle().fill(Color.appFieldFill)
-                // Darkened so the white symbol stands out in light and dark mode.
+                Circle().strokeBorder(Color.appBorder, lineWidth: 1)
+                // Progress so far, as a thin ring.
                 Circle()
-                    .fill(LinearGradient(colors: [badge.tint.mix(with: .black, by: 0.15), badge.tint.mix(with: .black, by: 0.45)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .opacity(isEarned ? 1 : 0)
+                    .trim(from: 0, to: progress)
+                    .stroke(badge.tint.opacity(0.8), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .padding(1.5)
             }
-            .overlay {
-                Circle()
-                    .strokeBorder(.white.opacity(isEarned ? 0.5 : 0), lineWidth: 1.5)
-                    .padding(3)
+            Image(systemName: badge.systemImage)
+                .font(.system(size: size * 0.36, weight: .semibold))
+                .foregroundStyle(isEarned ? Color.white : Color.appTextSecondary.opacity(0.7))
+        }
+        .frame(width: size, height: size)
+        .shadow(color: isEarned ? badge.tint.opacity(0.35) : .clear, radius: 6, y: 3)
+        .overlay(alignment: .bottomTrailing) {
+            if !isEarned {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .frame(width: 20, height: 20)
+                    .background(Circle().fill(Color.appSurface))
+                    .overlay(Circle().strokeBorder(Color.appBorder, lineWidth: 1))
+                    .transition(.scale.combined(with: .opacity))
             }
-            .overlay(alignment: .bottomTrailing) {
-                if !isEarned {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Color.appTextSecondary)
-                        .frame(width: 18, height: 18)
-                        .background(Circle().fill(Color.appSurface))
-                        .overlay(Circle().strokeBorder(Color.appBorder, lineWidth: 1))
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
+        }
+        .accessibilityHidden(true)
     }
 
     private func laurel(_ name: String) -> some View {
         Image(systemName: name)
-            .font(.system(size: 30))
-            .foregroundStyle(isEarned ? badge.tint : Color.appTextSecondary.opacity(0.35))
+            .font(.system(size: size * 0.8))
+            .foregroundStyle(isEarned ? badge.tint : Color.appTextSecondary.opacity(0.3))
+            .accessibilityHidden(true)
     }
 }
 
