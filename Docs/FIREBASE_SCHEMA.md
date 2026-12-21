@@ -51,14 +51,30 @@ Without `GoogleService-Info.plist`, the app uses in-memory mocks with sample dat
 | role | `"player"` \| `"admin"` | Rule: always `player` at sign up. Admins are set only in the console |
 | status | `"active"` \| `"suspended"` \| `"removed"` | Rule: admins only. `removed` is a soft delete (the app can't delete someone else's login on Spark). Login rejects suspended and removed accounts |
 | isGuest | bool | Reserved for guest play (not built) |
-| xp, level, streak | int | Start at 0, 1, 0. Updated from challenge results (see Scoring). Rules added in Feature 4 |
-| stats | map `{challengesWon, challengesCreated, quizzesCreated}` | Ints. `challengesWon` comes from results. Show created counts with count queries (`quizzes` by `ownerId`, `challenges` by `hostId`), not these fields |
+| xp, level, streak | int | Start at 0, 1, 0. Change only when a finished challenge is claimed (see Progress). `level` = `xp / 100 + 1` |
+| longestStreak, lastPlayedDay, challengesPlayed | int? | Missing until the first claim. `lastPlayedDay` is the Bahrain day number (days since 1970, UTC+3) |
+| lastPlayId | string? | The last claimed challenge. Used by the rules to check the claim |
+| photo | bytes? | Profile picture, a 320×320 JPEG. Rule: owner only, at most 60,000 bytes |
+| stats | map `{challengesWon, challengesCreated, quizzesCreated}` | Ints. `challengesWon` goes up with a claimed first place (score above 0). Show created counts with count queries (`quizzes` by `ownerId`, `challenges` by `hostId`), not these fields |
 | reportCount | int | Raised by 1 for each report. Admins can reset it |
 | createdAt | timestamp | Server |
 
 "Reported" isn't a status: a user is *reported* when `reportCount > 0` or an open report targets them.
 
 **Access:** only the owner and admins can read a profile. Show other players by the name copied into the challenge (`players/`), not by reading `users/`.
+
+### `users/{uid}/plays/{challengeId}` (`PlayRecord`)
+
+The player's history, one document per finished challenge: `name`, `categoryName`, `score`, `correctCount`, `questionCount`, `rank`, `playerCount`, `xpEarned`, `playedAt` (the challenge's `endedAt`). Private to the owner and admins. Rule: every value must match the challenge's `results`; it can't be edited, and is deleted only with the account.
+
+#### Progress (Feature 10)
+
+- **XP per challenge** (`ScoreCalculator.xp`, at most 80): 10 for taking part (at least one answer), 5 per correct answer up to 50, and 20 / 10 / 5 for the top three who scored, never for last place.
+- **Level:** 100 XP each.
+- **Streak:** finishing a challenge on consecutive days, in Bahrain time. Missing a whole day resets it. Show `user.currentStreak()`, not `streak`.
+- **Claiming** (`ProgressService.claimResults`): the player's app finds finished challenges by `playerIds`, then writes the `plays/` document and the new totals in one transaction. The rules check both against the results, so XP can't be invented or added twice. Home and Profile do this when they open, so nothing is lost if the app was closed.
+- **Badges** (`Achievement`): First Steps (1 challenge), On a Roll (3-day streak), First Laurel (1 win), Rising Scholar (level 5), Week Warrior (7-day streak), Laurel Champion (5 wins). Worked out from these totals; nothing extra is stored.
+- Challenges completed before 20 Dec 2026 have no `playerIds`, so they don't count.
 
 ### `users/{uid}/warnings/{id}` (`UserWarning`)
 
@@ -97,7 +113,7 @@ Each also needs `description` (string, can be empty) and `isVisible` (`true`).
 | Field | Type | Notes |
 |---|---|---|
 | ownerId | string | The creator's UID. Rule: can't change |
-| ownerName | string | For display |
+| ownerName | string | For display. Updated when the creator renames themselves (`CopiedNameSync`) |
 | title | string | Required |
 | description | string | Optional text, empty if none |
 | categoryId | string | `categories/{id}` |
@@ -167,7 +183,7 @@ One shared Swift model, `Challenge` (`Core/Models/Challenge.swift`), used by the
 | Field | Type | Notes |
 |---|---|---|
 | name | string | Set by the host. Rule: 1–50 characters |
-| hostId, hostName | string | Rule: can't change. The host isn't a player |
+| hostId, hostName | string | Rule: `hostId` can't change. `hostName` is updated when the host renames themselves. The host isn't a player |
 | quizId, quizTitle | string | Rule: a published quiz that's public or the host's own, checked at creation, when it changes and when the lobby opens. Changes only while `draft` |
 | categoryId, categoryName | string | Copied from the quiz, for Discover filters and display |
 | questionCount | int | For display, without loading the questions |
@@ -186,6 +202,7 @@ One shared Swift model, `Challenge` (`Core/Models/Challenge.swift`), used by the
 | standings | map? `{uid: {name, score, correctCount, answeredCount, totalSeconds, rank, lastPoints, lastOutcome, hasLeft}}` | Running totals, written by the host when it reveals each question (the leaderboard after every question). `lastOutcome`: `"correct"` \| `"wrong"` \| `"noAnswer"`. Rule: changes only while `live` |
 | lastScoredQuestionIndex | int | The last question included in `standings`, `-1` before any. Makes scoring safe to retry. Rule: never goes down; changes only while `live` |
 | results | map? `{uid: {name, score, correctCount, totalSeconds, rank, xpEarned}}` | Final leaderboard, written once by the host when the challenge completes. Rule: changes only while `live`, so it's fixed once completed |
+| playerIds | array? of UIDs | Everyone in `results`, written with it, so players can find their finished challenges. Rule: changes only while `live` |
 | reportCount | int | |
 | createdAt, startedAt, endedAt | timestamp | Server |
 
@@ -261,7 +278,7 @@ Rules:
 - **Points:** a correct answer earns 1,000 points when answered at once, falling evenly to 500 at the time limit. Without a time limit, 1,000. Wrong or no answer: 0.
 - **Time taken** comes from `answeredAt` minus `questionStartedAt` (both server times), not from the player's device. A missed timed question counts its full time.
 - **Ranking:** by score, then correct answers, then less total time. Players equal on all three share a rank, and the next rank is skipped (1, 2, 2, 4). Rows with the same rank are listed by name.
-- **XP (provisional, until the level formula is agreed):** 10 for taking part, 10 per correct answer, plus 50 / 30 / 20 for the top three when at least 2 players took part. Stored in `results.{uid}.xpEarned`; not yet added to `users/{uid}.xp` (see below).
+- **XP:** see "Progress (Feature 10)". Stored in `results.{uid}.xpEarned`, then claimed by each player.
 - **Anti-cheat on the free plan:**
   - Players can't write the challenge, standings, scores or results.
   - Players never receive the question list, or an answer before the question closes.
@@ -270,7 +287,6 @@ Rules:
   - The host can't join their own challenge.
   - Standings and results change only while live; the final leaderboard is fixed once completed.
 - **What remains:** a modified host app could score unfairly. That's accepted for this project.
-- **XP and stats (not built yet):** each player will add their own `xpEarned` to `users/{uid}.xp` once, with a rule checking the amount against the challenge's `results` and marking it claimed. Needs the level formula first.
 - `challengesCreated` and `quizzesCreated` (Profile) use count queries, so they can't be faked or drift.
 
 **Data kept for later features** (progress, rankings, tournaments, quiz statistics): every answer stays in `answers/` (which option, when), `results` has each player's final score, correct answers, time, rank and XP, and the quiz's `playCount` goes up. Average score and the hardest question (Feature 15) can be worked out from these without new fields.

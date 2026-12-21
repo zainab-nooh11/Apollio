@@ -50,6 +50,55 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
     }
 
+    function isValidFullName(data) {
+      return data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 50;
+    }
+
+    // Profile picture: a small JPEG stored in the profile (the app shrinks it), or none.
+    function isValidPhoto(data) {
+      return !('photo' in data) || (data.photo is bytes && data.photo.size() <= 60000);
+    }
+
+    function playPath(uid, challengeId) {
+      return /databases/$(database)/documents/users/$(uid)/plays/$(challengeId);
+    }
+
+    // Days since 1970 in Bahrain time (UTC+3, no daylight saving). Streaks count these days.
+    function bahrainDay(time) {
+      return int((time.toMillis() + 10800000) / 86400000);
+    }
+
+    // Streak after playing on `day`: the same day keeps it, the next day adds 1, a gap restarts it.
+    // A result claimed late, from before the last counted day, doesn't change it.
+    function nextStreak(streak, lastDay, day) {
+      return day <= lastDay ? streak : (day == lastDay + 1 ? streak + 1 : 1);
+    }
+
+    // A player adds one finished challenge to their progress, in the same transaction that
+    // creates users/{uid}/plays/{challengeId}. That document is checked against the challenge's
+    // results and can only be created once, so XP can't be invented or claimed twice.
+    function isProgressClaim(uid) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let play = getAfter(playPath(uid, after.lastPlayId)).data;
+      let day = bahrainDay(play.playedAt);
+      let lastDay = before.get('lastPlayedDay', 0);
+      let won = play.rank == 1 && play.score > 0 ? 1 : 0;
+      let streak = nextStreak(before.get('streak', 0), lastDay, day);
+      let longest = before.get('longestStreak', 0);
+      return changedKeys().hasOnly(['xp', 'level', 'streak', 'longestStreak', 'lastPlayedDay',
+                                    'lastPlayId', 'challengesPlayed', 'stats'])
+        && !exists(playPath(uid, after.lastPlayId))
+        && after.xp == before.get('xp', 0) + play.xpEarned
+        && after.level == int(after.xp / 100) + 1
+        && after.challengesPlayed == before.get('challengesPlayed', 0) + 1
+        && after.stats.diff(before.stats).affectedKeys().hasOnly(['challengesWon'])
+        && after.stats.challengesWon == before.stats.challengesWon + won
+        && after.streak == streak
+        && after.longestStreak == (streak > longest ? streak : longest)
+        && after.lastPlayedDay == (day > lastDay ? day : lastDay);
+    }
+
     // users/{uid}: profiles. Private: only the owner and admins can read them.
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
@@ -68,23 +117,58 @@ service cloud.firestore {
         && request.resource.data.reportCount == 0
         && request.resource.data.stats == {'challengesWon': 0, 'challengesCreated': 0, 'quizzesCreated': 0}
         && request.resource.data.email == request.auth.token.email
-        && request.resource.data.fullName is string
-        && request.resource.data.fullName.size() > 0
-        && request.resource.data.fullName.size() <= 50
+        && isValidFullName(request.resource.data)
         && request.resource.data.createdAt == request.time
         && ownsUsername(uid);
 
-      // Owner: edit name and username only (Profile). Role, status and progress are protected.
+      // Owner: edit name, username and picture (Profile), or add a finished challenge to their
+      // progress. Role and status are protected, and progress can't be set freely.
       // Admin: change status (suspend / remove) and report count.
       // Anyone: report the user (reportCount + 1).
       allow update: if (isOwner(uid)
                          && changedKeys().hasOnly(['fullName', 'username'])
+                         && isValidFullName(request.resource.data)
                          && ownsUsername(uid))
+                    || (isOwner(uid)
+                         && changedKeys().hasOnly(['photo'])
+                         && isValidPhoto(request.resource.data))
+                    || (isOwner(uid) && isProgressClaim(uid))
                     || (isAdmin() && changedKeys().hasOnly(['status', 'reportCount']))
                     || isReportCountIncrement();
 
       // Delete account (the app re-checks the password first).
       allow delete: if isOwner(uid);
+
+      // users/{uid}/plays/{challengeId}: the player's history, one per finished challenge.
+      // Every value must match the challenge's final results, which only the host writes.
+      match /plays/{challengeId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) && isRegistered()
+          && isFinishedPlay(uid, challengeId, request.resource.data)
+          && getAfter(userPath(uid)).data.lastPlayId == challengeId;
+        // Only with the whole account, or the same XP could be claimed again.
+        allow delete: if isOwner(uid) && !existsAfter(userPath(uid));
+      }
+
+      function isFinishedPlay(uid, challengeId, play) {
+        let challenge = challengeData(challengeId);
+        let result = challenge.results[uid];
+        return challenge.status == 'completed'
+          && exists(playerPath(challengeId, uid))
+          && play.keys().hasOnly(['name', 'categoryName', 'score', 'correctCount', 'questionCount',
+                                  'rank', 'playerCount', 'xpEarned', 'playedAt'])
+          && play.name == challenge.name
+          && play.categoryName == challenge.categoryName
+          && play.questionCount == challenge.questionCount
+          && play.playerCount == challenge.results.size()
+          && play.playedAt == challenge.endedAt
+          && play.score == result.score
+          && play.correctCount == result.correctCount
+          && play.rank == result.rank
+          && play.xpEarned == result.xpEarned
+          // The most one challenge can give (ScoreCalculator.xp): 10 + 50 + 20.
+          && play.xpEarned is int && play.xpEarned >= 0 && play.xpEarned <= 80;
+      }
 
       // users/{uid}/warnings/{id}: sent by admins, read by the user.
       match /warnings/{warningId} {
@@ -316,7 +400,9 @@ service cloud.firestore {
         && ((resource.data.visibility == 'public'
              && resource.data.status in ['waiting', 'live', 'completed'])
             || resource.data.hostId == request.auth.uid
-            || isAdmin());
+            || isAdmin()
+            // Challenges you played and finished (your history).
+            || request.auth.uid in resource.data.playerIds);
 
       allow create: if isRegistered()
         && request.resource.data.hostId == request.auth.uid
@@ -353,7 +439,7 @@ service cloud.firestore {
           && (!changedKeys().hasAny(['joinCode']) || hasReservedJoinCode(challengeId, request.resource.data))
           // Scores (standings after each question, final results) change only while live, so the
           // final leaderboard is fixed once completed. Scoring a question never goes backwards.
-          && (!changedKeys().hasAny(['standings', 'results', 'lastScoredQuestionIndex'])
+          && (!changedKeys().hasAny(['standings', 'results', 'playerIds', 'lastScoredQuestionIndex'])
               || resource.data.status == 'live')
           && request.resource.data.get('lastScoredQuestionIndex', -1) >= resource.data.get('lastScoredQuestionIndex', -1)
           // Players change playerCount when joining or leaving. The host only lowers it
