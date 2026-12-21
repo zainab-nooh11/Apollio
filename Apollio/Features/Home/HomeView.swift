@@ -11,9 +11,13 @@ import SwiftUI
 /// quick actions and Recent Plays. Values come from the signed-in user's profile.
 struct HomeView: View {
     @Environment(SessionManager.self) private var session
+    @Environment(AppServices.self) private var services
+    @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
     @Environment(HostNavigator.self) private var navigator
     @Environment(\.selectTab) private var selectTab
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @State private var history = PlayHistoryViewModel(limit: 3)
 
     private var summary: HomeSummary { HomeSummary(user: session.currentUser) }
 
@@ -21,71 +25,108 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                    .padding(.horizontal, AppSpacing.large)
-                    .padding(.top, AppSpacing.small)
-                    .padding(.bottom, AppSpacing.large)
-                    .readableContentWidth()
-                    .appHeaderBanner()
 
                 VStack(alignment: .leading, spacing: AppSpacing.extraLarge) {
                     quickActions
                     recentPlays
                 }
-                .padding(.horizontal, AppSpacing.large)
+                .padding(.horizontal, AppSpacing.medium)
                 .padding(.top, AppSpacing.large)
                 .padding(.bottom, AppSpacing.medium)
                 .readableContentWidth()
             }
         }
+        .scrollEdgeEffectHidden(true, for: .top)
         .appScreenBackground()
-        .toolbar(.hidden, for: .navigationBar)
+        .appNavigationBar("Home")
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { profileButton }
+                .sharedBackgroundVisibility(.hidden)
+        }
+        .refreshable { await load() }
+        .task { await load() }
+    }
+
+    /// Adds results from finished challenges, then loads the latest plays.
+    private func load() async {
+        if let message = await history.load(session: session, service: services.progress) {
+            toastCenter?.show(message)
+        }
     }
 
     // MARK: Header (Figma: gradient header)
 
+    /// Same layout as the Create Quiz header (Ejlal), so the two dashboards match:
+    /// navigation title, large title, subtitle, three cards, and the same blue background.
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: AppSpacing.medium) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(summary.greeting)
-                        .font(.appSubheadline.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.9))
-                    Text("Ready to Play?")
-                        .font(.appLargeTitle)
-                        .foregroundStyle(.white)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                Spacer(minLength: 0)
-                Button { selectTab(.profile) } label: {
-                    Text(summary.initials)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Circle().fill(.white.opacity(0.2)))
-                        .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Profile")
-            }
+            Text("Ready to Play?")
+                .font(.appLargeTitle)
+                .foregroundStyle(.white)
+                .padding(.top, 2)
+                .accessibilityAddTraits(.isHeader)
+
+            Text(summary.subtitle)
+                .font(.appFootnote)
+                .foregroundStyle(.white)
+                .padding(.top, 4)
 
             progress
-                .padding(.top, AppSpacing.medium + 4)
+                .padding(.top, AppSpacing.large)
+        }
+        .padding(.horizontal, AppSpacing.medium)
+        .padding(.top, AppSpacing.small)
+        .padding(.bottom, AppSpacing.medium)
+        .readableContentWidth()
+        .background {
+            UnevenRoundedRectangle(bottomLeadingRadius: 36, bottomTrailingRadius: 36, style: .continuous)
+                .fill(LinearGradient(colors: [.brandBlue, Color.brandBlue.opacity(0.7)],
+                                     startPoint: .top, endPoint: .bottom))
+                .padding(.top, -140)
+                // Keeps the top blue when pulling down to refresh.
+                .background(alignment: .top) {
+                    Color.brandBlue.frame(height: 400).offset(y: -540)
+                }
         }
     }
 
+    private var profileButton: some View {
+        Button { selectTab(.profile) } label: {
+            profileImage
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(.white.opacity(0.2)))
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Profile")
+    }
+
+    /// The profile picture, or initials when there is none.
+    @ViewBuilder
+    private var profileImage: some View {
+        if let photo = session.currentUser?.photo, let image = UIImage(data: photo) {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            Text(summary.initials)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+        }
+    }
+
+    /// Level, streak and wins in the same three cards as Create Quiz (stacked at accessibility sizes).
     private var progress: some View {
-        // One card split in two (stacked at accessibility text sizes).
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let layout = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: AppSpacing.small))
+            : AnyLayout(HStackLayout(spacing: AppSpacing.small))
         return layout {
-            ProgressItem(systemImage: "trophy", value: summary.levelText, label: summary.xpText)
-            Divider()
-                .padding(stacked ? .horizontal : .vertical, 14)
-            ProgressItem(systemImage: "flame", value: summary.streakText, label: "Current streak")
+            QuizStatCard(value: summary.level.formatted(), title: "Level")
+            QuizStatCard(value: summary.streak.formatted(), title: "Day streak", valueColor: .statusDraftText)
+            QuizStatCard(value: summary.wins.formatted(), title: summary.wins == 1 ? "Win" : "Wins",
+                         valueColor: .statusLiveText)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .background(RoundedRectangle(cornerRadius: AppRadius.field + 4, style: .continuous).fill(Color.appSurface))
-        .appCardShadow()
     }
 
     // MARK: Quick actions
@@ -118,37 +159,46 @@ struct HomeView: View {
 
     // MARK: Recent plays
 
-    /// Results are written by the live challenge (Feature 4), so there's nothing to list yet.
-    /// Shows an honest empty state rather than sample rows.
+    /// The latest finished challenges. The full history is in Profile.
     private var recentPlays: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             HostSectionTitle(title: "Recent plays")
-            // One card: the empty state is also the way to find a challenge.
-            Button { selectTab(.play) } label: {
-                AppCard {
-                    HStack(spacing: AppSpacing.small + 4) {
-                        HostIconTile(systemImage: "clock.arrow.circlepath", size: 48)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("No plays yet")
-                                .font(.appHeadline)
-                                .foregroundStyle(Color.appTextPrimary)
-                            Text("Find a challenge to play. Your scores will appear here.")
-                                .font(.appFootnote)
-                                .foregroundStyle(Color.appTextSecondary)
-                        }
-                        .multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
+            if let plays = history.plays {
+                if plays.isEmpty { noPlays } else { PlayRecordCard(plays: plays) }
+            } else if let message = history.errorMessage {
+                ErrorBanner(message: message)
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private var noPlays: some View {
+        // One card: the empty state is also the way to find a challenge.
+        Button { selectTab(.play) } label: {
+            AppCard {
+                HStack(spacing: AppSpacing.small + 4) {
+                    HostIconTile(systemImage: "clock.arrow.circlepath", size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("No plays yet")
+                            .font(.appHeadline)
+                            .foregroundStyle(Color.appTextPrimary)
+                        Text("Find a challenge to play. Your scores will appear here.")
+                            .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.appTextSecondary)
                 }
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint("Opens Play")
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens Play")
     }
 }
 
@@ -160,7 +210,9 @@ private struct HomeSummary {
         user?.fullName.split(separator: " ").first.map(String.init)
     }
 
-    var greeting: String { firstName.map { "Welcome back, \($0)!" } ?? "Welcome back!" }
+    var subtitle: String {
+        (firstName.map { "Welcome back, \($0)!" } ?? "Welcome back!") + " Join, host or create."
+    }
 
     /// "AK" for "Alex Kareem".
     var initials: String {
@@ -168,46 +220,9 @@ private struct HomeSummary {
         return letters.isEmpty ? "?" : String(letters).uppercased()
     }
 
-    var levelText: String { "Level \(user?.level ?? 1)" }
-    var xpText: String { "\((user?.xp ?? 0).formatted()) XP" }
-
-    var streakText: String {
-        let days = user?.streak ?? 0
-        return "\(days) day\(days == 1 ? "" : "s")"
-    }
-}
-
-/// One half of the level and streak card on the banner (Figma: Progress / XP and Streak).
-private struct ProgressItem: View {
-    let systemImage: String
-    let value: String
-    let label: String
-
-    var body: some View {
-        HStack(spacing: AppSpacing.small + 4) {
-            Image(systemName: systemImage)
-                .font(.title3.weight(.medium))
-                .foregroundStyle(Color.brandGold)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(value)
-                    .font(.appHeadline.monospacedDigit())
-                    .foregroundStyle(Color.appTextPrimary)
-                Text(label)
-                    .font(.appFootnote)
-                    .foregroundStyle(Color.appTextSecondary)
-            }
-            // One line each, so the two halves line up.
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
+    var level: Int { user?.level ?? 1 }
+    var streak: Int { user?.currentStreak() ?? 0 }
+    var wins: Int { user?.stats.challengesWon ?? 0 }
 }
 
 /// Quick action (Figma: Join a challenge / Host a challenge / Create a quiz).
@@ -216,7 +231,7 @@ private struct QuickActionCard: View {
     enum Style {
         /// Full width: icon, title and subtitle in a row, with a chevron.
         case row
-        /// Half width: icon on top, title at the bottom.
+        /// Half width: icon and title in a row.
         case tile
     }
 
@@ -278,14 +293,17 @@ private struct QuickActionCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Icon beside the title, so the card is only as tall as its content.
     private var tile: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HostIconTile(systemImage: systemImage, size: 38)
-            Spacer(minLength: AppSpacing.medium)
+        HStack(spacing: AppSpacing.small + 4) {
+            if !dynamicTypeSize.isAccessibilitySize {
+                HostIconTile(systemImage: systemImage, size: 38)
+            }
             titleText
+            Spacer(minLength: 0)
         }
-        // Compact minimum; large text grows both tiles together.
-        .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity, alignment: .topLeading)
+        // Fills the row, so both tiles have equal heights.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }
 
@@ -293,6 +311,7 @@ private struct QuickActionCard: View {
     NavigationStack { HomeView() }
         .environment(HostNavigator())
         .environment(SessionManager.preview)
+        .environment(AppServices.preview)
         .preferredColorScheme(.light)
 }
 
@@ -300,5 +319,6 @@ private struct QuickActionCard: View {
     NavigationStack { HomeView() }
         .environment(HostNavigator())
         .environment(SessionManager.preview)
+        .environment(AppServices.preview)
         .preferredColorScheme(.dark)
 }
