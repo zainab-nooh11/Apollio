@@ -61,10 +61,27 @@ struct RootView: View {
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.35), value: screen)
         .task { await finishLaunch() }
+        // An admin suspended or removed the account: SessionManager has already signed out.
+        .alert(forcedSignOutTitle, isPresented: showsForcedSignOut) {
+            Button("OK") { session.dismissForcedSignOut() }
+        } message: {
+            Text(session.forcedSignOut?.errorDescription ?? "")
+        }
         .onChange(of: session.isPlayerSignedIn) { _, isSignedIn in
             // After signing out, start again from the Welcome screen.
             if isSignedIn { playerStartsAtLogin = false }
         }
+    }
+
+    private var forcedSignOutTitle: String {
+        if case .accountRemoved = session.forcedSignOut { return "Account Removed" }
+        return "Account Suspended"
+    }
+
+    /// Waits for the splash, so the message isn't lost behind the launch animation.
+    private var showsForcedSignOut: Binding<Bool> {
+        Binding(get: { hasFinishedLaunch && session.forcedSignOut != nil },
+                set: { if !$0 { session.dismissForcedSignOut() } })
     }
 
     /// Restores the previous session, keeping the splash up for at least `minimumSplashDuration`.
