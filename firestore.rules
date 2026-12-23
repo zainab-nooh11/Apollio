@@ -17,6 +17,15 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
+    // The signed-in account is active, not suspended or removed (users/{uid}.status, set by
+    // admins). Every write needs it, so a blocked account can't change anything even with
+    // another app. It reads the user's own profile: a login without one can only sign up.
+    // Reading your own profile (status and reason) stays allowed.
+    function isActive() {
+      return isSignedIn()
+        && get(userPath(request.auth.uid)).data.get('status', 'active') == 'active';
+    }
+
     function isOwner(uid) {
       return isSignedIn() && request.auth.uid == uid;
     }
@@ -29,7 +38,8 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn()
         && exists(userPath(request.auth.uid))
-        && get(userPath(request.auth.uid)).data.role == 'admin';
+        && get(userPath(request.auth.uid)).data.role == 'admin'
+        && get(userPath(request.auth.uid)).data.get('status', 'active') == 'active';
     }
 
     function changedKeys() {
@@ -57,6 +67,12 @@ service cloud.firestore {
     // Profile picture: a small JPEG stored in the profile (the app shrinks it), or none.
     function isValidPhoto(data) {
       return !('photo' in data) || (data.photo is bytes && data.photo.size() <= 60000);
+    }
+
+    // Why an admin suspended or removed the account: short text, or none. Shown at login.
+    function isValidStatusReason(data) {
+      return !('statusReason' in data)
+        || (data.statusReason is string && data.statusReason.size() <= 200);
     }
 
     function playPath(uid, challengeId) {
@@ -104,6 +120,7 @@ service cloud.firestore {
       allow read: if isOwner(uid) || isAdmin();
 
       // Sign up: a new player with starting values. Nobody can create an admin.
+      // Sign up (the profile doesn't exist yet, so the active check doesn't apply).
       allow create: if isOwner(uid) && isRegistered()
         && request.resource.data.keys().hasOnly([
              'fullName', 'username', 'email', 'role', 'status', 'isGuest',
@@ -123,9 +140,9 @@ service cloud.firestore {
 
       // Owner: edit name, username and picture (Profile), or add a finished challenge to their
       // progress. Role and status are protected, and progress can't be set freely.
-      // Admin: change status (suspend / remove) and report count.
+      // Admin: change status (suspend / remove), its reason, and report count.
       // Anyone: report the user (reportCount + 1).
-      allow update: if (isOwner(uid)
+      allow update: if isActive() && ((isOwner(uid)
                          && changedKeys().hasOnly(['fullName', 'username'])
                          && isValidFullName(request.resource.data)
                          && ownsUsername(uid))
@@ -133,21 +150,23 @@ service cloud.firestore {
                          && changedKeys().hasOnly(['photo'])
                          && isValidPhoto(request.resource.data))
                     || (isOwner(uid) && isProgressClaim(uid))
-                    || (isAdmin() && changedKeys().hasOnly(['status', 'reportCount']))
-                    || isReportCountIncrement();
+                    || (isAdmin()
+                         && changedKeys().hasOnly(['status', 'statusReason', 'reportCount'])
+                         && isValidStatusReason(request.resource.data))
+                    || isReportCountIncrement());
 
       // Delete account (the app re-checks the password first).
-      allow delete: if isOwner(uid);
+      allow delete: if isActive() && (isOwner(uid));
 
       // users/{uid}/plays/{challengeId}: the player's history, one per finished challenge.
       // Every value must match the challenge's final results, which only the host writes.
       match /plays/{challengeId} {
         allow read: if isOwner(uid) || isAdmin();
-        allow create: if isOwner(uid) && isRegistered()
+        allow create: if isActive() && (isOwner(uid) && isRegistered()
           && isFinishedPlay(uid, challengeId, request.resource.data)
-          && getAfter(userPath(uid)).data.lastPlayId == challengeId;
+          && getAfter(userPath(uid)).data.lastPlayId == challengeId);
         // Only with the whole account, or the same XP could be claimed again.
-        allow delete: if isOwner(uid) && !existsAfter(userPath(uid));
+        allow delete: if isActive() && (isOwner(uid) && !existsAfter(userPath(uid)));
       }
 
       function isFinishedPlay(uid, challengeId, play) {
@@ -173,22 +192,28 @@ service cloud.firestore {
       // users/{uid}/warnings/{id}: sent by admins, read by the user.
       match /warnings/{warningId} {
         allow read: if isOwner(uid) || isAdmin();
-        allow create: if isAdmin()
+        allow create: if isActive() && (isAdmin()
+          && request.resource.data.keys().hasOnly(['kind', 'title', 'message', 'adminId', 'isRead', 'createdAt'])
+          && request.resource.data.message is string && request.resource.data.message.size() > 0
+          && request.resource.data.get('kind', 'warning') in ['warning', 'moderation']
+          && (!('title' in request.resource.data)
+              || (request.resource.data.title is string && request.resource.data.title.size() <= 100))
           && request.resource.data.adminId == request.auth.uid
-          && request.resource.data.isRead == false;
-        allow update: if isOwner(uid) && changedKeys().hasOnly(['isRead']);
-        allow delete: if isAdmin();
+          && request.resource.data.isRead == false);
+        allow update: if isActive() && (isOwner(uid) && changedKeys().hasOnly(['isRead']));
+        allow delete: if isActive() && (isAdmin());
       }
     }
 
     // usernames/{username}: { uid }. Reserves each username so it stays unique.
     match /usernames/{username} {
       allow read: if isSignedIn();
-      allow create: if isRegistered()
+      // At sign up (no profile yet) or when an active user renames.
+      allow create: if (!exists(userPath(request.auth.uid)) || isActive()) && isRegistered()
         && username.matches('^[a-z0-9._]{3,20}$')
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow delete: if isActive() && (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
     // ───────────── Categories ─────────────
@@ -196,7 +221,7 @@ service cloud.firestore {
     // categories/{id}: everyone reads, only admins change.
     match /categories/{categoryId} {
       allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow write: if isActive() && (isAdmin());
     }
 
     // ───────────── Quizzes ─────────────
@@ -225,18 +250,18 @@ service cloud.firestore {
             || resource.data.ownerId == request.auth.uid
             || isAdmin());
 
-      allow create: if isRegistered()
+      allow create: if isActive() && (isRegistered()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.status in ['draft', 'published']
         && request.resource.data.playCount == 0
         && request.resource.data.reportCount == 0
         && !('shareCode' in request.resource.data)
-        && isValidQuiz(request.resource.data);
+        && isValidQuiz(request.resource.data));
 
       // Owner: edit everything except the owner, counters and creation date,
       // and never undo an admin's removal. A new share code must be reserved for this quiz.
       // Admin: edit or remove (Feature 7). Anyone: report or count a play.
-      allow update: if (isOwner(resource.data.ownerId)
+      allow update: if isActive() && ((isOwner(resource.data.ownerId)
                          && resource.data.status != 'removed'
                          && request.resource.data.status in ['draft', 'published']
                          && !changedKeys().hasAny(['ownerId', 'playCount', 'reportCount', 'createdAt'])
@@ -247,50 +272,72 @@ service cloud.firestore {
                     || isReportCountIncrement()
                     || (isRegistered()
                          && changedKeys().hasOnly(['playCount'])
-                         && request.resource.data.playCount == resource.data.playCount + 1);
+                         && request.resource.data.playCount == resource.data.playCount + 1));
 
-      allow delete: if isOwner(resource.data.ownerId) || isAdmin();
+      allow delete: if isActive() && (isOwner(resource.data.ownerId) || isAdmin());
 
       // quizzes/{id}/private/answers: { answers: { questionId: correctIndex } }.
       // Correct answers live here, not in the quiz, so players can't read them.
       // Read: the owner, admins, and hosts (a published quiz that's public or their own).
       match /private/{docId} {
-        allow read: if docId == 'answers'
+        allow read: if docId == 'answers' && isActive()
           && (isOwner(get(quizPath(quizId)).data.ownerId) || isAdmin() || canHostQuiz(quizId));
         // Written in the same batch as the quiz.
-        allow create, update: if docId == 'answers'
+        allow create, update: if isActive() && (docId == 'answers'
           && (isOwner(getAfter(quizPath(quizId)).data.ownerId) || isAdmin())
           && request.resource.data.keys().hasOnly(['answers'])
-          && request.resource.data.answers is map;
-        allow delete: if isOwner(get(quizPath(quizId)).data.ownerId) || isAdmin();
+          && request.resource.data.answers is map);
+        allow delete: if isActive() && (isOwner(get(quizPath(quizId)).data.ownerId) || isAdmin());
       }
     }
 
     // shareCodes/{code}: { quizId, ownerId }. Keeps quiz share codes unique (Feature 16).
     match /shareCodes/{code} {
       allow get: if isSignedIn();
-      allow create: if isRegistered()
+      allow create: if isActive() && (isRegistered()
         && code.matches('^[A-Z0-9]{6}$')
         && request.resource.data.keys().hasOnly(['quizId', 'ownerId'])
         && request.resource.data.ownerId == request.auth.uid
-        && getAfter(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.ownerId == request.auth.uid;
-      allow delete: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        && getAfter(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.ownerId == request.auth.uid);
+      allow delete: if isActive() && (isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+    }
+
+    // ───────────── App settings ─────────────
+
+    // config/badWords: { words: [string] }. Banned words for AI-assisted moderation (Features 7, 9,
+    // 13–14). Everyone signed in reads it; only admins change it.
+    match /config/{docId} {
+      allow read: if isSignedIn() && docId == 'badWords';
+      allow write: if isActive() && (isAdmin() && docId == 'badWords'
+        && request.resource.data.keys().hasOnly(['words'])
+        && request.resource.data.words is list
+        && request.resource.data.words.size() <= 500);
     }
 
     // ───────────── Reports ─────────────
 
-    // reports/{id}: anyone signed in can report; only admins read and resolve.
+    // An AI report is raised by the creator's own app when it checks their own quiz or question,
+    // so it can only be about content the reporter owns (also in the same batch that saves it).
+    function isOwnContentReport(data) {
+      return data.targetType in ['quiz', 'question']
+        && getAfter(quizPath(data.targetType == 'quiz' ? data.targetId : data.quizId)).data.ownerId
+             == request.auth.uid;
+    }
+
+    // reports/{id}: anyone signed in can report; only admins read and resolve
+    // (several reports about one item can be resolved together in one batch).
     match /reports/{reportId} {
-      allow create: if isRegistered()
+      allow create: if isActive() && (isRegistered()
         && request.resource.data.keys().hasOnly([
              'targetType', 'targetId', 'quizId', 'targetTitle', 'reason',
              'source', 'reporterId', 'status', 'createdAt'])
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.status == 'open'
-        && request.resource.data.source in ['player', 'ai']
+        && (request.resource.data.source == 'player'
+            || (request.resource.data.source == 'ai' && isOwnContentReport(request.resource.data)))
         && request.resource.data.targetType in ['quiz', 'question', 'challenge', 'user']
         && request.resource.data.reason is string && request.resource.data.reason.size() > 0
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time);
       allow read, update, delete: if isAdmin();
     }
 
@@ -404,7 +451,7 @@ service cloud.firestore {
             // Challenges you played and finished (your history).
             || request.auth.uid in resource.data.playerIds);
 
-      allow create: if isRegistered()
+      allow create: if isActive() && (isRegistered()
         && request.resource.data.hostId == request.auth.uid
         && request.resource.data.status in ['draft', 'waiting']
         && request.resource.data.visibility in ['public', 'private']
@@ -416,9 +463,9 @@ service cloud.firestore {
         && hidesAnswers(request.resource.data)
         && isValidChallengeName(request.resource.data)
         && hasReservedJoinCode(challengeId, request.resource.data)
-        && canHostQuiz(request.resource.data.quizId);
+        && canHostQuiz(request.resource.data.quizId));
 
-      allow update: if
+      allow update: if isActive() && (
         // Host: run the challenge. Can't change the host, counters, or undo an admin removal.
         (isOwner(resource.data.hostId)
           && resource.data.status != 'removed'
@@ -466,19 +513,19 @@ service cloud.firestore {
           && !existsAfter(playerPath(challengeId, request.auth.uid)))
         // Admin: remove an inappropriate challenge (Feature 8). The quiz is untouched.
         || (isAdmin() && changedKeys().hasOnly(['status']) && request.resource.data.status == 'removed')
-        || isReportCountIncrement();
+        || isReportCountIncrement());
 
       // The host deletes a challenge that hasn't finished, with or without players. Completed
       // results and challenges an admin removed stay. Admins: any.
-      allow delete: if (isOwner(resource.data.hostId)
+      allow delete: if isActive() && ((isOwner(resource.data.hostId)
                          && resource.data.status in ['draft', 'waiting', 'live'])
-                    || isAdmin();
+                    || isAdmin());
 
       // challenges/{id}/players/{uid}: one document per player. The host isn't a player.
       match /players/{playerId} {
         allow read: if isSignedIn();
 
-        allow create: if isOwner(playerId) && isRegistered()
+        allow create: if isActive() && (isOwner(playerId) && isRegistered()
           && playerId != challengeData(challengeId).hostId
           && challengeData(challengeId).status == 'waiting'
           && request.resource.data.keys().hasOnly(['name', 'isReady', 'hasLeft', 'joinedAt'])
@@ -489,9 +536,9 @@ service cloud.firestore {
           && request.resource.data.hasLeft == false
           && request.resource.data.joinedAt == request.time
           && getAfter(challengePath(challengeId)).data.playerCount
-               == challengeData(challengeId).playerCount + 1;
+               == challengeData(challengeId).playerCount + 1);
 
-        allow update: if
+        allow update: if isActive() && (
           // Player: ready or not, while waiting.
           (isOwner(playerId)
             && changedKeys().hasOnly(['isReady'])
@@ -499,17 +546,17 @@ service cloud.firestore {
           // Player: leave a live challenge (the results keep their row).
           || (isOwner(playerId)
             && changedKeys().hasOnly(['hasLeft'])
-            && request.resource.data.hasLeft == true);
+            && request.resource.data.hasLeft == true));
         // Scores are never written here: the host writes the final results once, into
         // the challenge's `results` map, so players can't change their own score.
 
         // Leave a waiting room, or the host removes a player: playerCount - 1 in the same batch.
         // Or the host deletes the whole challenge in the same transaction.
-        allow delete: if (isHost(challengeId) && !existsAfter(challengePath(challengeId)))
+        allow delete: if isActive() && ((isHost(challengeId) && !existsAfter(challengePath(challengeId)))
           || ((isOwner(playerId) || isHost(challengeId))
             && challengeData(challengeId).status == 'waiting'
             && getAfter(challengePath(challengeId)).data.playerCount
-                 == challengeData(challengeId).playerCount - 1);
+                 == challengeData(challengeId).playerCount - 1));
       }
 
       // challenges/{id}/answers/{questionIndex}_{uid}: one answer per player per question, from a
@@ -520,7 +567,7 @@ service cloud.firestore {
         allow read: if isHost(challengeId)
           || (isSignedIn() && answerId.split('_')[1] == request.auth.uid);
 
-        allow create: if isRegistered()
+        allow create: if isActive() && (isRegistered()
           && request.resource.data.keys().hasOnly(['playerId', 'questionIndex', 'selectedIndex', 'answeredAt'])
           && request.resource.data.playerId == request.auth.uid
           && request.resource.data.questionIndex is int
@@ -532,21 +579,21 @@ service cloud.firestore {
           && request.resource.data.answeredAt == request.time
           // Joined and still playing: a player who left can't answer.
           && get(playerPath(challengeId, request.auth.uid)).data.get('hasLeft', false) == false
-          && isQuestionOpen(challengeData(challengeId), request.resource.data.questionIndex);
+          && isQuestionOpen(challengeData(challengeId), request.resource.data.questionIndex));
 
-        allow delete: if isHost(challengeId) && !existsAfter(challengePath(challengeId));
+        allow delete: if isActive() && (isHost(challengeId) && !existsAfter(challengePath(challengeId)));
       }
     }
 
     // joinCodes/{code}: { challengeId, hostId }. Keeps 6-digit join codes unique.
     match /joinCodes/{code} {
       allow get: if isSignedIn();
-      allow create: if isRegistered()
+      allow create: if isActive() && (isRegistered()
         && code.matches('^[0-9]{6}$')
         && request.resource.data.keys().hasOnly(['challengeId', 'hostId'])
         && request.resource.data.hostId == request.auth.uid
-        && getAfter(challengePath(request.resource.data.challengeId)).data.hostId == request.auth.uid;
-      allow delete: if isSignedIn() && (resource.data.hostId == request.auth.uid || isAdmin());
+        && getAfter(challengePath(request.resource.data.challengeId)).data.hostId == request.auth.uid);
+      allow delete: if isActive() && (isSignedIn() && (resource.data.hostId == request.auth.uid || isAdmin()));
     }
   }
 }
