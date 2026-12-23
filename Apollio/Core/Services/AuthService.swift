@@ -69,7 +69,7 @@ enum AuthError: LocalizedError, Equatable {
         case .useAdministratorLogin: "This is an administrator account. Use Administrator Login instead."
         case .notAnAdministrator:    "This account doesn't have administrator access."
         case .accountSuspended(let reason):
-            "Your account has been suspended." + Self.reasonText(reason) + " Contact support for help."
+            "Your account has been suspended." + Self.reasonText(reason)
         case .accountRemoved(let reason):
             "This account is no longer available." + Self.reasonText(reason)
         case .profileNotFound:       "We couldn't load your account details. Please try again."

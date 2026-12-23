@@ -20,6 +20,8 @@ final class SessionManager {
     private(set) var isRestoring = true
     /// Why the app signed the user out by itself (suspended or removed), shown once by RootView.
     private(set) var forcedSignOut: AuthError?
+    /// The signed-out account's email, for the Contact Support appeal.
+    private(set) var forcedSignOutEmail = ""
 
     var isSignedIn: Bool { currentUser != nil }
     var isPlayerSignedIn: Bool { currentUser?.role == .player }
@@ -48,6 +50,7 @@ final class SessionManager {
             // Suspended or removed since the last launch: say why instead of just showing Welcome.
             try? authService.signOut()
             forcedSignOut = error as? AuthError
+            forcedSignOutEmail = user.email
             return
         }
         start(user)
@@ -175,6 +178,7 @@ final class SessionManager {
         stopWatchingStatus()
         try? authService.signOut()
         currentUser = nil
+        forcedSignOutEmail = user.email
         forcedSignOut = user.status == .removed
             ? .accountRemoved(reason: user.statusReason)
             : .accountSuspended(reason: user.statusReason)

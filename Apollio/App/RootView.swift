@@ -18,6 +18,7 @@ struct RootView: View {
     @State private var showsAdminFlow = false
     /// After "Login as Player" on the admin screen, open the player Login directly.
     @State private var playerStartsAtLogin = false
+    @State private var supportRequest: SupportRequest?
 
     /// Keeps the splash up briefly so the branding doesn't just flash past.
     private let minimumSplashDuration: Duration = .seconds(1)
@@ -63,10 +64,17 @@ struct RootView: View {
         .task { await finishLaunch() }
         // An admin suspended or removed the account: SessionManager has already signed out.
         .alert(forcedSignOutTitle, isPresented: showsForcedSignOut) {
-            Button("OK") { session.dismissForcedSignOut() }
+            Button("Contact Support") {
+                if let error = session.forcedSignOut {
+                    supportRequest = .appeal(for: error, accountEmail: session.forcedSignOutEmail)
+                }
+                session.dismissForcedSignOut()
+            }
+            Button("OK", role: .cancel) { session.dismissForcedSignOut() }
         } message: {
             Text(session.forcedSignOut?.errorDescription ?? "")
         }
+        .contactSupport($supportRequest)
         .onChange(of: session.isPlayerSignedIn) { _, isSignedIn in
             // After signing out, start again from the Welcome screen.
             if isSignedIn { playerStartsAtLogin = false }
