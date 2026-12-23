@@ -18,7 +18,7 @@ enum UserRole: String, Codable, Sendable {
 /// The signed-in user, shared by every feature.
 /// Stored in Firestore as users/{uid}: the document ID is the Firebase Auth UID,
 /// so `id` itself is not saved as a field. See FIREBASE_SCHEMA.md.
-struct AppUser: Identifiable, Equatable, Codable, Sendable {
+struct AppUser: Identifiable, Hashable, Codable, Sendable {
     /// Account state, set by administrators.
     /// `removed` is a soft delete: the app can't delete another person's
     /// login on the free plan, so the account is blocked instead.
@@ -27,7 +27,7 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
     }
 
     /// Totals shown on the Profile screen (Feature 10).
-    struct Stats: Equatable, Codable, Sendable {
+    struct Stats: Hashable, Codable, Sendable {
         var challengesWon = 0
         var challengesCreated = 0
         var quizzesCreated = 0
@@ -46,6 +46,13 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
     var level = 1
     var streak = 0
     var stats = Stats()
+    // Progress added by Feature 10. Optional, so older profiles load and sign-up doesn't send them.
+    var longestStreak: Int?
+    /// The Bahrain day of the last counted challenge (see PlayerProgress.day).
+    var lastPlayedDay: Int?
+    var challengesPlayed: Int?
+    /// Profile picture: a small JPEG (see ProfilePhoto), nil for none.
+    var photo: Data?
     var reportCount = 0
     /// Set by the server when the account is created.
     var createdAt: Date?
@@ -65,6 +72,7 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, fullName, username, email, role, status, isGuest
         case xp, level, streak, stats, reportCount, createdAt
+        case longestStreak, lastPlayedDay, challengesPlayed, photo
     }
 
     init(from decoder: Decoder) throws {
@@ -78,6 +86,10 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
         isGuest = try c.decodeIfPresent(Bool.self, forKey: .isGuest) ?? false
         xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? 0
         level = try c.decodeIfPresent(Int.self, forKey: .level) ?? 1
+        longestStreak = try c.decodeIfPresent(Int.self, forKey: .longestStreak)
+        lastPlayedDay = try c.decodeIfPresent(Int.self, forKey: .lastPlayedDay)
+        challengesPlayed = try c.decodeIfPresent(Int.self, forKey: .challengesPlayed)
+        photo = try c.decodeIfPresent(Data.self, forKey: .photo)
         streak = try c.decodeIfPresent(Int.self, forKey: .streak) ?? 0
         stats = try c.decodeIfPresent(Stats.self, forKey: .stats) ?? Stats()
         reportCount = try c.decodeIfPresent(Int.self, forKey: .reportCount) ?? 0

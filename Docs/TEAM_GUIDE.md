@@ -56,12 +56,15 @@ MyViewModel(quizService: services.quizzes, categoryService: services.categories)
 | `CategoryService` | List categories. Admins add, edit and delete them, and count quizzes per category |
 | `ReportService` | Send a report (raises the item's `reportCount`) |
 | `ChallengeService` | The host's challenges: list them, save drafts, open the lobby (reserves the join code), delete (with players, answers and code; followers get `ServiceError.notFound`), follow the lobby live (challenge and players), start, and run the live game (open, close, score and reveal each question, complete) |
-| `SessionManager` | Current user, sign out, change password, delete account |
+| `ProgressService` | Adds finished challenges to a player's XP, level, streak, wins and history (schema: Progress) |
+| `SessionManager` | Current user, edit profile and picture, sign out, change password, delete account |
 | `ChallengeAlertService` | Challenge-start alert for players in the waiting room (no Firebase). See below |
 
 **Correct answers are private.** They're stored apart from the quiz (`quizzes/{id}/private/answers`). Always read and save quizzes through `QuizService`, never Firestore directly, or the answers will be missing. When you can't see an answer (e.g. `publicQuizzes()`), `question.isAnswerHidden` is true.
 
 **Standings (Features 4 and 12).** Use the shared `StandingsList` (`Core/Components/StandingsList.swift`) for every leaderboard of a challenge; don't build another one. After each question: `StandingsList(standings: challenge.rankedStandings, currentPlayerID: uid)`. Final results: `StandingsList(results: challenge.leaderboard, questionCount: challenge.questionCount, currentPlayerID: uid)`. `currentPlayerID` highlights the player's own row; the host leaves it out. The host saves the scores; screens only display them.
+
+**XP and streaks (Features 10 and 12).** When a challenge is completed, show the XP from `challenge.leaderboard` (`xpEarned`); don't calculate it. To update the player's profile at once, call `services.progress.claimResults(for: user)` and pass the result to `session.showProgress(from:)`; then show `user.currentStreak()`. It's safe to call twice. Home and Profile also do it when they open.
 
 **Challenge-start alerts (Features 3 and 12).** `LocalChallengeAlertService.shared` (`Core/Services/ChallengeAlertService.swift`). The waiting room calls `beginWaiting(for: challenge.name)` when it opens, `requestPermission()` after "I'm ready", `challengeStarted()` when the challenge goes live and `endWaiting()` when it closes (`WaitingRoomViewModel` already does). App open: a sound (Settings → Sound effects) and a haptic. App in the background: a local "Challenge started" notification while iOS still runs the app (about 30 seconds), plus a "Still in …?" reminder after 20 seconds. It isn't guaranteed later: true push needs a server (Cloud Functions, paid Blaze plan), so it's future work. Keep the waiting room's Firestore listener running until `endWaiting()`.
 

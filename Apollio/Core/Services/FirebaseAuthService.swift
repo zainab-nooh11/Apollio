@@ -68,6 +68,26 @@ final class FirebaseAuthService: AuthService {
         }
     }
 
+    func updateProfile(fullName: String, username: String) async throws -> AppUser {
+        do {
+            guard let uid = auth.currentUser?.uid else { throw AuthError.unknown }
+            // The stored profile, so the username that gets released is the current one.
+            guard let user = try await userService.fetchUser(id: uid) else { throw AuthError.profileNotFound }
+            return try await userService.updateProfile(user, fullName: fullName, username: username)
+        } catch {
+            throw Self.mapped(error)
+        }
+    }
+
+    func updatePhoto(_ photo: Data?) async throws {
+        do {
+            guard let uid = auth.currentUser?.uid else { throw AuthError.unknown }
+            try await userService.updatePhoto(photo, of: uid)
+        } catch {
+            throw Self.mapped(error)
+        }
+    }
+
     func deleteAccount(password: String) async throws {
         do {
             let user = try await reauthenticate(password: password)

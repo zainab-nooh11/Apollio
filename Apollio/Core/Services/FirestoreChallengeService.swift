@@ -35,6 +35,22 @@ final class FirestoreChallengeService: ChallengeService {
         }
     }
 
+    func challengeCount(hostedBy hostId: String) async throws -> Int {
+        try await ServiceError.wrap {
+            let query = challenges.whereField("hostId", isEqualTo: hostId)
+            return try await query.count.getAggregation(source: .server).count.intValue
+        }
+    }
+
+    func updateHostName(_ name: String, hostedBy hostId: String) async throws {
+        try await ServiceError.wrap {
+            let hosted = try await challenges.whereField("hostId", isEqualTo: hostId).getDocuments(source: .server).documents
+            // Challenges an admin removed can't be changed.
+            let outdated = hosted.filter { $0.get("hostName") as? String != name && $0.get("status") as? String != Challenge.Status.removed.rawValue }
+            try await FirestoreCoding.update(outdated.map(\.reference), with: ["hostName": name], in: db)
+        }
+    }
+
     func saveDraft(_ challenge: Challenge) async throws -> Challenge {
         guard challenge.isNew || challenge.status == .draft else { throw ServiceError.permissionDenied }
         var saved = challenge
@@ -239,6 +255,8 @@ final class FirestoreChallengeService: ChallengeService {
                 "status": Challenge.Status.completed.rawValue,
                 "answersOpen": false,
                 "results": try Firestore.Encoder().encode(results),
+                // Lets each player find this challenge and add their XP (ProgressService).
+                "playerIds": Array(results.keys),
                 "endedAt": FieldValue.serverTimestamp()
             ]
         }

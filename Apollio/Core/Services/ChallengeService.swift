@@ -17,6 +17,10 @@ protocol ChallengeService: AnyObject {
     func challenge(id: String) async throws -> Challenge?
     /// Challenges the user hosts (every status), newest first.
     func challenges(hostedBy hostId: String) async throws -> [Challenge]
+    /// How many challenges the user hosts (every status), without loading them (Profile).
+    func challengeCount(hostedBy hostId: String) async throws -> Int
+    /// Updates the host's name copied into their challenges, after they rename themselves.
+    func updateHostName(_ name: String, hostedBy hostId: String) async throws
     /// Saves a new challenge, or a draft's settings, as a draft.
     func saveDraft(_ challenge: Challenge) async throws -> Challenge
     /// Saves the settings and opens the lobby: reserves a unique 6-digit join code
