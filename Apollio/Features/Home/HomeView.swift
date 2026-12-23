@@ -131,7 +131,8 @@ struct HomeView: View {
 
     // MARK: Quick actions
 
-    /// Join (the core activity) is a full-width row on top; Host and Create share the row below.
+    /// Join (the core activity) is a full-width row on top; Host and Create share the row below,
+    /// with a small My challenges link under them.
     /// The layout sets the hierarchy, so all three cards share one style. Stacked at accessibility sizes.
     private var quickActions: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
@@ -154,6 +155,26 @@ struct HomeView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)   // equal heights
+
+            // Secondary link under the cards: straight to the host's drafts, lobbies, live games
+            // and results without another full card.
+            Button { navigator.push(.myChallenges) } label: {
+                HStack(spacing: 6) {
+                    Label("My challenges", systemImage: "trophy")
+                        .labelIconToTitleSpacing(6)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .font(.appSubheadline.weight(.semibold))
+                .foregroundStyle(Color.brandBlueText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 4)
+            .padding(.top, -6)
+            .accessibilityHint("Your drafts, lobbies, live games and results")
         }
     }
 
