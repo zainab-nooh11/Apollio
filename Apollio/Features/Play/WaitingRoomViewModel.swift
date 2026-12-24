@@ -1,4 +1,3 @@
-
 import Foundation
 import Observation
 
@@ -12,6 +11,7 @@ final class WaitingRoomViewModel {
     private(set) var hasStarted = false
     private(set) var errorMessage: String?
     private(set) var isLoading = true
+    private(set) var shouldReturnToPlay = false
 
     private let service: any PlayerChallengeService
 
@@ -63,11 +63,13 @@ final class WaitingRoomViewModel {
         }
 
         isLoading = true
+
         listenToParticipants()
         listenToChallenge()
     }
 
     private func listenToParticipants() {
+
         participantsTask = Task { [weak self, service, challenge] in
             do {
                 for try await updatedParticipants in
@@ -78,46 +80,69 @@ final class WaitingRoomViewModel {
                     self?.participants = updatedParticipants
                     self?.isLoading = false
                 }
+
             } catch {
                 guard !Task.isCancelled else { return }
 
-                self?.errorMessage = "Couldn't load the players."
-                self?.isLoading = false
+                guard let self else { return }
+
+                if self.isNotFound(error) {
+                    self.handleDeletedChallenge()
+                } else {
+                    self.errorMessage = "Couldn't load the players."
+                    self.isLoading = false
+                }
             }
         }
     }
 
     private func listenToChallenge() {
+
         challengeTask = Task { [weak self, service, challenge] in
             do {
                 for try await updatedChallenge in
                     service.challengeUpdates(for: challenge.id) {
 
                     guard !Task.isCancelled else { return }
+                    guard let self else { return }
 
                     switch updatedChallenge.status {
 
                     case .live:
-                        self?.hasStarted = true
-                        self?.isLoading = false
+                        self.hasStarted = true
+                        self.isLoading = false
+
+                        // The player only listens to the challenge
+                        // document after the game starts.
+                        self.stopParticipantsListening()
 
                     case .completed:
-                        self?.errorMessage =
+                        self.errorMessage =
                             "This challenge has already ended."
+                        self.isLoading = false
 
                     case .removed:
-                        self?.errorMessage =
+                        self.errorMessage =
                             "This challenge has been removed."
+                        self.isLoading = false
 
                     case .draft, .waiting:
-                        break
+                        self.isLoading = false
                     }
                 }
+
             } catch {
                 guard !Task.isCancelled else { return }
 
-                self?.errorMessage = "Couldn't connect to the challenge."
-                self?.isLoading = false
+                guard let self else { return }
+
+                if self.isNotFound(error) {
+                    self.handleDeletedChallenge()
+                } else {
+                    self.errorMessage =
+                        "Couldn't connect to the challenge."
+                    self.isLoading = false
+                }
             }
         }
     }
@@ -125,23 +150,50 @@ final class WaitingRoomViewModel {
     // MARK: - Ready
 
     func imReady() async {
+
         guard canPressReady else { return }
 
         errorMessage = nil
 
         do {
             try await service.setReady(in: challenge.id)
+
         } catch {
             errorMessage =
                 "Couldn't update your ready status. Please try again."
         }
     }
 
-    // MARK: - Stop
+    // MARK: - Deleted Challenge
 
-    func stop() {
+    private func handleDeletedChallenge() {
+        errorMessage = "The host deleted this challenge."
+        isLoading = false
+        shouldReturnToPlay = true
+        stop()
+    }
+
+    private func isNotFound(_ error: Error) -> Bool {
+        guard let serviceError = error as? ServiceError else {
+            return false
+        }
+
+        if case .notFound = serviceError {
+            return true
+        }
+
+        return false
+    }
+
+    // MARK: - Stop Listening
+
+    private func stopParticipantsListening() {
         participantsTask?.cancel()
         participantsTask = nil
+    }
+
+    func stop() {
+        stopParticipantsListening()
 
         challengeTask?.cancel()
         challengeTask = nil

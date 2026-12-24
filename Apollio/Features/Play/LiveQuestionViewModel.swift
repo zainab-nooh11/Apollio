@@ -1,4 +1,3 @@
-
 import Foundation
 import Observation
 
@@ -21,27 +20,26 @@ final class LiveQuestionViewModel {
     }
 
     let challenge: Challenge
-    private(set) var currentChallenge: Challenge
 
+    private(set) var currentChallenge: Challenge
     private(set) var loadState: LoadState = .loading
     private(set) var phase: Phase = .waiting
-
     private(set) var selected: Int?
     private(set) var seconds = 0
-
     private(set) var isSubmitting = false
     private(set) var submitFailed = false
     private(set) var errorMessage: String?
-
     private(set) var finalResult: ChallengeResult?
+    private(set) var shouldReturnToPlay = false
 
     private let service: any PlayerChallengeService
 
     private var challengeTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
-    private var hasSubmittedCurrentQuestion = false
 
+    private var hasSubmittedCurrentQuestion = false
     private var submittedQuestionIndex: Int?
+    private var checkedAnswerQuestionIndex: Int?
 
     init(
         challenge: Challenge,
@@ -75,12 +73,12 @@ final class LiveQuestionViewModel {
         return Double(index + 1) / Double(total)
     }
 
-    var timerText: String {
-        String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    var hasTimeLimit: Bool {
+        currentChallenge.secondsPerQuestion != nil
     }
 
-    var isAnswered: Bool {
-        phase == .submitted || phase == .revealed
+    var timerText: String {
+        String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
     var revealedAnswerIndex: Int? {
@@ -90,14 +88,6 @@ final class LiveQuestionViewModel {
     var isFinished: Bool {
         currentChallenge.status == .completed ||
         currentChallenge.status == .removed
-    }
-
-    var standings: [PlayerResult] {
-        currentChallenge.leaderboard
-    }
-
-    var standingsTitle: String {
-        "Final standings"
     }
 
     // MARK: - Load
@@ -121,8 +111,16 @@ final class LiveQuestionViewModel {
             } catch {
                 guard !Task.isCancelled else { return }
 
-                self?.loadState = .failed
-                self?.errorMessage = "Couldn't connect to the challenge."
+                guard let self else { return }
+
+                if self.isNotFound(error) {
+                    self.errorMessage = "The host deleted this challenge."
+                    self.shouldReturnToPlay = true
+                    self.stop()
+                } else {
+                    self.loadState = .failed
+                    self.errorMessage = "Couldn't connect to the challenge."
+                }
             }
         }
     }
@@ -130,6 +128,7 @@ final class LiveQuestionViewModel {
     // MARK: - Receive Host Updates
 
     private func receive(_ updated: Challenge) async {
+
         let previousQuestionIndex = currentChallenge.currentQuestionIndex
 
         currentChallenge = updated
@@ -159,16 +158,21 @@ final class LiveQuestionViewModel {
             selected = nil
             hasSubmittedCurrentQuestion = false
             submittedQuestionIndex = nil
+            checkedAnswerQuestionIndex = nil
             submitFailed = false
             seconds = 0
         }
 
-        if updated.answersOpen {
-            if !hasSubmittedCurrentQuestion {
-                phase = .answering
-            }
+        await restoreSavedAnswer()
 
-            startTimer()
+        if updated.answersOpen {
+            if hasSubmittedCurrentQuestion {
+                phase = .submitted
+                stopTimer()
+            } else {
+                phase = .answering
+                startTimer()
+            }
         } else {
             stopTimer()
 
@@ -182,21 +186,67 @@ final class LiveQuestionViewModel {
         }
     }
 
+    // MARK: - Restore Saved Answer
+
+    private func restoreSavedAnswer() async {
+
+        let questionIndex = currentChallenge.currentQuestionIndex
+
+        guard questionIndex >= 0,
+              checkedAnswerQuestionIndex != questionIndex else {
+            return
+        }
+
+        do {
+            let savedAnswer = try await service.answer(
+                for: currentChallenge.id,
+                questionIndex: questionIndex
+            )
+
+            checkedAnswerQuestionIndex = questionIndex
+
+            guard currentChallenge.currentQuestionIndex == questionIndex else {
+                return
+            }
+
+            if let savedAnswer {
+                selected = savedAnswer.selectedIndex
+                hasSubmittedCurrentQuestion = true
+                submittedQuestionIndex = questionIndex
+            }
+
+        } catch {
+            if isNotFound(error) {
+                errorMessage = "The host deleted this challenge."
+                shouldReturnToPlay = true
+                stop()
+            } else {
+                errorMessage = "Couldn't restore your saved answer."
+            }
+        }
+    }
+
     // MARK: - Timer
 
     private func startTimer() {
-        guard timerTask == nil else { return }
+        guard currentChallenge.secondsPerQuestion != nil,
+              timerTask == nil else {
+            return
+        }
 
         timerTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
+
                 guard !Task.isCancelled else { return }
+
                 await self?.updateTimer()
             }
         }
     }
 
     private func updateTimer() async {
+
         guard currentChallenge.status == .live,
               currentChallenge.answersOpen else {
             stopTimer()
@@ -204,7 +254,7 @@ final class LiveQuestionViewModel {
         }
 
         guard let limit = currentChallenge.secondsPerQuestion else {
-            seconds += 1
+            stopTimer()
             return
         }
 
@@ -231,6 +281,7 @@ final class LiveQuestionViewModel {
     // MARK: - Select Answer
 
     func select(_ option: Int) {
+
         guard phase == .answering,
               currentChallenge.answersOpen,
               let question,
@@ -250,8 +301,10 @@ final class LiveQuestionViewModel {
     // MARK: - Submit Answer
 
     private func submitAnswer(_ option: Int?) async {
+
         guard !hasSubmittedCurrentQuestion,
               !isSubmitting,
+              currentChallenge.status == .live,
               currentChallenge.answersOpen else {
             return
         }
@@ -269,6 +322,7 @@ final class LiveQuestionViewModel {
 
             hasSubmittedCurrentQuestion = true
             submittedQuestionIndex = questionIndex
+            checkedAnswerQuestionIndex = questionIndex
             selected = option
             phase = .submitted
             stopTimer()
@@ -291,10 +345,24 @@ final class LiveQuestionViewModel {
         }
     }
 
+    // MARK: - Leave
+
+    func leave() async {
+        do {
+            try await service.leave(currentChallenge)
+        } catch {
+            errorMessage = "Couldn't update your leave status."
+        }
+
+        stop()
+    }
+
     // MARK: - Final Result
 
     private func createFinalResult() {
+
         guard let result = currentChallenge.results?[service.playerID] else {
+            errorMessage = "Your final result isn't available yet."
             return
         }
 
@@ -307,11 +375,26 @@ final class LiveQuestionViewModel {
         )
     }
 
+    // MARK: - Error Handling
+
+    private func isNotFound(_ error: Error) -> Bool {
+        guard let serviceError = error as? ServiceError else {
+            return false
+        }
+
+        if case .notFound = serviceError {
+            return true
+        }
+
+        return false
+    }
+
     // MARK: - Stop
 
     func stop() {
         challengeTask?.cancel()
         challengeTask = nil
+
         stopTimer()
     }
 }

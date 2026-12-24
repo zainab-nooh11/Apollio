@@ -1,4 +1,3 @@
-
 import SwiftUI
 
 struct LiveQuestionView: View {
@@ -29,6 +28,7 @@ struct LiveQuestionView: View {
     var body: some View {
         Group {
             switch viewModel.loadState {
+
             case .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -67,11 +67,13 @@ struct LiveQuestionView: View {
             Button("Cancel", role: .cancel) {}
 
             Button("Leave", role: .destructive) {
-                viewModel.stop()
-                onLeave()
+                Task {
+                    await viewModel.leave()
+                    onLeave()
+                }
             }
         } message: {
-            Text("Your progress will be lost.")
+            Text("Your progress will be saved.")
         }
         .task {
             await viewModel.load()
@@ -87,6 +89,11 @@ struct LiveQuestionView: View {
 
             onFinish(result)
         }
+        .onChange(of: viewModel.shouldReturnToPlay) { _, shouldReturn in
+            if shouldReturn {
+                onLeave()
+            }
+        }
     }
 
     // MARK: - Question Content
@@ -97,6 +104,10 @@ struct LiveQuestionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppSpacing.medium) {
 
+                    if let message = viewModel.errorMessage {
+                        ErrorBanner(message: message)
+                    }
+
                     HStack {
                         Text(
                             "QUESTION \(viewModel.index + 1) OF \(viewModel.total)"
@@ -106,13 +117,19 @@ struct LiveQuestionView: View {
 
                         Spacer()
 
-                        Text(viewModel.timerText)
-                            .font(
-                                .appSubheadline
-                                    .weight(.semibold)
-                                    .monospacedDigit()
-                            )
-                            .foregroundStyle(Color.appTextPrimary)
+                        if viewModel.hasTimeLimit {
+                            Text(viewModel.timerText)
+                                .font(
+                                    .appSubheadline
+                                        .weight(.semibold)
+                                        .monospacedDigit()
+                                )
+                                .foregroundStyle(Color.appTextPrimary)
+                        } else {
+                            Text("No time limit")
+                                .font(.appFootnote)
+                                .foregroundStyle(Color.appTextSecondary)
+                        }
                     }
 
                     ProgressView(value: viewModel.progress)
@@ -167,6 +184,7 @@ struct LiveQuestionView: View {
             viewModel.select(index)
         } label: {
             HStack(spacing: AppSpacing.medium) {
+
                 Text(
                     String(
                         UnicodeScalar(UInt8(65 + min(index, 25)))
