@@ -4,6 +4,10 @@
 //
 //  Created by Zahra on 15/12/2026.
 //
+//  English text → Arabic text, for the Settings screens (admin and player), Change Password,
+//  Delete Account, Report a problem, Bad Words and the profile.
+//  To translate another screen: write L("...") around its texts and add the pair here.
+//
 
 import Foundation
 
@@ -24,8 +28,8 @@ enum ArabicStrings {
         "Alert when something is reported": "تنبيه عند الإبلاغ عن شيء ما",
         "Moderation": "الإشراف",
         "Bad words list": "قائمة الكلمات المحظورة",
-        "Let AI report offensive words": "السماح للذكاء الاصطناعي بالإبلاغ عن الكلمات المسيئة",
-        "AI files reports like a player": "يقدّم الذكاء الاصطناعي البلاغات مثل اللاعب",
+        "Let the word filter report offensive words": "السماح لمرشّح الكلمات بالإبلاغ عن الكلمات المسيئة",
+        "It files reports like a player": "يقدّم البلاغات مثل اللاعب",
         "App": "التطبيق",
         "Language": "اللغة",
         "Theme": "المظهر",
@@ -93,7 +97,7 @@ enum ArabicStrings {
         // MARK: Bad words
         "Bad Words": "الكلمات المحظورة",
         "Bad Words List": "قائمة الكلمات المحظورة",
-        "Write the words you want the System AI to ban/prevent the players from writing.": "اكتب الكلمات التي تريد من الذكاء الاصطناعي منع اللاعبين من كتابتها.",
+        "Write the words you want the word filter to hide and report when players write them.": "اكتب الكلمات التي تريد أن يخفيها مرشّح الكلمات ويبلّغ عنها عندما يكتبها اللاعبون.",
         "Couldn't load the list. Go back and try again.": "تعذّر تحميل القائمة. ارجع وحاول مرة أخرى.",
         "Write one word on each line": "اكتب كلمة واحدة في كل سطر",
         "Bad words, one word on each line": "الكلمات المحظورة، كلمة واحدة في كل سطر",
