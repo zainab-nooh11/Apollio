@@ -4,8 +4,10 @@
 //
 //  Created by Zahra on 03/12/2026.
 //
-
-
+//  Figma: AdminSettings
+//  Team components used: AppCard, ErrorBanner, appScreenBackground, appNavigationBar,
+//  readableContentWidth (+ the admin helpers AdminListCard, AdminInfoRow, AdminSectionTitle).
+//
 
 import SwiftUI
 
@@ -18,7 +20,7 @@ struct AdminSettingsView: View {
 
     // Small preferences kept on the device.
     @AppStorage(AdminPreferenceKey.notifyNewReports) private var notifyNewReports = true
-    @AppStorage(AdminPreferenceKey.aiReportsOffensiveWords) private var aiReportsOffensiveWords = true
+    @AppStorage(AdminPreferenceKey.wordFilterReports) private var wordFilterReports = true
     // Language, theme and text size are shared with the player side (see AppAppearance.swift).
     @Bindable private var localizer = Localizer.shared
     @AppStorage(AppPreferenceKey.theme) private var theme: AppThemeChoice = .system
@@ -169,9 +171,9 @@ struct AdminSettingsView: View {
                 AdminRowDivider()
 
                 AdminToggleRow(
-                    title: L("Let AI report offensive words"),
-                    subtitle: L("AI files reports like a player"),
-                    isOn: $aiReportsOffensiveWords
+                    title: L("Let the word filter report offensive words"),
+                    subtitle: L("It files reports like a player"),
+                    isOn: $wordFilterReports
                 )
             }
         }
