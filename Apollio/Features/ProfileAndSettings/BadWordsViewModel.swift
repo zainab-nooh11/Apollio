@@ -30,7 +30,9 @@ final class BadWordsViewModel {
     func load() async {
         guard !hasLoaded else { return }
         do {
-            text = try await service.fetchBadWords().joined(separator: "\n")
+            let words = try await service.fetchBadWords()
+            text = words.joined(separator: "\n")
+            WordFilterStore.shared.update(words: words)
             hasLoaded = true
             loadFailed = false
         } catch is CancellationError {
@@ -45,7 +47,10 @@ final class BadWordsViewModel {
         defer { isSaving = false }
 
         do {
-            try await service.saveBadWords(Self.words(from: text))
+            let words = Self.words(from: text)
+            try await service.saveBadWords(words)
+            // The word filter and every screen that hides words use the new list straight away.
+            WordFilterStore.shared.update(words: words)
             saveError = nil
             didSave = true
         } catch {
