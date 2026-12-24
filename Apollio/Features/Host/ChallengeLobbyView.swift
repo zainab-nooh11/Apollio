@@ -47,7 +47,11 @@ struct ChallengeLobbyView: View {
             if let started { navigator.replaceTop(with: .live(started)) }
         }
         .confirmationDialog("Start the challenge?", isPresented: $viewModel.confirmsStart, titleVisibility: .visible) {
-            Button("Start Challenge") { Task { await viewModel.start() } }
+            Button("Start Challenge") {
+                Task {
+                    await viewModel.start()
+                }
+             }
         } message: {
             Text("\(viewModel.readyCount) of \(viewModel.players.count) players are ready.")
         }

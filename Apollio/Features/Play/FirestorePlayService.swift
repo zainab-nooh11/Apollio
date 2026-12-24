@@ -1,0 +1,318 @@
+
+import Foundation
+import FirebaseAuth
+import FirebaseFirestore
+
+/// Firebase service for the Player side of Live Challenge.
+/// The Host remains responsible for questions, scoring and game progression.
+final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
+
+    private let db = Firestore.firestore()
+
+    private var challenges: CollectionReference {
+        db.collection("challenges")
+    }
+
+    var playerID: String {
+        Auth.auth().currentUser?.uid ?? ""
+    }
+
+    // MARK: - Discover Challenges
+
+    func discoverChallenges() async throws -> [Challenge] {
+        try await ServiceError.wrap {
+            let snapshot = try await challenges
+                .whereField("visibility", isEqualTo: "public")
+                .whereField("status", isEqualTo: "waiting")
+                .getDocuments()
+
+            return FirestoreCoding.decodeAll(Challenge.self, from: snapshot)
+                .sorted {
+                    ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast)
+                }
+        }
+    }
+
+    // MARK: - Categories
+
+    func categories() async throws -> [String] {
+        try await ServiceError.wrap {
+            let snapshot = try await db.collection("categories")
+                .whereField("isVisible", isEqualTo: true)
+                .getDocuments()
+
+            return FirestoreCoding.decodeAll(QuizCategory.self, from: snapshot)
+                .map(\.name)
+                .sorted {
+                    $0.localizedStandardCompare($1) == .orderedAscending
+                }
+        }
+    }
+
+    // MARK: - Join Challenge
+
+    func join(code: String, playerName: String) async throws -> Challenge {
+        let uid = playerID
+        let name = playerName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanCode = code.filter(\.isNumber)
+
+        guard !uid.isEmpty, !name.isEmpty, cleanCode.count == 6 else {
+            throw ServiceError.permissionDenied
+        }
+
+        return try await ServiceError.wrap {
+            // Find the challenge using its reserved six-digit code.
+            let codeSnapshot = try await db.collection("joinCodes")
+                .document(cleanCode)
+                .getDocument()
+
+            guard let challengeID = codeSnapshot.get("challengeId") as? String else {
+                throw ServiceError.notFound
+            }
+
+            let challengeReference = challenges.document(challengeID)
+            let playerReference = challengeReference.collection("players").document(uid)
+
+            guard let challenge = try FirestoreCoding.decode(
+                Challenge.self,
+                from: try await challengeReference.getDocument()
+            ) else {
+                throw ServiceError.notFound
+            }
+
+            guard challenge.status == .waiting else {
+                throw ServiceError.permissionDenied
+            }
+
+            guard challenge.playerCount < challenge.maxPlayers else {
+                throw ServiceError.permissionDenied
+            }
+
+            // A player cannot join the same challenge twice.
+            guard !(try await playerReference.getDocument()).exists else {
+                throw ServiceError.permissionDenied
+            }
+
+            // Player document and playerCount are written atomically.
+            let batch = db.batch()
+
+            batch.setData([
+                "name": name,
+                "isReady": false,
+                "hasLeft": false,
+                "joinedAt": FieldValue.serverTimestamp()
+            ], forDocument: playerReference)
+
+            batch.updateData([
+                "playerCount": FieldValue.increment(Int64(1))
+            ], forDocument: challengeReference)
+
+            try await batch.commit()
+
+            var joinedChallenge = challenge
+            joinedChallenge.playerCount += 1
+
+            return joinedChallenge
+        }
+    }
+
+    // MARK: - Challenge Updates
+
+    func challengeUpdates(
+        for challengeID: String
+    ) -> AsyncThrowingStream<Challenge, Error> {
+
+        AsyncThrowingStream { continuation in
+            let registration = challenges.document(challengeID)
+                .addSnapshotListener { snapshot, error in
+
+                    if let error {
+                        continuation.finish(throwing: ServiceError(error))
+                        return
+                    }
+
+                    guard let snapshot else { return }
+
+                    do {
+                        guard let challenge = try FirestoreCoding.decode(
+                            Challenge.self,
+                            from: snapshot
+                        ) else {
+                            throw ServiceError.notFound
+                        }
+
+                        continuation.yield(challenge)
+                    } catch {
+                        continuation.finish(throwing: error)
+                    }
+                }
+
+            let listener = PlayerFirestoreListener(registration)
+
+            continuation.onTermination = { _ in
+                listener.remove()
+            }
+        }
+    }
+
+    // MARK: - Participant Updates
+
+    func participantUpdates(
+        for challengeID: String
+    ) -> AsyncThrowingStream<[Participant], Error> {
+
+        AsyncThrowingStream { continuation in
+            let registration = challenges.document(challengeID)
+                .collection("players")
+                .addSnapshotListener { snapshot, error in
+
+                    if let error {
+                        continuation.finish(throwing: ServiceError(error))
+                        return
+                    }
+
+                    guard let snapshot else { return }
+
+                    let participants = FirestoreCoding
+                        .decodeAll(ChallengePlayer.self, from: snapshot)
+                        .filter { !$0.hasLeft }
+                        .sorted {
+                            ($0.joinedAt ?? .distantFuture)
+                                < ($1.joinedAt ?? .distantFuture)
+                        }
+                        .map { player in
+                            Participant(
+                                id: player.id,
+                                name: player.name,
+                                isReady: player.isReady,
+                                isMe: player.id == self.playerID
+                            )
+                        }
+
+                    continuation.yield(participants)
+                }
+
+            let listener = PlayerFirestoreListener(registration)
+
+            continuation.onTermination = { _ in
+                listener.remove()
+            }
+        }
+    }
+
+    // MARK: - Ready
+
+    func setReady(in challengeID: String) async throws {
+        guard !playerID.isEmpty else {
+            throw ServiceError.permissionDenied
+        }
+
+        try await ServiceError.wrap {
+            try await challenges.document(challengeID)
+                .collection("players")
+                .document(playerID)
+                .updateData([
+                    "isReady": true
+                ])
+        }
+    }
+
+    // MARK: - Leave Challenge
+
+    func leave(_ challenge: Challenge) async throws {
+        guard !playerID.isEmpty else {
+            throw ServiceError.permissionDenied
+        }
+
+        try await ServiceError.wrap {
+            try await challenges.document(challenge.id)
+                .collection("players")
+                .document(playerID)
+                .updateData([
+                    "hasLeft": true
+                ])
+        }
+    }
+
+    // MARK: - Submit Answer
+
+    func submitAnswer(
+        selectedIndex: Int?,
+        for challenge: Challenge
+    ) async throws {
+
+        let uid = playerID
+
+        guard !uid.isEmpty,
+              challenge.status == .live,
+              challenge.answersOpen,
+              challenge.currentQuestionIndex >= 0 else {
+            throw ServiceError.permissionDenied
+        }
+
+        let answerID = ChallengeAnswer.documentID(
+            questionIndex: challenge.currentQuestionIndex,
+            playerId: uid
+        )
+
+        let answerReference = challenges.document(challenge.id)
+            .collection("answers")
+            .document(answerID)
+
+        var answerData: [String: Any] = [
+            "playerId": uid,
+            "questionIndex": challenge.currentQuestionIndex,
+            "answeredAt": FieldValue.serverTimestamp()
+        ]
+
+        answerData["selectedIndex"] = selectedIndex ?? NSNull()
+
+        try await ServiceError.wrap {
+            try await answerReference.setData(answerData)
+        }
+    }
+
+    // MARK: - Load Saved Answer
+
+    func answer(
+        for challengeID: String,
+        questionIndex: Int
+    ) async throws -> ChallengeAnswer? {
+
+        guard !playerID.isEmpty else {
+            throw ServiceError.permissionDenied
+        }
+
+        let answerID = ChallengeAnswer.documentID(
+            questionIndex: questionIndex,
+            playerId: playerID
+        )
+
+        return try await ServiceError.wrap {
+            let snapshot = try await challenges.document(challengeID)
+                .collection("answers")
+                .document(answerID)
+                .getDocument()
+
+            return try FirestoreCoding.decode(
+                ChallengeAnswer.self,
+                from: snapshot
+            )
+        }
+    }
+}
+
+
+// MARK: - Listener Cleanup
+
+private nonisolated final class PlayerFirestoreListener: @unchecked Sendable {
+    private let registration: any ListenerRegistration
+
+    init(_ registration: any ListenerRegistration) {
+        self.registration = registration
+    }
+
+    func remove() {
+        registration.remove()
+    }
+}

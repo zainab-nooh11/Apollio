@@ -1,7 +1,7 @@
+
 import Foundation
 import Observation
 
-/// Logic of the "Discover challenges" tab: loading, search and category filter.
 @Observable
 @MainActor
 final class DiscoverChallengesViewModel {
@@ -13,32 +13,40 @@ final class DiscoverChallengesViewModel {
     private(set) var isLoading = true
     private(set) var loadFailed = false
 
-    private let service: any PlayService
+    private let service: any PlayerChallengeService
 
-    init(service: any PlayService) { self.service = service }
+    init(service: any PlayerChallengeService) {
+        self.service = service
+    }
 
-    /// "All" is a filter option, not data, so the view model adds it before the server categories.
-    var categories: [String] { ["All"] + serverCategories }
+    var categories: [String] {
+        ["All"] + serverCategories
+    }
 
-    /// Challenges after applying the category chip and the search text.
     var results: [Challenge] {
         all.filter { challenge in
             (category == "All" || challenge.category == category) &&
-            (search.isEmpty || challenge.title.localizedCaseInsensitiveContains(search))
+            (search.isEmpty ||
+             challenge.title.localizedCaseInsensitiveContains(search))
         }
     }
 
     func load() async {
         isLoading = true
         loadFailed = false
+
         do {
-            all = try await service.challenges()
-            serverCategories = try await service.categories()
+            async let challenges = service.discoverChallenges()
+            async let categories = service.categories()
+
+            all = try await challenges
+            serverCategories = try await categories
         } catch is CancellationError {
-            // The view went away while loading: keep whatever we already have.
+            // The screen was closed.
         } catch {
             loadFailed = true
         }
+
         isLoading = false
     }
 }

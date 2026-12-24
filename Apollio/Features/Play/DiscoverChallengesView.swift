@@ -7,7 +7,7 @@ struct DiscoverChallengesView: View {
 
     @State private var viewModel: DiscoverChallengesViewModel
 
-    init(service: any PlayService, onSelect: @escaping (Challenge) -> Void) {
+    init(service: any PlayerChallengeService, onSelect: @escaping (Challenge) -> Void) {
         self.onSelect = onSelect
         _viewModel = State(initialValue: DiscoverChallengesViewModel(service: service))
     }

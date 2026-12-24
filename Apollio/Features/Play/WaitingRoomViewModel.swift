@@ -1,76 +1,149 @@
+
 import Foundation
 import Observation
 
-/// Logic of the waiting room: live player list, "I'm ready" and waiting for the host.
 @Observable
 @MainActor
 final class WaitingRoomViewModel {
+
     let challenge: Challenge
 
     private(set) var participants: [Participant] = []
-    /// Becomes true when the host starts the challenge.
     private(set) var hasStarted = false
     private(set) var errorMessage: String?
+    private(set) var isLoading = true
 
-    private let service: any PlayService
-    private var listenTask: Task<Void, Never>?
-    private var startTask: Task<Void, Never>?
+    private let service: any PlayerChallengeService
 
-    init(challenge: Challenge, service: any PlayService) {
+    private var participantsTask: Task<Void, Never>?
+    private var challengeTask: Task<Void, Never>?
+
+    init(
+        challenge: Challenge,
+        service: any PlayerChallengeService
+    ) {
         self.challenge = challenge
         self.service = service
     }
 
-    // MARK: Derived state for the view
+    // MARK: - Player Status
 
-    var readyCount: Int { participants.filter(\.isReady).count }
-    var allReady: Bool { !participants.isEmpty && readyCount == participants.count }
-    var meReady: Bool { participants.first(where: \.isMe)?.isReady ?? false }
-    /// The button works only after the list loaded and the user is not ready yet.
-    var canPressReady: Bool { participants.contains(where: \.isMe) && !meReady }
-    var buttonTitle: String { meReady ? "Ready" : "I'm ready" }
+    var readyCount: Int {
+        participants.filter { $0.isReady }.count
+    }
+
+    var allReady: Bool {
+        !participants.isEmpty &&
+        participants.allSatisfy { $0.isReady }
+    }
+
+    var meReady: Bool {
+        participants.first {
+            $0.id == service.playerID
+        }?.isReady ?? false
+    }
+
+    var canPressReady: Bool {
+        !meReady && !hasStarted
+    }
+
+    var buttonTitle: String {
+        meReady ? "Ready!" : "I'm Ready"
+    }
 
     var subtitle: String {
-        allReady ? "Everyone is ready" : "\(challenge.questionCount) questions"
+        "\(readyCount) / \(participants.count) players ready"
     }
 
-    // MARK: Lifecycle
+    // MARK: - Listening
 
-    /// Starts listening to the player list and waits for the host to start.
     func start() {
-        guard listenTask == nil else { return }
-
-        listenTask = Task { [weak self, service, challenge] in
-            for await list in service.participants(for: challenge) {
-                self?.participants = list
-            }
+        guard participantsTask == nil && challengeTask == nil else {
+            return
         }
 
-        startTask = Task { [weak self, service, challenge] in
-            await service.challengeStarted(challenge)
-            guard !Task.isCancelled else { return }
-            self?.hasStarted = true
-        }
+        isLoading = true
+        listenToParticipants()
+        listenToChallenge()
     }
 
-    /// Stops listening (called when the screen disappears).
-    func stop() {
-        listenTask?.cancel()
-        startTask?.cancel()
-        listenTask = nil
-        startTask = nil
-    }
-
-    // MARK: Actions
-
-    func imReady() {
-        Task {
+    private func listenToParticipants() {
+        participantsTask = Task { [weak self, service, challenge] in
             do {
-                try await service.setReady(in: challenge)
-                errorMessage = nil
+                for try await updatedParticipants in
+                    service.participantUpdates(for: challenge.id) {
+
+                    guard !Task.isCancelled else { return }
+
+                    self?.participants = updatedParticipants
+                    self?.isLoading = false
+                }
             } catch {
-                errorMessage = "Couldn't update your status. Try again."
+                guard !Task.isCancelled else { return }
+
+                self?.errorMessage = "Couldn't load the players."
+                self?.isLoading = false
             }
         }
+    }
+
+    private func listenToChallenge() {
+        challengeTask = Task { [weak self, service, challenge] in
+            do {
+                for try await updatedChallenge in
+                    service.challengeUpdates(for: challenge.id) {
+
+                    guard !Task.isCancelled else { return }
+
+                    switch updatedChallenge.status {
+
+                    case .live:
+                        self?.hasStarted = true
+                        self?.isLoading = false
+
+                    case .completed:
+                        self?.errorMessage =
+                            "This challenge has already ended."
+
+                    case .removed:
+                        self?.errorMessage =
+                            "This challenge has been removed."
+
+                    case .draft, .waiting:
+                        break
+                    }
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+
+                self?.errorMessage = "Couldn't connect to the challenge."
+                self?.isLoading = false
+            }
+        }
+    }
+
+    // MARK: - Ready
+
+    func imReady() async {
+        guard canPressReady else { return }
+
+        errorMessage = nil
+
+        do {
+            try await service.setReady(in: challenge.id)
+        } catch {
+            errorMessage =
+                "Couldn't update your ready status. Please try again."
+        }
+    }
+
+    // MARK: - Stop
+
+    func stop() {
+        participantsTask?.cancel()
+        participantsTask = nil
+
+        challengeTask?.cancel()
+        challengeTask = nil
     }
 }

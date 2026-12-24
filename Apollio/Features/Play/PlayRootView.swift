@@ -28,7 +28,9 @@ struct PlayRootView: View {
             case .join:
                 JoinChallengeView(service: service) { selectedChallenge = $0 }
             case .discover:
-                DiscoverChallengesView(service: service) { selectedChallenge = $0 }
+                DiscoverChallengesView(service: PlayDependencies.playerService) {
+                    selectedChallenge = $0
+                }
             }
         }
         .padding(.top, AppSpacing.small)
@@ -37,8 +39,11 @@ struct PlayRootView: View {
         .appNavigationBar("Play")
         // Waiting Room -> Live Question -> Completed -> Leaderboard all live inside one flow.
         .navigationDestination(item: $selectedChallenge) { challenge in
-            ChallengeFlowView(challenge: challenge, service: service) {
-                selectedChallenge = nil      // back to the Play screen
+            ChallengeFlowView(
+                challenge: challenge,
+                service: service
+            ) {
+                selectedChallenge = nil
             }
         }
     }

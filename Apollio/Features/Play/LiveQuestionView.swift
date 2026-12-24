@@ -1,20 +1,29 @@
+
 import SwiftUI
 
-/// Live question screen (Figma: LiveQuestion, -Correct, -Wrong, TimesUp).
 struct LiveQuestionView: View {
-    /// Called after the player confirms leaving (progress is lost).
+
     var onLeave: () -> Void
-    /// Called with the server result after the last question.
     var onFinish: (ChallengeResult) -> Void
 
     @State private var viewModel: LiveQuestionViewModel
     @State private var showLeaveAlert = false
 
-    init(challenge: Challenge, service: any PlayService,
-         onLeave: @escaping () -> Void, onFinish: @escaping (ChallengeResult) -> Void) {
+    init(
+        challenge: Challenge,
+        service: any PlayerChallengeService,
+        onLeave: @escaping () -> Void,
+        onFinish: @escaping (ChallengeResult) -> Void
+    ) {
         self.onLeave = onLeave
         self.onFinish = onFinish
-        _viewModel = State(initialValue: LiveQuestionViewModel(challenge: challenge, service: service))
+
+        _viewModel = State(
+            initialValue: LiveQuestionViewModel(
+                challenge: challenge,
+                service: service
+            )
+        )
     }
 
     var body: some View {
@@ -23,32 +32,40 @@ struct LiveQuestionView: View {
             case .loading:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+
             case .failed:
-                EmptyStateView(systemImage: "wifi.exclamationmark",
-                               title: "Couldn't load the questions",
-                               message: "Check your connection and try again.")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                EmptyStateView(
+                    systemImage: "wifi.exclamationmark",
+                    title: "Couldn't connect",
+                    message: viewModel.errorMessage
+                        ?? "Check your connection and try again."
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
             case .ready:
-                if let question = viewModel.question {
-                    questionContent(question)
-                }
+                questionContent
             }
         }
         .appScreenBackground()
         .appNavigationBar(viewModel.challenge.title)
-        // Custom back button: leaving a live challenge needs a confirmation.
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                ToolbarIconButton(systemImage: "chevron.left", label: "Leave challenge") {
+                ToolbarIconButton(
+                    systemImage: "chevron.left",
+                    label: "Leave challenge"
+                ) {
                     showLeaveAlert = true
                 }
             }
         }
         .toolbar(.hidden, for: .tabBar)
-        // Figma: "Are you sure you want to leave the challenge?" dialog
-        .alert("Are you sure you want to leave the challenge?", isPresented: $showLeaveAlert) {
-            Button("Cancel", role: .cancel) { }
+        .alert(
+            "Are you sure you want to leave the challenge?",
+            isPresented: $showLeaveAlert
+        ) {
+            Button("Cancel", role: .cancel) {}
+
             Button("Leave", role: .destructive) {
                 viewModel.stop()
                 onLeave()
@@ -56,209 +73,216 @@ struct LiveQuestionView: View {
         } message: {
             Text("Your progress will be lost.")
         }
-        .task { await viewModel.load() }
-        .onDisappear { viewModel.stop() }
+        .task {
+            await viewModel.load()
+        }
+        .onDisappear {
+            viewModel.stop()
+        }
+        .onChange(of: viewModel.isFinished) { _, finished in
+            guard finished,
+                  let result = viewModel.finalResult else {
+                return
+            }
+
+            onFinish(result)
+        }
     }
 
-    // MARK: Question content
+    // MARK: - Question Content
 
     @ViewBuilder
-    private func questionContent(_ question: QuizQuestion) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                // "QUESTION 3 OF 10" and the timer
-                HStack {
-                    Text("QUESTION \(viewModel.index + 1) OF \(viewModel.total)")
+    private var questionContent: some View {
+        if let question = viewModel.question {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppSpacing.medium) {
+
+                    HStack {
+                        Text(
+                            "QUESTION \(viewModel.index + 1) OF \(viewModel.total)"
+                        )
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Color.brandBlueText)
-                    Spacer()
-                    Text(viewModel.timerText)
-                        .font(.appSubheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(viewModel.phase == .timeUp ? Color.appError : Color.appTextPrimary)
-                }
 
-                ProgressView(value: viewModel.progress)
-                    .tint(Color.appPrimaryButton)
+                        Spacer()
 
-                // Topic on the left, difficulty level on the right
-                Text(question.topic)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.brandBlueText)
-                    .padding(.top, AppSpacing.small)
-                 
-                Text(question.text)
-                    .font(.appLargeTitle)
-                    .foregroundStyle(Color.appTextPrimary)
-                    .accessibilityAddTraits(.isHeader)
+                        Text(viewModel.timerText)
+                            .font(
+                                .appSubheadline
+                                    .weight(.semibold)
+                                    .monospacedDigit()
+                            )
+                            .foregroundStyle(Color.appTextPrimary)
+                    }
 
-                // Answer options
-                VStack(spacing: AppSpacing.small + 2) {
-                    ForEach(question.options.indices, id: \.self) { i in
-                        OptionRow(letter: letter(for: i),
-                                  text: question.options[i],
-                                  style: style(for: i, in: question)) {
-                            viewModel.select(i)
+                    ProgressView(value: viewModel.progress)
+                        .tint(Color.appPrimaryButton)
+
+                    Text(viewModel.challenge.category)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Color.brandBlueText)
+
+                    Text(question.text)
+                        .font(.appLargeTitle)
+                        .foregroundStyle(Color.appTextPrimary)
+                        .accessibilityAddTraits(.isHeader)
+
+                    VStack(spacing: AppSpacing.small + 2) {
+                        ForEach(question.options.indices, id: \.self) { i in
+                            answerOption(
+                                index: i,
+                                text: question.options[i]
+                            )
                         }
                     }
-                }
-                .padding(.top, AppSpacing.small)
 
-                // Correct / Wrong / Time's up message
-                FeedbackBanner(phase: viewModel.phase,
-                               correctAnswer: question.options[question.correctIndex])
+                    feedbackSection
 
-                if viewModel.submitFailed {
-                    Text("Couldn't submit your answers. Tap Continue to try again.")
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appError)
-                }
-
-                if viewModel.isAnswered {
-                    PrimaryButton(title: "Continue", isLoading: viewModel.isSubmitting) {
-                        Task {
-                            if let result = await viewModel.advance() { onFinish(result) }
-                        }
+                    if viewModel.phase == .revealed {
+                        Text("The correct answer is highlighted above.")
+                            .font(.appFootnote)
+                            .foregroundStyle(Color.brandGreen)
                     }
                 }
+                .padding(.horizontal, AppSpacing.large)
+                .padding(.vertical, AppSpacing.medium)
+                .readableContentWidth()
             }
-            .padding(.horizontal, AppSpacing.large)
-            .padding(.vertical, AppSpacing.medium)
-            .readableContentWidth()
+        } else {
+            waitingForQuestion
         }
     }
 
-    /// A, B, C, D...
-    private func letter(for index: Int) -> String {
-        String(UnicodeScalar(UInt8(65 + min(index, 25))))
-    }
+    // MARK: - Answer Option
 
-    /// How an option should look after the player answered.
-    private func style(for i: Int, in question: QuizQuestion) -> OptionRow.Style {
-        guard viewModel.isAnswered else { return .normal }
-        // The correct option is green (not when time ran out: Figma shows only the banner then).
-        if i == question.correctIndex && viewModel.phase != .timeUp { return .correct }
-        // The option the player picked, when it was wrong.
-        if viewModel.selected == i { return .wrong }
-        return .normal
-    }
-}
+    private func answerOption(
+        index: Int,
+        text: String
+    ) -> some View {
 
-// MARK: - Difficulty badge
+        let isSelected = viewModel.selected == index
+        let isCorrect = viewModel.revealedAnswerIndex == index
 
-/// Easy (green), Medium (gold) or Hard (red).
-private struct DifficultyBadge: View {
-    let difficulty: Difficulty
-
-    private var tint: Color {
-        switch difficulty {
-        case .easy:   Color.brandGreen
-        case .medium: Color.brandGold
-        case .hard:   Color.appError
-        }
-    }
-
-    var body: some View {
-        Text(difficulty.title.uppercased())
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(tint.opacity(0.15)))
-            .accessibilityLabel("Difficulty: \(difficulty.title)")
-    }
-}
-
-// MARK: - Option row
-
-/// One answer option (letter badge, text, check or cross).
-private struct OptionRow: View {
-    enum Style { case normal, correct, wrong }
-
-    let letter: String
-    let text: String
-    let style: Style
-    let action: () -> Void
-
-    private var tint: Color {
-        switch style {
-        case .normal:  Color.appFieldFill
-        case .correct: Color.brandGreen
-        case .wrong:   Color.appError
-        }
-    }
-
-    var body: some View {
-        Button(action: action) {
+        return Button {
+            viewModel.select(index)
+        } label: {
             HStack(spacing: AppSpacing.medium) {
-                Text(letter)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(style == .normal ? Color.appTextPrimary : Color.white)
-                    .frame(width: 28, height: 28)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(tint))
+                Text(
+                    String(
+                        UnicodeScalar(UInt8(65 + min(index, 25)))
+                    )
+                )
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Color.appTextPrimary)
+                .frame(width: 28, height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.appFieldFill)
+                )
 
                 Text(text)
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
+
                 Spacer()
 
-                if style == .correct { Image(systemName: "checkmark").foregroundStyle(Color.brandGreen) }
-                if style == .wrong { Image(systemName: "xmark").foregroundStyle(Color.appError) }
+                if viewModel.phase == .revealed && isCorrect {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.brandGreen)
+                } else if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.brandBlueText)
+                }
             }
             .padding(.horizontal, AppSpacing.medium)
             .frame(minHeight: 52)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.field)
-                    .fill(style == .normal ? Color.appSurface : tint.opacity(0.18))
+                    .fill(
+                        isCorrect && viewModel.phase == .revealed
+                            ? Color.brandGreen.opacity(0.15)
+                            : Color.appSurface
+                    )
             )
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.field)
-                    .stroke(style == .normal ? Color.clear : tint, lineWidth: 1)
+                    .stroke(
+                        isCorrect && viewModel.phase == .revealed
+                            ? Color.brandGreen
+                            : isSelected
+                                ? Color.brandBlue
+                                : Color.clear,
+                        lineWidth: 1
+                    )
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(letter), \(text)")
-    }
-}
-
-// MARK: - Feedback banner
-
-/// The message under the options: "Correct Answer!", "Wrong Answer" or "Time's up".
-private struct FeedbackBanner: View {
-    let phase: LiveQuestionViewModel.Phase
-    let correctAnswer: String
-    
-    var body: some View {
-        switch phase {
-        case .answering:
-            EmptyView()
-        case .correct:
-            banner(title: "Correct Answer!", message: "Keep it up",
-                   fill: Color.brandGreen, text: .white)
-        case .wrong:
-            banner(title: "Wrong Answer", message: "Better luck on the next question",
-                   fill: Color.appError, text: .white)
-        case .timeUp:
-            banner(title: "Time's up", message: "The correct answer was \(correctAnswer).",
-                   fill: Color.appError.opacity(0.15), text: Color.appError)
-        }
-    }
-    
-    
-    private func banner(title: String, message: String, fill: Color, text: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.appHeadline)
-            
-            Text(message)
-                .font(.appFootnote)
-        }
-        .foregroundStyle(text)
-        .padding(AppSpacing.medium)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.field)
-                .fill(fill)
+        .disabled(
+            viewModel.phase != .answering ||
+            viewModel.isSubmitting
         )
-        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Feedback
+
+    @ViewBuilder
+    private var feedbackSection: some View {
+        switch viewModel.phase {
+
+        case .waiting:
+            Text("Waiting for the host...")
+                .font(.appSubheadline)
+                .foregroundStyle(Color.appTextSecondary)
+
+        case .answering:
+            Text("Choose your answer")
+                .font(.appFootnote)
+                .foregroundStyle(Color.appTextSecondary)
+
+        case .submitted:
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
+                Text("Answer submitted!")
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.brandGreen)
+
+                Text("Waiting for the host to reveal the answer.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
+
+                if viewModel.submitFailed {
+                    Button("Try again") {
+                        viewModel.retrySubmit()
+                    }
+                    .foregroundStyle(Color.appError)
+                }
+            }
+
+        case .revealed:
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Answer revealed!")
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.brandGreen)
+
+                Text("Waiting for the host to continue.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+
+        case .finished:
+            ProgressView("Loading results...")
+        }
+    }
+
+    // MARK: - Waiting
+
+    private var waitingForQuestion: some View {
+        VStack(spacing: AppSpacing.medium) {
+            ProgressView()
+
+            Text("Waiting for the host to open the question...")
+                .font(.appSubheadline)
+                .foregroundStyle(Color.appTextSecondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
