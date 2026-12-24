@@ -9,19 +9,21 @@ import SwiftUI
 
 // MARK: - Status colors (Figma: plain colored words, not pills)
 
-extension UserStatus {
+extension UserDisplayStatus {
     var color: Color {
         switch self {
         case .active:    Color.brandGreen
         case .suspended: Color.appTextSecondary
+        case .removed:   Color.appTextSecondary
         case .reported:  Color.appError
         }
     }
 }
 
-extension QuizStatus {
+extension QuizDisplayStatus {
     var color: Color {
         switch self {
+        case .draft:    Color.appTextSecondary
         case .active:   Color.brandGreen
         case .reported: Color.appError
         case .removed:  Color.appTextSecondary
