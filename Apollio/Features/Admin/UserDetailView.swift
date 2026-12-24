@@ -55,12 +55,21 @@ struct UserDetailView: View {
         } message: {
             Text(viewModel.infoMessage ?? "")
         }
-        .confirmationDialog("Remove this account?", isPresented: $viewModel.isConfirmingRemove, titleVisibility: .visible) {
-            Button("Remove Account", role: .destructive) {
-                Task { await viewModel.removeAccount() }
-            }
+        // Suspend: the player gets a message and can't play or create quizzes until unsuspended.
+        .alert("Suspend this player?", isPresented: $viewModel.isShowingSuspendAlert) {
+            TextField("Reason (optional)", text: $viewModel.suspendReason)
+            Button("Cancel", role: .cancel) {}
+            Button("Suspend") { Task { await viewModel.suspend() } }
         } message: {
-            Text("The user's account is permanently removed. This can't be undone.")
+            Text("They get a message. They can't play or create quizzes until you unsuspend them.")
+        }
+        // Remove: the player gets an email, because the account is gone.
+        .alert("Remove this account?", isPresented: $viewModel.isShowingRemoveAlert) {
+            TextField("Reason (optional)", text: $viewModel.removeReason)
+            Button("Cancel", role: .cancel) {}
+            Button("Remove Account", role: .destructive) { Task { await viewModel.removeAccount() } }
+        } message: {
+            Text("The account is removed for good and the player gets an email. This can't be undone.")
         }
         .onChange(of: viewModel.didRemove) { _, removed in
             if removed { dismiss() }
@@ -75,13 +84,15 @@ struct UserDetailView: View {
             .padding(.top, AppSpacing.small)
 
         VStack(spacing: 4) {
-            Text(user.name)
+            Text(masked(user.name))
                 .font(.title2.bold())
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(user.email)
                 .font(.appFootnote.weight(.semibold))
                 .foregroundStyle(Color.appTextSecondary)
+            AdminStatusText(title: user.displayStatus.title, color: user.displayStatus.color)
+                .padding(.top, 2)
         }
 
         HStack(spacing: AppSpacing.small) {
@@ -95,7 +106,7 @@ struct UserDetailView: View {
             .padding(.top, AppSpacing.small)
 
         AdminListCard {
-            InfoRow(title: "Username", value: "@\(user.username)")
+            InfoRow(title: "Username", value: masked("@\(user.username)"))
             AdminRowDivider()
             InfoRow(title: "Joined", value: user.joined.formatted(.dateTime.day().month(.abbreviated).year()))
         }
@@ -103,12 +114,18 @@ struct UserDetailView: View {
         VStack(spacing: AppSpacing.small) {
             PrimaryButton(title: "Warn User") { viewModel.beginWarning() }
 
-            SecondaryButton(title: user.status == .suspended ? "Unsuspend User" : "Suspend User") {
-                Task { await viewModel.toggleSuspension() }
+            if user.status == .suspended {
+                SecondaryButton(title: "Unsuspend User") {
+                    Task { await viewModel.unsuspend() }
+                }
+            } else {
+                SecondaryButton(title: "Suspend User") {
+                    viewModel.beginSuspend()
+                }
             }
 
             AdminDangerButton(title: "Remove Account", isLoading: viewModel.isWorking) {
-                viewModel.isConfirmingRemove = true
+                viewModel.beginRemove()
             }
         }
     }
