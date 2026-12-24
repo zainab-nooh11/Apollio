@@ -81,10 +81,10 @@ private struct QuizRow: View {
             AdminIconTile(systemImage: "book")
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(quiz.title)
+                Text(masked(quiz.title))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
-                Text("\(quiz.category) · \(quiz.creatorName) · \(quiz.questionCountText)")
+                Text(masked("\(quiz.category) · \(quiz.creatorName) · \(quiz.questionCountText)"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)
@@ -92,9 +92,9 @@ private struct QuizRow: View {
 
             Spacer(minLength: AppSpacing.small)
 
-            AdminStatusText(title: quiz.status.title, color: quiz.status.color)
+            AdminStatusText(title: quiz.displayStatus.title, color: quiz.displayStatus.color)
 
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.appFootnote.weight(.semibold))
                 .foregroundStyle(Color.appTextSecondary)
                 .accessibilityHidden(true)
