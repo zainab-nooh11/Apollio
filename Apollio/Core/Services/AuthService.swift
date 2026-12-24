@@ -31,6 +31,11 @@ protocol AuthService: AnyObject {
     /// Checks the password, then permanently deletes the signed-in account and its profile.
     func deleteAccount(password: String) async throws
     func signOut() throws
+    /// The signed-in user's profile now and after every change, so SessionManager can end the
+    /// session as soon as an admin suspends or removes the account. Reads only the user's own
+    /// profile (users/{uid}, which the rules allow just for the owner and admins). Finishes if
+    /// the profile is deleted. Stop listening by cancelling the task that reads it.
+    func profileUpdates(userId: String) -> AsyncThrowingStream<AppUser, Error>
 }
 
 /// Errors any AuthService (or SessionManager) can throw. Messages use the Figma wording where it exists.
@@ -45,8 +50,9 @@ enum AuthError: LocalizedError, Equatable {
     case useAdministratorLogin
     /// A player tried the Administrator Login.
     case notAnAdministrator
-    case accountSuspended
-    case accountRemoved
+    /// The admin's reason (users/{uid}.statusReason), if they gave one.
+    case accountSuspended(reason: String?)
+    case accountRemoved(reason: String?)
     /// Signed in, but users/{uid} doesn't exist.
     case profileNotFound
     case network
@@ -62,11 +68,19 @@ enum AuthError: LocalizedError, Equatable {
         case .tooManyAttempts:       "Too many attempts. Please wait a moment and try again."
         case .useAdministratorLogin: "This is an administrator account. Use Administrator Login instead."
         case .notAnAdministrator:    "This account doesn't have administrator access."
-        case .accountSuspended:      "Your account has been suspended. Contact support for help."
-        case .accountRemoved:        "This account is no longer available."
+        case .accountSuspended(let reason):
+            "Your account has been suspended." + Self.reasonText(reason)
+        case .accountRemoved(let reason):
+            "This account is no longer available." + Self.reasonText(reason)
         case .profileNotFound:       "We couldn't load your account details. Please try again."
         case .network:               "Check your internet connection and try again."
         case .unknown:               "Something went wrong. Please try again."
         }
+    }
+
+    /// " Reason: …" with the admin's reason, or nothing when there's none.
+    private static func reasonText(_ reason: String?) -> String {
+        guard let reason = reason?.trimmingCharacters(in: .whitespacesAndNewlines), !reason.isEmpty else { return "" }
+        return " Reason: \(reason)" + (reason.last.map { ".!?".contains($0) } == true ? "" : ".")
     }
 }

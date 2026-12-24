@@ -13,6 +13,7 @@ import Foundation
 /// Demo accounts:
 ///   Player: player@apollio.com / Player123
 ///   Admin:  admin@apollio.com  / Admin123!
+///   Suspended player (shows the reason at login): suspended@apollio.com / Player123
 final class MockAuthService: AuthService {
     private struct Account {
         var user: AppUser
@@ -28,9 +29,20 @@ final class MockAuthService: AuthService {
         "admin@apollio.com": Account(
             user: AppUser(id: "admin-001", fullName: "Admin", username: "admin", email: "admin@apollio.com", role: .admin),
             password: "Admin123!"
+        ),
+        "suspended@apollio.com": Account(
+            user: {
+                var user = AppUser(id: "player-002", fullName: "Sam Ali", username: "sam", email: "suspended@apollio.com")
+                user.status = .suspended
+                user.statusReason = "Repeated offensive quiz titles"
+                return user
+            }(),
+            password: "Player123"
         )
     ]
     private var signedInEmail: String?
+    /// The latest profileUpdates stream for each user, so setStatus can push a change.
+    private var profileStreams: [String: AsyncThrowingStream<AppUser, Error>.Continuation] = [:]
 
     /// Progress matches PlayRecord.samples.
     private static let demoPlayer: AppUser = {
@@ -116,6 +128,27 @@ func changePassword(current: String, new: String) async throws {
 
     func signOut() throws {
         signedInEmail = nil
+    }
+
+    func profileUpdates(userId: String) -> AsyncThrowingStream<AppUser, Error> {
+        let (stream, continuation) = AsyncThrowingStream.makeStream(of: AppUser.self, throwing: Error.self)
+        if let user = accounts.values.first(where: { $0.user.id == userId })?.user { continuation.yield(user) }
+        profileStreams[userId] = continuation
+        return stream
+    }
+
+    /// Stands in for a lost connection: the current profileUpdates stream fails.
+    func failProfileUpdates(userId: String) {
+        profileStreams[userId]?.finish(throwing: AuthError.network)
+        profileStreams[userId] = nil
+    }
+
+    /// Stands in for an admin suspending, removing or reactivating an account (tests and previews).
+    func setStatus(_ status: AppUser.Status, reason: String?, userId: String) {
+        guard let key = accounts.first(where: { $0.value.user.id == userId })?.key else { return }
+        accounts[key]?.user.status = status
+        accounts[key]?.user.statusReason = reason
+        if let user = accounts[key]?.user { profileStreams[userId]?.yield(user) }
     }
 
     private func key(for email: String) -> String {

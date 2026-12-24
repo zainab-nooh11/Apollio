@@ -85,8 +85,8 @@ Feature-specific Firestore code (admin user management, challenge lobby, …) go
 
 | Who | Can start now | Waits for |
 |---|---|---|
-| **Zahra** (Admin, Settings) | Admin services on Firestore: users, quizzes, categories, reports, stats. Player settings. Challenge management can use the shared `Challenge` model once `feature/challenge-creation` is merged | — |
-| **Ejlal** (Quizzes) | Quiz creation, management and sharing with `QuizService` and `CategoryService` | AI generation can start any time (Firebase AI Logic, free) |
+| **Zahra** (Admin, Settings) | Admin services on Firestore: users, quizzes, categories, reports, stats. Player settings. Challenge management can use the shared `Challenge` model once `feature/challenge-creation` is merged. Suspend and remove with `statusReason` (the rules then block every write from that account), warnings with `kind` and `title`, `config/badWords`, and resolving reports together (schema §3) | The admin-support rules being published |
+| **Ejlal** (Quizzes) | Quiz creation, management and sharing with `QuizService` and `CategoryService`. Banned-word check from `config/badWords`, filing `source: "ai"` reports about your own quiz (schema §3, `reports`) | AI generation can start any time (Firebase AI Logic, free) |
 | **Layal** (Play) | Categories from `CategoryService`. Clean-ups listed in her prompt. Review the joint PR that moves Play to the shared `Challenge` (schema §3) | Firestore play: can start now that the lobby is built (schema §3, "Challenge lobby (Feature 3)") |
 | **Zainab** | Feature 4 (live challenge), Feature 10 (profile) | Features 2–3 merged |
 

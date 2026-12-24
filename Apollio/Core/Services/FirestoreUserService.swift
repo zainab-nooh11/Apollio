@@ -24,6 +24,27 @@ final class FirestoreUserService {
         try FirestoreCoding.decode(AppUser.self, from: try await users.document(id).getDocument())
     }
 
+    /// The profile now and after every change. Finishes when the document is deleted.
+    /// The Firestore listener is removed when the stream ends or its reader is cancelled.
+    func updates(of id: String) -> AsyncThrowingStream<AppUser, Error> {
+        AsyncThrowingStream { continuation in
+            let registration = users.document(id).addSnapshotListener { snapshot, error in
+                if let error { return continuation.finish(throwing: ServiceError(error)) }
+                guard let snapshot else { return }
+                do {
+                    guard let user = try FirestoreCoding.decode(AppUser.self, from: snapshot) else {
+                        return continuation.finish()
+                    }
+                    continuation.yield(user)
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            let listener = ProfileListener(registration)
+            continuation.onTermination = { _ in listener.remove() }
+        }
+    }
+
     /// Creates a new player profile with a unique username generated from the email.
     func createPlayer(id: String, fullName: String, email: String) async throws -> AppUser {
         for username in UsernameGenerator.candidates(fromEmail: email) {
@@ -90,4 +111,11 @@ final class FirestoreUserService {
             try await more.commit()
         }
     }
+}
+
+/// Lets a stream's termination handler (which can run on any thread) remove a Firestore listener.
+nonisolated private final class ProfileListener: @unchecked Sendable {
+    private let registration: any ListenerRegistration
+    init(_ registration: any ListenerRegistration) { self.registration = registration }
+    func remove() { registration.remove() }
 }

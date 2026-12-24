@@ -50,6 +50,7 @@ Without `GoogleService-Info.plist`, the app uses in-memory mocks with sample dat
 | email | string | Lowercase |
 | role | `"player"` \| `"admin"` | Rule: always `player` at sign up. Admins are set only in the console |
 | status | `"active"` \| `"suspended"` \| `"removed"` | Rule: admins only. `removed` is a soft delete (the app can't delete someone else's login on Spark). Login rejects suspended and removed accounts |
+| statusReason | string? | Why the account was suspended or removed, shown at login. Rule: admins only, at most 200 characters. Delete it when reactivating |
 | isGuest | bool | Reserved for guest play (not built) |
 | xp, level, streak | int | Start at 0, 1, 0. Change only when a finished challenge is claimed (see Progress). `level` = `xp / 100 + 1` |
 | longestStreak, lastPlayedDay, challengesPlayed | int? | Missing until the first claim. `lastPlayedDay` is the Bahrain day number (days since 1970, UTC+3) |
@@ -60,6 +61,8 @@ Without `GoogleService-Info.plist`, the app uses in-memory mocks with sample dat
 | createdAt | timestamp | Server |
 
 "Reported" isn't a status: a user is *reported* when `reportCount > 0` or an open report targets them.
+
+**Blocked accounts:** every write in the rules needs an active account (`status` missing or `active`). A suspended or removed user can still read their own profile (status and reason) but can't change anything, including deleting the profile to sign up again. Admins must be active too. Sign-up is the only write without a profile. Each write costs one extra read (the rules read the user's profile), which is fine on the Spark plan.
 
 **Access:** only the owner and admins can read a profile. Show other players by the name copied into the challenge (`players/`), not by reading `users/`.
 
@@ -78,7 +81,7 @@ The player's history, one document per finished challenge: `name`, `categoryName
 
 ### `users/{uid}/warnings/{id}` (`UserWarning`)
 
-Fields: `message`, `adminId`, `isRead`, `createdAt`. Created by admins (warnings, and "Notify the creator" in moderation). The user can only mark it read.
+Fields: `kind` (optional: `"warning"` from User Management or `"moderation"` from Content Moderation; missing means `warning`), `title` (optional, at most 100 characters), `message` (required), `adminId`, `isRead` (false when sent), `createdAt`. No other fields. Created by admins (warnings, and "Notify the creator" in moderation). The user can only mark it read.
 
 ### `usernames/{username}`
 
@@ -174,7 +177,13 @@ Fields: `quizId`, `ownerId`. The code is 6 characters, letters and digits with a
 | resolvedBy | string? | Admin UID |
 | createdAt, resolvedAt | timestamp | |
 
-`ReportService.submit` saves the report and raises the target's `reportCount` in one batch. Only admins read and resolve reports.
+`ReportService.submit` saves the report and raises the target's `reportCount` in one batch. Only admins read and resolve reports. To resolve every open report about one item, query `targetId` and `status == "open"` and update them in one batch (at most 500).
+
+**AI reports** (`source: "ai"`) come from the creator's own app checking their own content: `reporterId` is their UID, and the rules allow them only for a `quiz` or `question` in a quiz they own (the quiz can be saved in the same batch).
+
+### `config/badWords`
+
+Field: `words` (array of strings, at most 500). Banned words for AI-assisted moderation (Features 7, 9, 13–14). Rule: everyone signed in reads it, only admins write it. Read it once and keep it in memory rather than on every check. The check runs in the app, so it's a filter, not a security control.
 
 ### `challenges/{id}` (Features 2–4, 8, 11–12)
 

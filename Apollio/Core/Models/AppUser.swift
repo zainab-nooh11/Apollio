@@ -40,6 +40,8 @@ struct AppUser: Identifiable, Hashable, Codable, Sendable {
     var email: String
     var role: UserRole = .player
     var status: Status = .active
+    /// Why an admin suspended or removed the account, shown at login. Only admins set it.
+    var statusReason: String?
     /// Reserved for guest play (anonymous sign-in), which isn't built yet.
     var isGuest = false
     var xp = 0
@@ -70,7 +72,7 @@ struct AppUser: Identifiable, Hashable, Codable, Sendable {
     // in the Firebase console (e.g. the first admin) still load.
 
     enum CodingKeys: String, CodingKey {
-        case id, fullName, username, email, role, status, isGuest
+        case id, fullName, username, email, role, status, statusReason, isGuest
         case xp, level, streak, stats, reportCount, createdAt
         case longestStreak, lastPlayedDay, challengesPlayed, photo
     }
@@ -83,6 +85,7 @@ struct AppUser: Identifiable, Hashable, Codable, Sendable {
         email = try c.decodeIfPresent(String.self, forKey: .email) ?? ""
         role = try c.decodeIfPresent(UserRole.self, forKey: .role) ?? .player
         status = try c.decodeIfPresent(Status.self, forKey: .status) ?? .active
+        statusReason = try c.decodeIfPresent(String.self, forKey: .statusReason)
         isGuest = try c.decodeIfPresent(Bool.self, forKey: .isGuest) ?? false
         xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? 0
         level = try c.decodeIfPresent(Int.self, forKey: .level) ?? 1

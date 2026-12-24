@@ -25,6 +25,10 @@ final class FirebaseAuthService: AuthService {
         return try? await userService.fetchUser(id: uid)
     }
 
+    func profileUpdates(userId: String) -> AsyncThrowingStream<AppUser, Error> {
+        userService.updates(of: userId)
+    }
+
     func signIn(email: String, password: String) async throws -> AppUser {
         do {
             let result = try await auth.signIn(withEmail: email, password: password)
@@ -143,7 +147,7 @@ final class FirebaseAuthService: AuthService {
             case .emailAlreadyInUse: return AuthError.emailAlreadyInUse
             case .weakPassword: return AuthError.weakPassword
             case .tooManyRequests: return AuthError.tooManyAttempts
-            case .userDisabled: return AuthError.accountSuspended
+            case .userDisabled: return AuthError.accountSuspended(reason: nil)
             case .networkError: return AuthError.network
             default: return AuthError.unknown
             }

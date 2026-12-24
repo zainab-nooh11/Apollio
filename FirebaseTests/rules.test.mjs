@@ -611,3 +611,185 @@ test('report: valid report raises reportCount', () => {
 });
 test('report: extra fields (fake resolvedBy) rejected', () => assertFails(db('bob').collection('reports').add({ targetType: 'quiz', targetId: 'pubQuiz', targetTitle: 'Quiz', reason: 'x', source: 'player', reporterId: 'bob', status: 'open', resolvedBy: 'admin', createdAt: FV.serverTimestamp() })));
 test('report: players cannot read reports', () => assertFails(db('bob').collection('reports').get()));
+
+// ───────────── Admin support: status reason, warnings, banned words, AI reports ─────────────
+
+const suspend = (by, extra = {}) => db(by).doc('users/bob').update({ status: 'suspended', statusReason: 'Offensive quiz titles', ...extra });
+
+test('admin: suspend a user with a reason', () => assertSucceeds(suspend('admin')));
+test('admin: remove a user with a reason, then reactivate and clear it', async () => {
+  await assertSucceeds(db('admin').doc('users/bob').update({ status: 'removed', statusReason: 'Spam' }));
+  await assertSucceeds(db('admin').doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+});
+test('admin: a reason over 200 characters is rejected', () => assertFails(suspend('admin', { statusReason: 'x'.repeat(201) })));
+test('admin: the reason must be text', () => assertFails(suspend('admin', { statusReason: 42 })));
+test('a player cannot set their own status or reason', async () => {
+  await assertFails(db('bob').doc('users/bob').update({ statusReason: 'I am fine' }));
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'suspended', statusReason: 'Spam' }));
+  await assertFails(db('bob').doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+  await assertFails(db('bob').doc('users/bob').update({ statusReason: FV.delete() }));
+});
+test('a player cannot set the reason on someone else', () => assertFails(suspend('carol')));
+test('a suspended player can still read their own reason (login)', async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'suspended', statusReason: 'Spam' }));
+  const s = await assertSucceeds(db('bob').doc('users/bob').get());
+  if (s.data().statusReason !== 'Spam') throw new Error('reason not returned');
+});
+test('other players cannot read a suspended player\'s reason', async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'suspended', statusReason: 'Spam' }));
+  await assertFails(db('carol').doc('users/bob').get());
+});
+
+const warning = (extra = {}) => ({ message: 'Please keep titles respectful', adminId: 'admin', isRead: false, createdAt: FV.serverTimestamp(), ...extra });
+test('warning: admin sends one with kind and title', () =>
+  assertSucceeds(db('admin').collection('users/bob/warnings').add(warning({ kind: 'moderation', title: 'Quiz removed' }))));
+test('warning: old format without kind or title still works', () => assertSucceeds(db('admin').collection('users/bob/warnings').add(warning())));
+test('warning: unknown kind rejected', () => assertFails(db('admin').collection('users/bob/warnings').add(warning({ kind: 'ban' }))));
+test('warning: title over 100 characters rejected', () => assertFails(db('admin').collection('users/bob/warnings').add(warning({ title: 'x'.repeat(101) }))));
+test('warning: extra fields or an empty message rejected', async () => {
+  await assertFails(db('admin').collection('users/bob/warnings').add(warning({ severity: 3 })));
+  await assertFails(db('admin').collection('users/bob/warnings').add(warning({ message: '' })));
+});
+test('warning: players cannot send one, and the user only marks it read', async () => {
+  await assertFails(db('carol').collection('users/bob/warnings').add(warning({ adminId: 'carol' })));
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob/warnings/w1').set(warning({ kind: 'warning', title: 'Hi' })));
+  await assertSucceeds(db('bob').doc('users/bob/warnings/w1').update({ isRead: true }));
+  await assertFails(db('bob').doc('users/bob/warnings/w1').update({ title: 'Changed' }));
+});
+
+test('badWords: admin saves the list, everyone signed in reads it', async () => {
+  await assertSucceeds(db('admin').doc('config/badWords').set({ words: ['spam', 'scam'] }));
+  await assertSucceeds(db('bob').doc('config/badWords').get());
+  await assertFails(db(null).doc('config/badWords').get());
+});
+test('badWords: players cannot change it', async () => {
+  await assertFails(db('bob').doc('config/badWords').set({ words: [] }));
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('config/badWords').set({ words: ['spam'] }));
+  await assertFails(db('bob').doc('config/badWords').update({ words: [] }));
+  await assertFails(db('bob').doc('config/badWords').delete());
+});
+test('badWords: wrong shape, too many words or other config documents rejected', async () => {
+  await assertFails(db('admin').doc('config/badWords').set({ words: 'spam' }));
+  await assertFails(db('admin').doc('config/badWords').set({ words: ['a'], extra: true }));
+  await assertFails(db('admin').doc('config/badWords').set({ words: Array.from({ length: 501 }, (_, i) => `w${i}`) }));
+  await assertFails(db('admin').doc('config/other').set({ words: [] }));
+  await assertFails(db('bob').doc('config/other').get());
+});
+
+const aiReport = (uid, extra = {}) => ({ targetType: 'quiz', targetId: 'pubQuiz', targetTitle: 'Quiz', reason: 'Banned word: spam',
+  source: 'ai', reporterId: uid, status: 'open', createdAt: FV.serverTimestamp(), ...extra });
+const sendReport = (uid, data) => {
+  const d = db(uid); const b = d.batch();
+  b.set(d.collection('reports').doc(), data);
+  b.update(d.doc(`quizzes/${data.quizId ?? data.targetId}`), { reportCount: FV.increment(1) });
+  return b.commit();
+};
+test('AI report: the creator reports their own quiz, with the reportCount batch', () => assertSucceeds(sendReport('alice', aiReport('alice'))));
+test('AI report: about a question in the creator\'s own quiz', () =>
+  assertSucceeds(sendReport('alice', aiReport('alice', { targetType: 'question', targetId: 'q1', quizId: 'pubQuiz' }))));
+test('AI report: someone else\'s quiz rejected', () => assertFails(sendReport('bob', aiReport('bob'))));
+test('AI report: under another user\'s UID rejected', () => assertFails(sendReport('bob', aiReport('alice'))));
+test('AI report: about a user or challenge rejected', async () => {
+  await assertFails(db('alice').collection('reports').add(aiReport('alice', { targetType: 'user', targetId: 'bob' })));
+  await assertFails(db('alice').collection('reports').add(aiReport('alice', { targetType: 'challenge', targetId: 'ch1' })));
+});
+test('AI report: in the same batch as the new quiz it checks', async () => {
+  const d = db('bob'); const b = d.batch();
+  b.set(d.doc('quizzes/bobNew'), quiz('bob', 'public', 'published'));
+  b.set(d.collection('reports').doc(), aiReport('bob', { targetId: 'bobNew' }));
+  await assertSucceeds(b.commit());
+});
+test('player reports still work as before', () =>
+  assertSucceeds(sendReport('bob', aiReport('bob', { source: 'player', reason: 'Wrong answer' }))));
+test('admin resolves all open reports about one item together', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore();
+    for (const id of ['r1', 'r2', 'r3']) await d.doc(`reports/${id}`).set(aiReport('alice', { source: id === 'r1' ? 'ai' : 'player', reporterId: id === 'r1' ? 'alice' : 'bob' }));
+  });
+  const d = db('admin');
+  const open = await assertSucceeds(d.collection('reports').where('targetId', '==', 'pubQuiz').where('status', '==', 'open').get());
+  const b = d.batch();
+  open.docs.forEach((doc) => b.update(doc.ref, { status: 'resolved', resolution: 'kept', resolvedBy: 'admin', resolvedAt: FV.serverTimestamp() }));
+  await assertSucceeds(b.commit());
+  await assertFails(db('bob').doc('reports/r2').update({ status: 'resolved' }));
+});
+
+// ───────────── Suspended and removed accounts are blocked ─────────────
+
+const block = (uid, status = 'suspended') => env.withSecurityRulesDisabled((ctx) =>
+  ctx.firestore().doc(`users/${uid}`).update({ status, statusReason: 'Spam' }));
+
+test('blocked: can still read their own status and reason', async () => {
+  for (const status of ['suspended', 'removed']) {
+    await block('bob', status);
+    await assertSucceeds(db('bob').doc('users/bob').get());
+  }
+});
+test('blocked: cannot edit their profile, picture or username', async () => {
+  await block('bob');
+  await assertFails(db('bob').doc('users/bob').update({ fullName: 'Bobby' }));
+  await assertFails(db('bob').doc('users/bob').update({ photo: firebase.firestore.Blob.fromUint8Array(new Uint8Array(10)) }));
+  await assertFails(db('bob').doc('usernames/bobby').set({ uid: 'bob' }));
+});
+test('blocked: cannot delete the account to sign up again', async () => {
+  await block('bob', 'removed');
+  await assertFails(db('bob').doc('users/bob').delete());
+});
+test('blocked: cannot create, edit or delete quizzes', async () => {
+  await block('alice');
+  await assertFails(db('alice').doc('quizzes/newQuiz').set(quiz('alice', 'public', 'published')));
+  await assertFails(db('alice').doc('quizzes/pubQuiz').update({ title: 'Changed' }));
+  await assertFails(db('alice').doc('quizzes/pubQuiz').delete());
+  await assertFails(db('alice').doc('quizzes/pubQuiz/private/answers').get());
+});
+test('blocked: cannot report, host, join or play', async () => {
+  await block('bob');
+  await assertFails(sendReport('bob', aiReport('bob', { source: 'player' })));
+  await assertFails(db('bob').doc('challenges/bobs').set(challenge({ hostId: 'bob' })));
+  await assertFails(join('bob'));
+  await assertFails(answer('bob'));
+  await assertFails(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true }));
+});
+test('blocked: a suspended host cannot run their challenge', async () => {
+  await block('alice');
+  await assertFails(db('alice').doc('challenges/ch1').update({ name: 'Renamed' }));
+  await assertFails(db('alice').doc('challenges/ch1').delete());
+});
+test('blocked: a suspended admin loses admin access', async () => {
+  await block('admin');
+  await assertFails(suspend('admin'));
+  await assertFails(db('admin').collection('reports').get());
+  await assertFails(db('admin').doc('config/badWords').set({ words: ['spam'] }));
+});
+test('blocked: a login without a profile can only sign up', async () => {
+  await assertFails(db('nobody').doc('quizzes/x').set(quiz('nobody', 'public', 'published')));
+  await assertFails(db('nobody').collection('reports').add(aiReport('nobody', { source: 'player' })));
+});
+test('blocked: reactivated accounts work again', async () => {
+  await block('bob');
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+  await assertSucceeds(join('bob'));
+});
+test('active users are unaffected while another account is suspended', async () => {
+  await block('carol');
+  await assertSucceeds(join('bob'));
+  await assertSucceeds(answer('bob'));
+  await assertSucceeds(suspend('admin'));
+});
+
+const signUp = (uid, username = uid) => {
+  const d = db(uid); const b = d.batch();
+  b.set(d.doc(`usernames/${username}`), { uid });
+  b.set(d.doc(`users/${uid}`), { fullName: 'Erin', username, email: `${uid}@test.com`, role: 'player', status: 'active', isGuest: false,
+    xp: 0, level: 1, streak: 0, stats: { challengesWon: 0, challengesCreated: 0, quizzesCreated: 0 }, reportCount: 0, createdAt: FV.serverTimestamp() });
+  return b.commit();
+};
+test('sign up still works (profile and username together, no profile yet)', () => assertSucceeds(signUp('erin')));
+test('a new player can play straight after signing up', async () => {
+  await signUp('erin');
+  await assertSucceeds(join('erin'));
+});
+test('a removed account cannot sign up again over its profile', async () => {
+  await block('bob', 'removed');
+  await assertFails(signUp('bob', 'bobnew'));
+});
