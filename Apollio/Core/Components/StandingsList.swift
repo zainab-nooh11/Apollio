@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-/// The ranked players of a challenge in a card, for the host and the players (Features 4 and 12).
-/// Display only: the order, ranks and scores come from the shared challenge.
+/// Ranked players in a card: a challenge's standings and results (Features 4 and 12), and the
+/// global Rankings (Feature 10). Display only: the order, ranks and scores are worked out before.
 ///
 ///     // After each question
 ///     StandingsList(standings: challenge.rankedStandings, currentPlayerID: myUid)
@@ -30,6 +30,12 @@ struct StandingsList: View {
     init(results: [PlayerResult], questionCount: Int, currentPlayerID: String? = nil) {
         rows = results.map { StandingRow(result: $0, questionCount: questionCount, isMe: $0.id == currentPlayerID) }
         emptyMessage = "No player results were recorded for this challenge."
+    }
+
+    /// The global Rankings: total XP and level.
+    init(rankings: [RankedPlayer], currentPlayerID: String? = nil) {
+        rows = rankings.map { StandingRow(ranking: $0, isMe: $0.id == currentPlayerID) }
+        emptyMessage = "No players to rank yet."
     }
 
     var body: some View {
@@ -66,6 +72,7 @@ struct StandingRow: View, Identifiable {
     private let hasLeft: Bool
     private let isMe: Bool
     private let spokenDetail: String
+    private var showsXP = false
 
     init(standing: PlayerStanding, isMe: Bool = false) {
         let outcome: String
@@ -104,6 +111,20 @@ struct StandingRow: View, Identifiable {
         spokenDetail = "\(result.correctCount) of \(questionCount) correct"
     }
 
+    init(ranking: RankedPlayer, isMe: Bool = false) {
+        id = ranking.id
+        rank = ranking.rank
+        name = ranking.player.name
+        score = ranking.player.xp
+        detail = "Level \(ranking.player.level)"
+        icon = nil
+        gained = 0
+        hasLeft = false
+        self.isMe = isMe
+        spokenDetail = "level \(ranking.player.level)"
+        showsXP = true
+    }
+
     var body: some View {
         HStack(spacing: AppSpacing.small + 4) {
             Text("\(rank)")
@@ -135,7 +156,7 @@ struct StandingRow: View, Identifiable {
             }
             Spacer(minLength: AppSpacing.small)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(score.formatted())
+                Text(showsXP ? "\(score.formatted()) XP" : score.formatted())
                     .font(.appHeadline.monospacedDigit())
                     .foregroundStyle(Color.brandBlueText)
                 if gained > 0 {
@@ -154,7 +175,7 @@ struct StandingRow: View, Identifiable {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rank \(rank), \(name)\(isMe ? ", you" : ""), \(score) points, \(spokenDetail)")
+        .accessibilityLabel("Rank \(rank), \(name)\(isMe ? ", you" : ""), \(score) \(showsXP ? "XP" : "points"), \(spokenDetail)")
     }
 }
 
