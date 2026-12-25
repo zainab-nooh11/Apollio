@@ -155,8 +155,10 @@ service cloud.firestore {
                          && isValidStatusReason(request.resource.data))
                     || isReportCountIncrement());
 
-      // Delete account (the app re-checks the password first).
-      allow delete: if isActive() && (isOwner(uid));
+      // Delete account (the app re-checks the password first), with the Rankings entry if there
+      // is one, so a deleted player can't stay listed.
+      allow delete: if isActive() && isOwner(uid)
+        && !existsAfter(/databases/$(database)/documents/rankings/$(uid));
 
       // users/{uid}/plays/{challengeId}: the player's history, one per finished challenge.
       // Every value must match the challenge's final results, which only the host writes.
@@ -203,6 +205,27 @@ service cloud.firestore {
         allow update: if isActive() && (isOwner(uid) && changedKeys().hasOnly(['isRead']));
         allow delete: if isActive() && (isAdmin());
       }
+    }
+
+    // rankings/{uid}: { name, xp }. The global Rankings: a public copy of two profile fields,
+    // because profiles are private. Both must match the player's saved profile, so XP can't be faked,
+    // not even by an admin.
+    match /rankings/{uid} {
+      allow read: if isRegistered();
+      // The player, or an admin putting back a player they reactivated.
+      allow create, update: if isActive() && isRegistered() && (isOwner(uid) || isAdmin())
+        && isRankingCopy(request.resource.data, get(userPath(uid)).data);
+      // The owner with their account; admins for a suspended or removed player.
+      allow delete: if isActive() && (isOwner(uid) || isAdmin());
+    }
+
+    function isRankingCopy(entry, profile) {
+      return entry.keys().hasOnly(['name', 'xp'])
+        && profile.role == 'player'
+        && profile.get('status', 'active') == 'active'
+        && entry.name == profile.fullName
+        && entry.xp == profile.xp
+        && entry.xp > 0;
     }
 
     // usernames/{username}: { uid }. Reserves each username so it stays unique.
