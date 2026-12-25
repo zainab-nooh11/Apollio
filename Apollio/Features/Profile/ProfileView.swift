@@ -18,6 +18,7 @@ struct ProfileView: View {
     @State private var logOutFailed = false
     @State private var history = PlayHistoryViewModel(limit: 3)
     @State private var showsHistory = false
+    @State private var showsRankings = false
     @State private var showsPhotoSheet = false
     @State private var showsPhotoOptions = false
     @Environment(SessionManager.self) private var session
@@ -41,6 +42,7 @@ struct ProfileView: View {
                         ErrorBanner(message: message)
                     }
 
+                    rankingsLink
                     badges(user)
                     recentPlays
                     actions(user)
@@ -60,6 +62,7 @@ struct ProfileView: View {
         }
         .navigationDestination(isPresented: $showsSettings) { PlayerSettingsScreen() }   // Zahra (Feature 9)
         .navigationDestination(isPresented: $showsHistory) { PlayHistoryView() }
+        .navigationDestination(isPresented: $showsRankings) { RankingsView() }
         .navigationDestination(item: $editedUser) { EditProfileView(user: $0, session: session) }
         .task { await load() }
         .confirmationDialog("Log out of Apollio?", isPresented: $confirmsLogOut, titleVisibility: .visible) {
@@ -171,6 +174,34 @@ struct ProfileView: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// Opens the global Rankings.
+    private var rankingsLink: some View {
+        Button { showsRankings = true } label: {
+            AppCard {
+                HStack(spacing: AppSpacing.small + 4) {
+                    Image(systemName: "chart.bar")
+                        .font(.title3)
+                        .foregroundStyle(Color.brandGold)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Rankings")
+                            .font(.appHeadline)
+                            .foregroundStyle(Color.appTextPrimary)
+                        Text("See the top players by XP")
+                            .font(.appFootnote)
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
+                    Spacer(minLength: AppSpacing.small)
+                    Image(systemName: "chevron.right")
+                        .font(.appFootnote.weight(.semibold))
+                        .foregroundStyle(Color.appTextSecondary)
+                }
+                .contentShape(.rect)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
     private func badges(_ user: AppUser) -> some View {

@@ -44,8 +44,12 @@ struct AppUser: Identifiable, Hashable, Codable, Sendable {
     var statusReason: String?
     /// Reserved for guest play (anonymous sign-in), which isn't built yet.
     var isGuest = false
-    var xp = 0
-    var level = 1
+    var xp = 0 {
+        didSet { level = PlayerProgress.level(forXP: xp) }
+    }
+    /// Always worked out from the XP, so every screen shows the same level. Still saved in
+    /// Firestore (the rules check it), but the saved value isn't used for display.
+    private(set) var level = 1
     var streak = 0
     var stats = Stats()
     // Progress added by Feature 10. Optional, so older profiles load and sign-up doesn't send them.
@@ -88,7 +92,7 @@ struct AppUser: Identifiable, Hashable, Codable, Sendable {
         statusReason = try c.decodeIfPresent(String.self, forKey: .statusReason)
         isGuest = try c.decodeIfPresent(Bool.self, forKey: .isGuest) ?? false
         xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? 0
-        level = try c.decodeIfPresent(Int.self, forKey: .level) ?? 1
+        level = PlayerProgress.level(forXP: xp)
         longestStreak = try c.decodeIfPresent(Int.self, forKey: .longestStreak)
         lastPlayedDay = try c.decodeIfPresent(Int.self, forKey: .lastPlayedDay)
         challengesPlayed = try c.decodeIfPresent(Int.self, forKey: .challengesPlayed)

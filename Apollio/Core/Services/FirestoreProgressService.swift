@@ -12,6 +12,7 @@ import FirebaseFirestore
 ///   challenges/{id}                  `playerIds` finds the finished challenges a player was in
 ///   users/{uid}/plays/{challengeId}  the player's history, and proof the XP was already added
 ///   users/{uid}                      the totals
+///   rankings/{uid}                   public copy of the name and XP, for the global Rankings
 /// The history entry and the totals are written in one transaction, and the rules check both against
 /// the challenge's results, so XP can't be lost, added twice or invented.
 final class FirestoreProgressService: ProgressService {
@@ -48,6 +49,56 @@ final class FirestoreProgressService: ProgressService {
             let snapshot = try await plays(of: userId).order(by: "playedAt", descending: true).limit(to: limit).getDocuments()
             return FirestoreCoding.decodeAll(PlayRecord.self, from: snapshot)
         }
+    }
+
+    // MARK: Rankings
+
+    private var rankings: CollectionReference { db.collection("rankings") }
+
+    func publishRanking(userId: String) async throws {
+        try await ServiceError.wrap {
+            // From the server, because the rules compare the copy with the saved profile.
+            let profile = try await db.collection("users").document(userId).getDocument(source: .server)
+            guard let user = try FirestoreCoding.decode(AppUser.self, from: profile),
+                  user.role == .player, user.status == .active, user.xp > 0 else { return }
+            let entry = PlayerRanking(id: userId, name: user.fullName, xp: user.xp)
+            let saved = try await rankings.document(userId).getDocument(source: .server)
+            guard try FirestoreCoding.decode(PlayerRanking.self, from: saved) != entry else { return }
+            try await rankings.document(userId).setData(try FirestoreCoding.encode(entry))
+        }
+    }
+
+    func topPlayers(limit: Int) async throws -> [PlayerRanking] {
+        try await ServiceError.wrap {
+            let snapshot = try await rankings.order(by: "xp", descending: true).limit(to: limit).getDocuments(source: .server)
+            return FirestoreCoding.decodeAll(PlayerRanking.self, from: snapshot)
+        }
+    }
+
+    func playerCount(withMoreXPThan xp: Int) async throws -> Int {
+        try await ServiceError.wrap {
+            try await rankings.whereField("xp", isGreaterThan: xp).count.getAggregation(source: .server).count.intValue
+        }
+    }
+
+    /// Listens only to blocked accounts, so it costs one read for each. An account that leaves
+    /// the query was reactivated: its entry is copied again from the saved profile.
+    func syncRankingsWithAccountStatus() async {
+        let blocked = [AppUser.Status.suspended.rawValue, AppUser.Status.removed.rawValue]
+        let listener = db.collection("users").whereField("status", in: blocked)
+            .addSnapshotListener { [rankings] snapshot, _ in
+                for change in snapshot?.documentChanges ?? [] {
+                    let userId = change.document.documentID
+                    switch change.type {
+                    case .added: rankings.document(userId).delete()
+                    // If this fails, the player's own app does it when they next open it.
+                    case .removed: Task { try? await self.publishRanking(userId: userId) }
+                    case .modified: break
+                    }
+                }
+            }
+        defer { listener.remove() }
+        while !Task.isCancelled { try? await Task.sleep(for: .seconds(3_600)) }
     }
 
     private static func endedAt(_ snapshot: DocumentSnapshot) -> Date {

@@ -228,7 +228,7 @@ private struct AchievementsPreview: View {
                     user.challengesPlayed = 9
                     user.longestStreak = 4
                     user.stats.challengesWon = 5
-                    user.level = 3
+                    user.xp = 200
                 }
             }
             .padding(AppSpacing.large)

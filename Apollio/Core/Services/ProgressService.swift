@@ -15,4 +15,16 @@ protocol ProgressService: AnyObject {
     func claimResults(for user: AppUser) async throws -> AppUser?
     /// The player's finished challenges, newest first.
     func plays(userId: String, limit: Int) async throws -> [PlayRecord]
+
+    // Global Rankings
+    /// Copies the player's saved name and XP to the public rankings, if they changed.
+    /// Players without XP aren't listed.
+    func publishRanking(userId: String) async throws
+    /// The players with the most XP, highest first.
+    func topPlayers(limit: Int) async throws -> [PlayerRanking]
+    /// How many ranked players have more XP than this.
+    func playerCount(withMoreXPThan xp: Int) async throws -> Int
+    /// Admins only: takes suspended and removed players off the rankings and puts reactivated ones
+    /// back, until the task is cancelled.
+    func syncRankingsWithAccountStatus() async
 }

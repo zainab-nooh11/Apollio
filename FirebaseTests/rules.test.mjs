@@ -209,6 +209,11 @@ test('progress: reaching 100 XP gives level 2', async () => {
   await assertSucceeds(claim('bob', 'g1'));
   await expectMe({ xp: 100, level: 2 });
 });
+test('progress: a claim corrects a saved level that is behind the XP', async () => {
+  await newPlayer('bob', { xp: 200, level: 1 }); await finish('g1');
+  await assertSucceeds(claim('bob', 'g1'));
+  await expectMe({ xp: 235, level: 3 });
+});
 test('progress: the same challenge cannot be claimed twice', async () => {
   await newPlayer(); await finish('g1');
   await assertSucceeds(claim('bob', 'g1'));
@@ -403,6 +408,107 @@ test('live: players read the standings in the challenge', () => assertSucceeds(d
 // ── Challenge setup (Feature 2): drafts, settings, opening the lobby
 const seed = (path, data) => env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(path).set(data));
 const draft = (extra = {}) => seed('challenges/draft1', challenge({ status: 'draft', ...extra }));
+// ── Rankings
+const rankedBob = (extra = {}) => seed('users/bob', { role: 'player', status: 'active', fullName: 'bob', username: 'bob', level: 1, ...extra });
+const entry = (uid, data) => db(uid).doc('rankings/bob').set(data);
+test('rankings: a player publishes and updates their own name and XP', async () => {
+  await rankedBob({ xp: 60 });
+  await assertSucceeds(entry('bob', { name: 'bob', xp: 60 }));
+  await rankedBob({ xp: 120, level: 2 });
+  await assertSucceeds(entry('bob', { name: 'bob', xp: 120 }));
+});
+test('rankings: XP or a name that differs from the profile is rejected', async () => {
+  await rankedBob({ xp: 60 });
+  await assertFails(entry('bob', { name: 'bob', xp: 9999 }));
+  await assertFails(entry('bob', { name: 'Someone', xp: 60 }));
+  await assertFails(entry('bob', { name: 'bob', xp: 60, email: 'bob@test.com' }));
+  await assertFails(entry('bob', { name: 'bob' }));
+});
+test('rankings: players without XP and admins are not listed', async () => {
+  await rankedBob({ xp: 0 });
+  await assertFails(entry('bob', { name: 'bob', xp: 0 }));
+  await rankedBob({ xp: 60, role: 'admin' });
+  await assertFails(entry('bob', { name: 'bob', xp: 60 }));
+});
+test('rankings: nobody can write or delete another player\'s entry', async () => {
+  await rankedBob({ xp: 60 });
+  await seed('rankings/bob', { name: 'bob', xp: 60 });
+  await assertFails(entry('carol', { name: 'bob', xp: 60 }));
+  await assertFails(db('carol').doc('rankings/bob').delete());
+});
+test('rankings: signed-in players list the top 50 and count who is ahead, signed-out users cannot', async () => {
+  await seed('rankings/bob', { name: 'bob', xp: 60 });
+  await seed('rankings/carol', { name: 'carol', xp: 90 });
+  const top = (uid) => db(uid).collection('rankings').orderBy('xp', 'desc').limit(50).get();
+  const s = await assertSucceeds(top('dave'));
+  if (s.docs.map((d) => d.id).join() !== 'carol,bob') throw new Error('wrong order');
+  const c = await assertSucceeds(getCountFromServer(db('dave').collection('rankings').where('xp', '>', 60)._delegate));
+  if (c.data().count !== 1) throw new Error(`expected 1, got ${c.data().count}`);
+  await assertFails(top(null));
+});
+test('rankings: the entry is deleted with the account, even when there is none', async () => {
+  for (const listed of [true, false]) {
+    await rankedBob({ xp: 60 });
+    if (listed) await seed('rankings/bob', { name: 'bob', xp: 60 });
+    const d = db('bob'); const b = d.batch();
+    b.delete(d.doc('users/bob')); b.delete(d.doc('rankings/bob'));
+    await assertSucceeds(b.commit());
+  }
+});
+test('rankings: a suspended player cannot publish, and an admin can delete the entry', async () => {
+  await rankedBob({ xp: 60, status: 'suspended' });
+  await seed('rankings/bob', { name: 'bob', xp: 50 });
+  await assertFails(entry('bob', { name: 'bob', xp: 60 }));
+  await assertSucceeds(db('admin').doc('rankings/bob').delete());
+});
+test('rankings: a profile cannot be deleted while its entry remains', async () => {
+  await rankedBob({ xp: 60 });
+  await seed('rankings/bob', { name: 'bob', xp: 60 });
+  await assertFails(db('bob').doc('users/bob').delete());
+});
+// The same query as FirestoreProgressService.syncRankingsWithAccountStatus.
+const blockedPlayers = (uid) => db(uid).collection('users').where('status', 'in', ['suspended', 'removed']);
+test('rankings: a blocked player is taken off, and put back by the admin app when reactivated', async () => {
+  for (const status of ['suspended', 'removed']) {
+    await rankedBob({ xp: 60 });
+    await assertSucceeds(entry('bob', { name: 'bob', xp: 60 }));
+    const admin = db('admin'); let stop; let removed; let restored; let failed;
+    const takenOff = new Promise((resolve, reject) => { removed = resolve; failed = reject; });
+    const putBack = new Promise((resolve, reject) => { restored = resolve; const f = failed; failed = (e) => { f(e); reject(e); }; });
+    putBack.catch(() => {});
+    stop = blockedPlayers('admin').onSnapshot((s) => s.docChanges().forEach(async (c) => {
+      const ranking = admin.doc(`rankings/${c.doc.id}`);
+      try {
+        if (c.type === 'added') { await ranking.delete(); removed(); }
+        if (c.type === 'removed') {
+          const profile = (await admin.doc(`users/${c.doc.id}`).get({ source: 'server' })).data();
+          await ranking.set({ name: profile.fullName, xp: profile.xp }); restored();
+        }
+      } catch (e) { failed(e); }
+    }), (e) => failed(e));
+    await assertSucceeds(admin.doc('users/bob').update({ status, statusReason: 'Spam' }));
+    await takenOff;
+    if ((await db('carol').doc('rankings/bob').get()).exists) throw new Error('still listed');
+    await assertFails(entry('bob', { name: 'bob', xp: 60 }));
+    await assertSucceeds(admin.doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+    await putBack; stop();
+    const back = (await db('carol').doc('rankings/bob').get()).data();
+    if (back?.xp !== 60 || back?.name !== 'bob') throw new Error('not put back with the same XP');
+  }
+});
+test('rankings: an admin cannot change XP or names, or list a blocked player or an admin', async () => {
+  await rankedBob({ xp: 60 });
+  await assertFails(entry('admin', { name: 'bob', xp: 9999 }));
+  await assertFails(entry('admin', { name: 'Someone', xp: 60 }));
+  for (const status of ['suspended', 'removed']) {
+    await rankedBob({ xp: 60, status });
+    await assertFails(entry('admin', { name: 'bob', xp: 60 }));
+  }
+  await seed('users/admin', { role: 'admin', status: 'active', fullName: 'admin', xp: 60 });
+  await assertFails(db('admin').doc('rankings/admin').set({ name: 'admin', xp: 60 }));
+});
+test('rankings: players cannot list blocked accounts', () => assertFails(blockedPlayers('bob').get()));
+
 // Opens the lobby like the app: reserve joinCodes/{code} and update the challenge in one transaction.
 const openLobby = (uid, id, code, extra = {}) => {
   const d = db(uid);

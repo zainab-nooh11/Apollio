@@ -13,6 +13,7 @@ import SwiftUI
 /// Only a signed-in player opens the main tabs; admins stay in the admin flow.
 struct RootView: View {
     @Environment(SessionManager.self) private var session
+    @Environment(AppServices.self) private var services
 
     @State private var hasFinishedLaunch = false
     @State private var showsAdminFlow = false
@@ -62,6 +63,12 @@ struct RootView: View {
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.35), value: screen)
         .task { await finishLaunch() }
+        // While an admin is signed in: players they suspend or remove leave the Rankings, and
+        // return when reactivated.
+        .task(id: session.currentUser?.role) {
+            guard session.currentUser?.role == .admin else { return }
+            await services.progress.syncRankingsWithAccountStatus()
+        }
         // An admin suspended or removed the account: SessionManager has already signed out.
         .alert(forcedSignOutTitle, isPresented: showsForcedSignOut) {
             Button("Contact Support") {
