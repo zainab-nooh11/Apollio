@@ -14,6 +14,8 @@ struct MainTabView: View {
     @State private var selection: AppTab = .home
     /// Home tab path, so the host flow (Features 2–4) can return to My Challenges.
     @State private var hostNavigator = HostNavigator()
+    /// Changes when a button opens Profile, so it starts at the main screen, not where it was left.
+    @State private var profileVisit = 0
     @Environment(AppServices.self) private var services
     @Environment(SessionManager.self) private var session
 
@@ -29,6 +31,7 @@ struct MainTabView: View {
                         NavigationStack {
                             destination(for: tab)
                         }
+                        .id(tab == .profile ? profileVisit : 0)
                     }
                 }
             }
@@ -36,11 +39,19 @@ struct MainTabView: View {
         .environment(\.symbolVariants, .none)
         .tint(Color.appPrimaryButton)
         .environment(hostNavigator)
-        .environment(\.selectTab, SelectTabAction { selection = $0 })
+        .environment(\.selectTab, SelectTabAction { tab in
+            if tab == .profile { profileVisit += 1 }
+            selection = tab
+        })
         // At launch and after a rename: quizzes and challenges show the current name.
         .task(id: session.currentUser?.fullName) {
             guard let user = session.currentUser else { return }
             await CopiedNameSync.run(for: user, quizzes: services.quizzes, challenges: services.challenges)
+        }
+        // At launch, after a rename and after earning XP: keeps the player's Rankings entry current.
+        .task(id: session.currentUser.map { "\($0.id)|\($0.fullName)|\($0.xp)" }) {
+            guard let user = session.currentUser, user.xp > 0 else { return }
+            try? await services.progress.publishRanking(userId: user.id)
         }
     }
 
