@@ -15,4 +15,16 @@ final class MockProgressService: ProgressService {
     func plays(userId: String, limit: Int) async throws -> [PlayRecord] {
         userId == "player-001" ? Array(PlayRecord.samples.prefix(limit)) : []
     }
+
+    func publishRanking(userId: String) async throws {}
+
+    func topPlayers(limit: Int) async throws -> [PlayerRanking] {
+        Array(PlayerRanking.samples.sorted { $0.xp > $1.xp }.prefix(limit))
+    }
+
+    func playerCount(withMoreXPThan xp: Int) async throws -> Int {
+        PlayerRanking.samples.count { $0.xp > xp }
+    }
+
+    func syncRankingsWithAccountStatus() async {}
 }

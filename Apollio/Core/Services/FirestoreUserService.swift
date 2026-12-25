@@ -94,10 +94,11 @@ final class FirestoreUserService {
         try await users.document(userId).updateData(["photo": photo ?? FieldValue.delete()])
     }
 
-    /// Deletes the profile and its history, and frees its username (used when deleting an account).
+    /// Deletes the profile, its history and its Rankings entry, and frees its username (used when deleting an account).
     func deleteUser(_ user: AppUser) async throws {
         let batch = db.batch()
         batch.deleteDocument(users.document(user.id))
+        batch.deleteDocument(db.collection("rankings").document(user.id))
         if !user.username.isEmpty {
             batch.deleteDocument(usernames.document(user.username))
         }
