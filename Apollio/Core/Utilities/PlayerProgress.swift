@@ -20,7 +20,10 @@ nonisolated struct PlayerProgress: Equatable, Sendable {
     var challengesPlayed = 0
     var challengesWon = 0
 
-    var level: Int { xp / Self.xpPerLevel + 1 }
+    var level: Int { Self.level(forXP: xp) }
+
+    /// The only level formula in the app: profiles, Rankings and badges all use it.
+    static func level(forXP xp: Int) -> Int { xp / xpPerLevel + 1 }
 
     /// Adds one finished challenge.
     mutating func add(xpEarned: Int, rank: Int, score: Int, playedAt: Date) {
@@ -58,7 +61,6 @@ extension AppUser {
     /// Copies the progress fields from a newer version of the same profile.
     mutating func takeProgress(from newer: AppUser) {
         xp = newer.xp
-        level = newer.level
         streak = newer.streak
         longestStreak = newer.longestStreak
         lastPlayedDay = newer.lastPlayedDay

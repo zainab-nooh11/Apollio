@@ -48,7 +48,6 @@ final class MockAuthService: AuthService {
     private static let demoPlayer: AppUser = {
         var user = AppUser(id: "player-001", fullName: "Alex Kareem", username: "alex", email: "player@apollio.com")
         user.xp = 145
-        user.level = 2
         user.streak = 3
         user.longestStreak = 3
         user.lastPlayedDay = PlayerProgress.day(of: .now)
