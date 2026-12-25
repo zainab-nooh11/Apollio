@@ -52,7 +52,7 @@ Without `GoogleService-Info.plist`, the app uses in-memory mocks with sample dat
 | status | `"active"` \| `"suspended"` \| `"removed"` | Rule: admins only. `removed` is a soft delete (the app can't delete someone else's login on Spark). Login rejects suspended and removed accounts |
 | statusReason | string? | Why the account was suspended or removed, shown at login. Rule: admins only, at most 200 characters. Delete it when reactivating |
 | isGuest | bool | Reserved for guest play (not built) |
-| xp, level, streak | int | Start at 0, 1, 0. Change only when a finished challenge is claimed (see Progress). `level` = `xp / 100 + 1` |
+| xp, level, streak | int | Start at 0, 1, 0. Change only when a finished challenge is claimed (see Progress). `level` = `xp / 100 + 1`. The app always works the level out from `xp` (`PlayerProgress.level(forXP:)`); the saved `level` is only checked by the rules |
 | longestStreak, lastPlayedDay, challengesPlayed | int? | Missing until the first claim. `lastPlayedDay` is the Bahrain day number (days since 1970, UTC+3) |
 | lastPlayId | string? | The last claimed challenge. Used by the rules to check the claim |
 | photo | bytes? | Profile picture, a 320×320 JPEG. Rule: owner only, at most 60,000 bytes |
@@ -78,6 +78,15 @@ The player's history, one document per finished challenge: `name`, `categoryName
 - **Claiming** (`ProgressService.claimResults`): the player's app finds finished challenges by `playerIds`, then writes the `plays/` document and the new totals in one transaction. The rules check both against the results, so XP can't be invented or added twice. Home and Profile do this when they open, so nothing is lost if the app was closed.
 - **Badges** (`Achievement`): First Steps (1 challenge), On a Roll (3-day streak), First Laurel (1 win), Rising Scholar (level 5), Week Warrior (7-day streak), Laurel Champion (5 wins). Worked out from these totals; nothing extra is stored.
 - Challenges completed before 20 Dec 2026 have no `playerIds`, so they don't count.
+
+### `rankings/{uid}` (`PlayerRanking`)
+
+The global Rankings (top 50 by XP, opened from Profile). Fields: `name`, `xp`, a public copy of the player's `fullName` and `xp`, because profiles are private. The level is worked out from the XP.
+
+- **Written by the player's app** (`ProgressService.publishRanking`) at launch, after a rename, after earning XP and when Rankings opens. Rule: both values must equal the saved profile. Players with 0 XP and admins aren't listed.
+- **Read** by every registered user. Ties share a rank (1, 2, 2, 4). A player outside the top 50 sees their position from a count query. No index needed.
+- **Deleted with the account**, in the same batch. Rule: a profile can't be deleted while its entry remains.
+- **Suspended and removed players** are taken off automatically, and reactivated ones are put back with their saved XP: while an admin is signed in, `RootView` runs `ProgressService.syncRankingsWithAccountStatus`, which listens only to blocked accounts. User Management needs no extra code. Rule: an admin can write only an exact copy of an active player's profile. For changes made in the console with no admin signed in, a blocked player is taken off when an admin next signs in, and a reactivated one returns when they open the app.
 
 ### `users/{uid}/warnings/{id}` (`UserWarning`)
 
