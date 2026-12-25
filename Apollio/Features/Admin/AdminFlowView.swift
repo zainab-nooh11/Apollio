@@ -14,8 +14,10 @@ final class AdminSession {
     private(set) var admin: AdminUser?
     let authService: any AdminAuthService
 
-    init(authService: any AdminAuthService) {
+    /// - Parameter initialAdmin: An admin who is already signed in (restored session). Skips the login screen.
+    init(authService: any AdminAuthService, initialAdmin: AdminUser? = nil) {
         self.authService = authService
+        self.admin = initialAdmin
     }
 
     func signIn(_ admin: AdminUser) {
@@ -40,18 +42,18 @@ struct AdminFlowView: View {
     private let settingsService: any AdminSettingsService
     private let onLoginAsPlayer: () -> Void
 
-    // Swap the defaults for FirebaseAdminAuthService() (and a Firestore-backed
-    // stats service) once Firebase is configured in the app.
+    // statsService / contentService: leave them out to use Firestore (when Firebase is on) or the demo data.
     init(
         authService: any AdminAuthService = MockAdminAuthService(),
-        statsService: any AdminStatsService = MockAdminStatsService(),
-        contentService: any AdminContentService = MockAdminContentService(),
+        statsService: (any AdminStatsService)? = nil,
+        contentService: (any AdminContentService)? = nil,
         settingsService: any AdminSettingsService = MockAdminSettingsService(),
+        initialAdmin: AdminUser? = nil,
         onLoginAsPlayer: @escaping () -> Void = {}
     ) {
-        _session = State(initialValue: AdminSession(authService: authService))
-        self.statsService = statsService
-        self.contentService = contentService
+        _session = State(initialValue: AdminSession(authService: authService, initialAdmin: initialAdmin))
+        self.statsService = statsService ?? AdminServiceFactory.stats()
+        self.contentService = contentService ?? AdminServiceFactory.content()
         self.settingsService = settingsService
         self.onLoginAsPlayer = onLoginAsPlayer
     }
@@ -81,11 +83,9 @@ struct AdminFlowView: View {
         }
         .animation(.default, value: session.admin)
         .appAppearance()   // language, theme and text size from Settings
+        .task { await WordFilterStore.shared.load(from: settingsService) }   // the bad words list for the word filter
     }
 }
-
-//to login everythime: admin@apollio.com
-//password to login: Admin123!
 
 #Preview {
     AdminFlowView()

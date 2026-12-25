@@ -20,13 +20,16 @@ final class AppServices {
     let reports: any ReportService
     /// Challenges the user hosts (Features 2–4).
     let challenges: any ChallengeService
+    /// XP, streak, wins and history (Feature 10).
+    let progress: any ProgressService
 
     init(quizzes: any QuizService, categories: any CategoryService, reports: any ReportService,
-         challenges: any ChallengeService) {
+         challenges: any ChallengeService, progress: any ProgressService) {
         self.quizzes = quizzes
         self.categories = categories
         self.reports = reports
         self.challenges = challenges
+        self.progress = progress
     }
 
     /// Firebase services, or mocks when GoogleService-Info.plist is missing.
@@ -35,12 +38,13 @@ final class AppServices {
         return AppServices(quizzes: FirestoreQuizService(),
                            categories: FirestoreCategoryService(),
                            reports: FirestoreReportService(),
-                           challenges: FirestoreChallengeService())
+                           challenges: FirestoreChallengeService(),
+                           progress: FirestoreProgressService())
     }
 
     /// Fresh in-memory services with sample data, for SwiftUI previews.
     static var preview: AppServices {
         AppServices(quizzes: MockQuizService(), categories: MockCategoryService(), reports: MockReportService(),
-                    challenges: MockChallengeService())
+                    challenges: MockChallengeService(), progress: MockProgressService())
     }
 }

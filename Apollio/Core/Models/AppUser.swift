@@ -18,7 +18,7 @@ enum UserRole: String, Codable, Sendable {
 /// The signed-in user, shared by every feature.
 /// Stored in Firestore as users/{uid}: the document ID is the Firebase Auth UID,
 /// so `id` itself is not saved as a field. See FIREBASE_SCHEMA.md.
-struct AppUser: Identifiable, Equatable, Codable, Sendable {
+struct AppUser: Identifiable, Hashable, Codable, Sendable {
     /// Account state, set by administrators.
     /// `removed` is a soft delete: the app can't delete another person's
     /// login on the free plan, so the account is blocked instead.
@@ -27,7 +27,7 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
     }
 
     /// Totals shown on the Profile screen (Feature 10).
-    struct Stats: Equatable, Codable, Sendable {
+    struct Stats: Hashable, Codable, Sendable {
         var challengesWon = 0
         var challengesCreated = 0
         var quizzesCreated = 0
@@ -40,12 +40,25 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
     var email: String
     var role: UserRole = .player
     var status: Status = .active
+    /// Why an admin suspended or removed the account, shown at login. Only admins set it.
+    var statusReason: String?
     /// Reserved for guest play (anonymous sign-in), which isn't built yet.
     var isGuest = false
-    var xp = 0
-    var level = 1
+    var xp = 0 {
+        didSet { level = PlayerProgress.level(forXP: xp) }
+    }
+    /// Always worked out from the XP, so every screen shows the same level. Still saved in
+    /// Firestore (the rules check it), but the saved value isn't used for display.
+    private(set) var level = 1
     var streak = 0
     var stats = Stats()
+    // Progress added by Feature 10. Optional, so older profiles load and sign-up doesn't send them.
+    var longestStreak: Int?
+    /// The Bahrain day of the last counted challenge (see PlayerProgress.day).
+    var lastPlayedDay: Int?
+    var challengesPlayed: Int?
+    /// Profile picture: a small JPEG (see ProfilePhoto), nil for none.
+    var photo: Data?
     var reportCount = 0
     /// Set by the server when the account is created.
     var createdAt: Date?
@@ -63,8 +76,9 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
     // in the Firebase console (e.g. the first admin) still load.
 
     enum CodingKeys: String, CodingKey {
-        case id, fullName, username, email, role, status, isGuest
+        case id, fullName, username, email, role, status, statusReason, isGuest
         case xp, level, streak, stats, reportCount, createdAt
+        case longestStreak, lastPlayedDay, challengesPlayed, photo
     }
 
     init(from decoder: Decoder) throws {
@@ -75,9 +89,14 @@ struct AppUser: Identifiable, Equatable, Codable, Sendable {
         email = try c.decodeIfPresent(String.self, forKey: .email) ?? ""
         role = try c.decodeIfPresent(UserRole.self, forKey: .role) ?? .player
         status = try c.decodeIfPresent(Status.self, forKey: .status) ?? .active
+        statusReason = try c.decodeIfPresent(String.self, forKey: .statusReason)
         isGuest = try c.decodeIfPresent(Bool.self, forKey: .isGuest) ?? false
         xp = try c.decodeIfPresent(Int.self, forKey: .xp) ?? 0
-        level = try c.decodeIfPresent(Int.self, forKey: .level) ?? 1
+        level = PlayerProgress.level(forXP: xp)
+        longestStreak = try c.decodeIfPresent(Int.self, forKey: .longestStreak)
+        lastPlayedDay = try c.decodeIfPresent(Int.self, forKey: .lastPlayedDay)
+        challengesPlayed = try c.decodeIfPresent(Int.self, forKey: .challengesPlayed)
+        photo = try c.decodeIfPresent(Data.self, forKey: .photo)
         streak = try c.decodeIfPresent(Int.self, forKey: .streak) ?? 0
         stats = try c.decodeIfPresent(Stats.self, forKey: .stats) ?? Stats()
         reportCount = try c.decodeIfPresent(Int.self, forKey: .reportCount) ?? 0

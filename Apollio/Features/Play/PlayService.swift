@@ -32,6 +32,18 @@ protocol PlayService: Sendable {
     /// Sends all answers. The server calculates points and XP and returns the result.
     func submit(answers: [SubmittedAnswer], for challenge: Challenge) async throws -> ChallengeResult
 
+    // MARK: Standings (shared `Challenge` fields, saved by the host)
+
+    /// The current user's ID in `standings` and `results` (their UID), to highlight their row.
+    var playerID: String { get }
+
+    /// The challenge with the standings after the question just answered (`rankedStandings`).
+    /// `answers` (so far) are only for sample data: the real standings come from the host.
+    func challenge(_ challenge: Challenge, afterAnswers answers: [SubmittedAnswer]) async throws -> Challenge
+
+    /// The finished challenge with its final results (`leaderboard`).
+    func completedChallenge(_ challenge: Challenge) async throws -> Challenge
+
     /// Final leaderboard of the challenge (the current user is marked with isMe).
     func leaderboard(for challenge: Challenge) async throws -> [LeaderboardEntry]
 }

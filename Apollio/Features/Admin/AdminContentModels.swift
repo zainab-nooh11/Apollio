@@ -9,13 +9,20 @@ import Foundation
 
 // MARK: - Users
 
-enum UserStatus: Sendable {
-    case active, suspended, reported
+/// What is saved in Firestore for a player (same three values as `AppUser.Status`).
+nonisolated enum UserStatus: Hashable, Sendable {
+    case active, suspended, removed
+}
+
+/// What the admin sees next to a player. "Reported" is not saved: it means `reportCount > 0`.
+nonisolated enum UserDisplayStatus: Hashable, Sendable {
+    case active, suspended, removed, reported
 
     var title: String {
         switch self {
         case .active:    "Active"
         case .suspended: "Suspended"
+        case .removed:   "Removed"
         case .reported:  "Reported"
         }
     }
@@ -36,12 +43,12 @@ enum UserFilter: CaseIterable, Identifiable, Hashable {
         }
     }
 
-    func includes(_ status: UserStatus) -> Bool {
+    func includes(_ user: ManagedUser) -> Bool {
         switch self {
         case .all:       true
-        case .active:    status == .active
-        case .suspended: status == .suspended
-        case .reported:  status == .reported
+        case .active:    user.status == .active
+        case .suspended: user.status == .suspended
+        case .reported:  user.reports > 0 && user.status != .removed
         }
     }
 }
@@ -51,20 +58,37 @@ struct ManagedUser: Identifiable, Hashable, Sendable {
     var name: String
     var username: String
     var email: String
+    /// The saved status (active, suspended or removed).
     var status: UserStatus
     var level: Int
     var challengesMade: Int
     var reports: Int
     var joined: Date
+
+    /// The word shown in the lists: removed and suspended win, then Reported, otherwise Active.
+    var displayStatus: UserDisplayStatus {
+        switch status {
+        case .removed:   .removed
+        case .suspended: .suspended
+        case .active:    reports > 0 ? .reported : .active
+        }
+    }
 }
 
 // MARK: - Quizzes and questions
 
-enum QuizStatus: Sendable {
-    case active, reported, removed
+/// What is saved in Firestore for a quiz (same three values as `Quiz.Status`).
+nonisolated enum QuizStatus: Hashable, Sendable {
+    case draft, published, removed
+}
+
+/// What the admin sees next to a quiz. "Reported" is not saved: it means `reportCount > 0`.
+nonisolated enum QuizDisplayStatus: Hashable, Sendable {
+    case draft, active, reported, removed
 
     var title: String {
         switch self {
+        case .draft:    "Draft"
         case .active:   "Active"
         case .reported: "Reported"
         case .removed:  "Removed"
@@ -87,12 +111,12 @@ enum QuizFilter: CaseIterable, Identifiable, Hashable {
         }
     }
 
-    func includes(_ status: QuizStatus) -> Bool {
+    func includes(_ quiz: ManagedQuiz) -> Bool {
         switch self {
         case .all:      true
-        case .active:   status == .active
-        case .reported: status == .reported
-        case .removed:  status == .removed
+        case .active:   quiz.status == .published && quiz.reports == 0
+        case .reported: quiz.reports > 0 && quiz.status != .removed
+        case .removed:  quiz.status == .removed
         }
     }
 }
@@ -113,6 +137,15 @@ struct ManagedQuiz: Identifiable, Hashable, Sendable {
     var challenges: Int
     var reports: Int
     var questions: [ManagedQuestion]
+
+    /// The word shown in the lists: Removed and Draft win, then Reported, otherwise Active.
+    var displayStatus: QuizDisplayStatus {
+        switch status {
+        case .removed:   .removed
+        case .draft:     .draft
+        case .published: reports > 0 ? .reported : .active
+        }
+    }
 
     /// "1 question", "12 questions"
     var questionCountText: String {
@@ -207,6 +240,77 @@ struct ManagedCategory: Identifiable, Hashable, Sendable {
     }
 }
 
+// MARK: - Reports
+
+/// What was reported.
+nonisolated enum ReportTargetKind: Hashable, Sendable {
+    case question, quiz, challenge, user
+
+    var title: String {
+        switch self {
+        case .question:  "Question"
+        case .quiz:      "Quiz"
+        case .challenge: "Challenge"
+        case .user:      "Player"
+        }
+    }
+}
+
+/// Who made the report: players, or the word filter (it reports offensive words like a player).
+nonisolated enum ReportSource: Hashable, Sendable {
+    case players, wordFilter
+}
+
+/// The two tabs above the reports list: Open / Resolved.
+enum ReportTab: CaseIterable, Identifiable, Hashable {
+    case open, resolved
+
+    var id: Self { self }
+}
+
+struct ManagedReport: Identifiable, Hashable, Sendable {
+    let id: String
+    var targetKind: ReportTargetKind
+    /// The id of the question, quiz, challenge or player that was reported.
+    var targetID: String
+    /// For a reported question: the quiz it belongs to.
+    var quizID: String?
+    var title: String
+    /// Short and lowercase, for the list: "wrong answer".
+    var reason: String
+    /// A full sentence, for the details screen: "Answer may be wrong".
+    var note: String
+    var source: ReportSource
+    var playerCount: Int
+    var isResolved: Bool
+    var notifyCreator: Bool
+
+    /// "Question · 2 players: wrong answer"  or  "Question · caught by the word filter: offensive word"
+    var listSubtitle: String {
+        switch source {
+        case .wordFilter:
+            return "\(targetKind.title) · caught by the word filter: \(reason)"
+        case .players:
+            let who = playerCount > 1 ? "\(playerCount) players: " : ""
+            return "\(targetKind.title) · \(who)\(reason)"
+        }
+    }
+
+    /// "Reported by 2 players"
+    var reportedByText: String {
+        switch source {
+        case .wordFilter: "Reported by the word filter"
+        case .players: "Reported by \(playerCount) player\(playerCount == 1 ? "" : "s")"
+        }
+    }
+
+    /// The word on the right of each row.
+    var tagTitle: String {
+        if isResolved { return "Resolved" }
+        return source == .wordFilter ? "Filter" : "Open"
+    }
+}
+
 // MARK: - Navigation values (what gets pushed on the dashboard's NavigationStack)
 
 struct UserDetailRoute: Hashable { let userID: String }
@@ -217,6 +321,7 @@ struct QuestionFormRoute: Hashable { let quizID: String; let questionID: String?
 struct ChallengeDetailRoute: Hashable { let challengeID: String }
 /// `categoryID == nil` means "add a new category".
 struct CategoryFormRoute: Hashable { let categoryID: String? }
+struct ReviewReportRoute: Hashable { let reportID: String }
 
 enum AdminContentError: LocalizedError {
     case notFound

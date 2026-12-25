@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// Logic of the live question screen: loading questions, countdown, answering and submitting.
+/// Logic of the live question screen: loading questions, timer, answering and submitting.
 /// It does not calculate points. The server does that when the answers are submitted.
 @Observable
 @MainActor
@@ -16,33 +16,60 @@ final class LiveQuestionViewModel {
     private(set) var questions: [QuizQuestion] = []
     private(set) var index = 0
     private(set) var selected: Int?
-    private(set) var secondsLeft: Int
+    /// With a time limit: seconds left (counts down).
+    /// Without a time limit: seconds elapsed (counts up).
+    private(set) var seconds: Int
     private(set) var phase: Phase = .answering
     private(set) var isSubmitting = false
     private(set) var submitFailed = false
+    /// The standings after the current question, from the shared challenge. nil until they load.
+    private(set) var standings: [PlayerStanding]?
+    private(set) var standingsFailed = false
 
     private let service: any PlayService
     private var answers: [SubmittedAnswer] = []
     private var timerTask: Task<Void, Never>?
 
-    /// The shared Challenge uses nil for "no time limit". Until the live game is connected
-    /// (Stage 5), this preview flow keeps a 20-second countdown in that case.
-    private var secondsPerQuestion: Int { challenge.secondsPerQuestion ?? 20 }
+    /// nil means the creator chose "None" (no time limit).
+    private var limit: Int? { challenge.secondsPerQuestion }
 
     init(challenge: Challenge, service: any PlayService) {
         self.challenge = challenge
         self.service = service
-        self.secondsLeft = challenge.secondsPerQuestion ?? 20
+        self.seconds = challenge.secondsPerQuestion ?? 0
     }
 
     // MARK: Derived state for the view
 
-    /// The current question, or nil while loading.
     var question: QuizQuestion? { questions.indices.contains(index) ? questions[index] : nil }
     var total: Int { questions.count }
     var progress: Double { questions.isEmpty ? 0 : Double(index + 1) / Double(questions.count) }
     var isAnswered: Bool { phase != .answering }
-    var timerText: String { String(format: "%02d:%02d", secondsLeft / 60, secondsLeft % 60) }
+    var timerText: String { String(format: "%02d:%02d", seconds / 60, seconds % 60) }
+
+    /// The current user's row in the standings.
+    var playerID: String { service.playerID }
+    /// "Standings after question 3" (same wording as the host's screen)
+    var standingsTitle: String { "Standings after question \(index + 1)" }
+
+    // MARK: Standings
+
+    /// Gets the standings once the current question is answered or its time is up.
+    func loadStandings() async {
+        guard isAnswered, standings == nil else { return }
+        standingsFailed = false
+        let question = index
+        do {
+            let updated = try await service.challenge(challenge, afterAnswers: answers)
+            // The player may have moved on while they loaded.
+            guard index == question, isAnswered else { return }
+            standings = updated.rankedStandings
+        } catch is CancellationError {
+            // The view went away while loading.
+        } catch {
+            if index == question { standingsFailed = true }
+        }
+    }
 
     // MARK: Loading
 
@@ -86,11 +113,17 @@ final class LiveQuestionViewModel {
     /// Runs every second. Does nothing once the question was answered or time is up.
     private func tick() {
         guard phase == .answering else { return }
-        secondsLeft -= 1
-        if secondsLeft <= 0 {
-            secondsLeft = 0
+
+        guard let limit else {
+            seconds += 1            // No time limit: just count up.
+            return
+        }
+
+        seconds -= 1
+        if seconds <= 0 {
+            seconds = 0
             phase = .timeUp
-            record(selected: nil, seconds: secondsPerQuestion)
+            record(selected: nil, seconds: limit)
         }
     }
 
@@ -100,7 +133,8 @@ final class LiveQuestionViewModel {
     func select(_ option: Int) {
         guard phase == .answering, let question else { return }
         selected = option
-        record(selected: option, seconds: secondsPerQuestion - secondsLeft)
+        let taken = limit.map { $0 - seconds } ?? seconds
+        record(selected: option, seconds: taken)
         phase = (option == question.correctIndex) ? .correct : .wrong
     }
 
@@ -110,8 +144,10 @@ final class LiveQuestionViewModel {
         if index + 1 < questions.count {
             index += 1
             selected = nil
-            secondsLeft = secondsPerQuestion
+            seconds = limit ?? 0
             phase = .answering
+            standings = nil
+            standingsFailed = false
             return nil
         }
 

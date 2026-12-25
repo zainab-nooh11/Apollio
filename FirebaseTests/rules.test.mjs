@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
+import { getCountFromServer } from 'firebase/firestore';
 
 const FV = firebase.firestore.FieldValue;
 const TS = firebase.firestore.Timestamp;
@@ -88,6 +89,222 @@ test('users: player cannot read another profile', () => assertFails(db('bob').do
 test('users: admin reads any profile', () => assertSucceeds(db('admin').doc('users/alice').get()));
 test('users: player cannot make themselves admin', () => assertFails(db('bob').doc('users/bob').update({ role: 'admin' })));
 
+// ── Profile (Feature 10)
+const count = (uid, collection, field, owner) =>
+  getCountFromServer(db(uid).collection(collection).where(field, '==', owner)._delegate);
+test('profile: player counts their own quizzes, drafts included', async () => {
+  const s = await assertSucceeds(count('alice', 'quizzes', 'ownerId', 'alice'));
+  if (s.data().count !== 3) throw new Error(`expected 3, got ${s.data().count}`);
+});
+test('profile: player counts the challenges they host', async () => {
+  const s = await assertSucceeds(count('alice', 'challenges', 'hostId', 'alice'));
+  if (s.data().count !== 4) throw new Error(`expected 4, got ${s.data().count}`);
+});
+test('profile: player cannot count someone else\'s quizzes', () => assertFails(count('bob', 'quizzes', 'ownerId', 'alice')));
+// The same writes as FirestoreUserService.updateProfile: reserve the new username, save, release the old one.
+const rename = async (uid, to, { from = uid, release = true, reserve = true } = {}) => {
+  await seed(`usernames/${from}`, { uid });
+  const d = db(uid); const b = d.batch();
+  if (reserve) b.set(d.doc(`usernames/${to}`), { uid });
+  b.set(d.doc(`users/${uid}`), { fullName: 'New Name', username: to }, { merge: true });
+  if (release) b.delete(d.doc(`usernames/${from}`));
+  return b.commit();
+};
+test('profile: player changes name and username, and the old username is free again', async () => {
+  await assertSucceeds(rename('bob', 'bob.new_1'));
+  await assertSucceeds(db('carol').doc('usernames/bob').set({ uid: 'carol' }));
+});
+test('profile: player changes only the name', async () => {
+  await seed('usernames/bob', { uid: 'bob' });
+  await assertSucceeds(db('bob').doc('users/bob').update({ fullName: 'Bob B' }));
+});
+test('profile: a taken username is rejected', async () => {
+  await seed('usernames/carol', { uid: 'carol' });
+  await assertFails(rename('bob', 'carol'));
+});
+test('profile: a username must be reserved', () => assertFails(rename('bob', 'bobby', { reserve: false })));
+test('profile: usernames with capitals, spaces or under 3 characters are rejected', async () => {
+  for (const name of ['Bobby', 'bob by', 'bo']) await assertFails(rename('bob', name));
+});
+test('profile: player cannot release someone else\'s username', async () => {
+  await seed('usernames/carol', { uid: 'carol' });
+  await assertFails(db('bob').doc('usernames/carol').delete());
+});
+test('profile: player cannot change another profile, or their own XP, level or streak', async () => {
+  await seed('usernames/bob', { uid: 'bob' });
+test('profile: a name over 50 characters or empty is rejected', async () => {
+  await seed('usernames/bob', { uid: 'bob' });
+  for (const fullName of ['', 'x'.repeat(51)]) await assertFails(db('bob').doc('users/bob').update({ fullName }));
+});
+// The same writes as after a rename: the name copied into the player's quizzes and challenges.
+test('rename: owner updates the name copied into their quizzes and challenges, in any status', async () => {
+  await seed('challenges/done', challenge({ status: 'completed', playerCount: 2, results: {} }));
+  const d = db('alice'); const b = d.batch();
+  for (const q of ['pubQuiz', 'privQuiz', 'draftQuiz']) b.update(d.doc(`quizzes/${q}`), { ownerName: 'New Name' });
+  for (const c of ['ch1', 'chPrivate', 'live', 'late', 'done']) b.update(d.doc(`challenges/${c}`), { hostName: 'New Name' });
+  await assertSucceeds(b.commit());
+});
+test('rename: nobody else can change those names', async () => {
+  await assertFails(db('bob').doc('quizzes/pubQuiz').update({ ownerName: 'x' }));
+  await assertFails(db('bob').doc('challenges/ch1').update({ hostName: 'x' }));
+});
+
+// ── Profile picture
+const bytes = (size) => firebase.firestore.Blob.fromUint8Array(new Uint8Array(size));
+test('photo: owner saves, replaces and removes a small picture', async () => {
+  const me = db('bob').doc('users/bob');
+  await assertSucceeds(me.update({ photo: bytes(20000) }));
+  await assertSucceeds(me.update({ photo: bytes(60000) }));
+  await assertSucceeds(me.update({ photo: FV.delete() }));
+});
+test('photo: a large picture or text is rejected', async () => {
+  await assertFails(db('bob').doc('users/bob').update({ photo: bytes(60001) }));
+  await assertFails(db('bob').doc('users/bob').update({ photo: 'https://example.com/a.jpg' }));
+});
+test('photo: another player\'s picture cannot be changed', () => assertFails(db('bob').doc('users/carol').update({ photo: bytes(10) })));
+test('photo: cannot be combined with an XP change', () => assertFails(db('bob').doc('users/bob').update({ photo: bytes(10), xp: 5 })));
+
+// ── Progress: XP, level, streak and history (users/{uid}/plays)
+const DAY = 86400000;
+const bahrainDay = (ms) => Math.floor((ms + 3 * 3600000) / DAY);
+const at = (iso) => TS.fromMillis(Date.parse(iso));
+const result = (extra = {}) => ({ name: 'bob', score: 900, correctCount: 1, totalSeconds: 5, rank: 1, xpEarned: 35, ...extra });
+const finish = async (id, { endedAt = at('2026-12-20T12:00:00Z'), bob = {}, status = 'completed' } = {}) => {
+  await seed(`challenges/${id}`, challenge({ status, playerCount: 2, endedAt, playerIds: ['bob', 'carol'],
+    results: { bob: result(bob), carol: result({ name: 'carol', score: 0, correctCount: 0, rank: 2, xpEarned: 10 }) } }));
+  for (const u of ['bob', 'carol']) await seed(`challenges/${id}/players/${u}`, { name: u, isReady: true, hasLeft: false });
+};
+const starting = { xp: 0, level: 1, streak: 0, stats: { challengesWon: 0, challengesCreated: 0, quizzesCreated: 0 } };
+const newPlayer = (uid = 'bob', extra = {}) => seed(`users/${uid}`, { role: 'player', status: 'active', fullName: uid, username: uid, reportCount: 0, ...starting, ...extra });
+// The same writes as FirestoreProgressService: the history entry and the new totals together.
+const claim = async (uid, id, { play = {}, user = {} } = {}) => {
+  let me; let c;
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    me = (await ctx.firestore().doc(`users/${uid}`).get()).data();
+    c = (await ctx.firestore().doc(`challenges/${id}`).get()).data();
+  });
+  const r = c.results?.[uid] ?? result({ rank: 2 });
+  const day = bahrainDay(c.endedAt.toMillis()); const last = me.lastPlayedDay ?? 0;
+  const streak = day <= last ? me.streak : day === last + 1 ? me.streak + 1 : 1;
+  const xp = me.xp + r.xpEarned;
+  const d = db(uid); const b = d.batch();
+  b.set(d.doc(`users/${uid}/plays/${id}`), { name: c.name, categoryName: c.categoryName, score: r.score, correctCount: r.correctCount,
+    questionCount: c.questionCount, rank: r.rank, playerCount: 2, xpEarned: r.xpEarned, playedAt: c.endedAt, ...play });
+  b.update(d.doc(`users/${uid}`), { xp, level: Math.floor(xp / 100) + 1, streak, longestStreak: Math.max(me.longestStreak ?? 0, streak),
+    lastPlayedDay: Math.max(last, day), lastPlayId: id, challengesPlayed: (me.challengesPlayed ?? 0) + 1,
+    'stats.challengesWon': me.stats.challengesWon + (r.rank === 1 && r.score > 0 ? 1 : 0), ...user });
+  return b.commit();
+};
+const me = async (uid = 'bob') => { let d; await env.withSecurityRulesDisabled(async (ctx) => { d = (await ctx.firestore().doc(`users/${uid}`).get()).data(); }); return d; };
+const expectMe = async (expected) => { const d = await me(); for (const [k, v] of Object.entries(expected)) if (d[k] !== v) throw new Error(`${k}: expected ${v}, got ${d[k]}`); };
+
+test('progress: winner claims XP, a win, a streak and a history entry', async () => {
+  await newPlayer(); await finish('g1');
+  await assertSucceeds(claim('bob', 'g1'));
+  await expectMe({ xp: 35, level: 1, streak: 1, longestStreak: 1, challengesPlayed: 1 });
+  if ((await me()).stats.challengesWon !== 1) throw new Error('win not counted');
+});
+test('progress: reaching 100 XP gives level 2', async () => {
+  await newPlayer('bob', { xp: 65 }); await finish('g1');
+  await assertSucceeds(claim('bob', 'g1'));
+  await expectMe({ xp: 100, level: 2 });
+});
+test('progress: a claim corrects a saved level that is behind the XP', async () => {
+  await newPlayer('bob', { xp: 200, level: 1 }); await finish('g1');
+  await assertSucceeds(claim('bob', 'g1'));
+  await expectMe({ xp: 235, level: 3 });
+});
+test('progress: the same challenge cannot be claimed twice', async () => {
+  await newPlayer(); await finish('g1');
+  await assertSucceeds(claim('bob', 'g1'));
+  await assertFails(claim('bob', 'g1'));
+});
+test('progress: streak grows daily in Bahrain time, stays on the same day and restarts after a gap', async () => {
+  await newPlayer();
+  await finish('g1', { endedAt: at('2026-12-20T20:30:00Z') });   // 20 Dec, 23:30 in Bahrain
+  await finish('g2', { endedAt: at('2026-12-20T21:30:00Z') });   // 21 Dec, 00:30 in Bahrain
+  await finish('g3', { endedAt: at('2026-12-21T15:00:00Z') });
+  await finish('g4', { endedAt: at('2026-12-24T15:00:00Z') });
+  for (const [id, streak] of [['g1', 1], ['g2', 2], ['g3', 2], ['g4', 1]]) {
+    await assertSucceeds(claim('bob', id));
+    await expectMe({ streak });
+  }
+  await expectMe({ longestStreak: 2, challengesPlayed: 4 });
+});
+test('progress: an older result claimed late keeps the streak', async () => {
+  await newPlayer();
+  await finish('new'); await finish('old', { endedAt: at('2026-12-10T12:00:00Z') });
+  await assertSucceeds(claim('bob', 'new'));
+  await assertSucceeds(claim('bob', 'old'));
+  await expectMe({ streak: 1, challengesPlayed: 2, lastPlayedDay: bahrainDay(Date.parse('2026-12-20T12:00:00Z')) });
+});
+test('progress: invented totals are rejected', async () => {
+  await newPlayer(); await finish('g1');
+  for (const user of [{ xp: 500, level: 6 }, { level: 9 }, { streak: 7 }, { longestStreak: 7 }, { challengesPlayed: 5 },
+    { 'stats.challengesWon': 5 }, { 'stats.quizzesCreated': 3 }, { role: 'admin' }, { lastPlayedDay: 1 }]) {
+    await assertFails(claim('bob', 'g1', { user }));
+  }
+});
+test('progress: a history entry that differs from the results is rejected', async () => {
+  await newPlayer(); await finish('g1');
+  for (const play of [{ score: 9999 }, { rank: 2 }, { xpEarned: 80 }, { name: 'Other' }, { playedAt: TS.now() }, { extra: 1 }]) {
+    await assertFails(claim('bob', 'g1', { play }));
+  }
+});
+test('progress: last place or a score of 0 is not a win', async () => {
+  await newPlayer(); await finish('g1', { bob: { score: 0, correctCount: 0, xpEarned: 10 } });
+  await assertFails(claim('bob', 'g1', { user: { 'stats.challengesWon': 1 } }));
+  await assertSucceeds(claim('bob', 'g1'));
+});
+test('progress: nothing to claim before the challenge is completed, or from one you did not play', async () => {
+  await newPlayer(); await newPlayer('dave');
+  await finish('live1', { status: 'live' }); await finish('g1');
+  await assertFails(claim('bob', 'live1'));
+  await assertFails(claim('dave', 'g1'));
+});
+test('progress: a result above the maximum XP is rejected, even if the host wrote it', async () => {
+  await newPlayer(); await finish('g1', { bob: { xpEarned: 81 } });
+  await assertFails(claim('bob', 'g1'));
+});
+test('progress: XP needs a history entry, and a history entry needs the XP update', async () => {
+  await newPlayer(); await finish('g1');
+  await assertFails(db('bob').doc('users/bob').update({ xp: 35, lastPlayId: 'g1' }));
+  await assertFails(db('bob').doc('users/bob/plays/g1').set({ name: 'Ch', categoryName: 'General', score: 900, correctCount: 1,
+    questionCount: 1, rank: 1, playerCount: 2, xpEarned: 35, playedAt: at('2026-12-20T12:00:00Z') }));
+});
+test('progress: history is private and cannot be edited or deleted, except with the account', async () => {
+  await newPlayer(); await seed('usernames/bob', { uid: 'bob' }); await finish('g1');
+  await assertSucceeds(claim('bob', 'g1'));
+  await assertSucceeds(db('bob').collection('users/bob/plays').orderBy('playedAt', 'desc').limit(50).get());
+  await assertFails(db('carol').collection('users/bob/plays').get());
+  await assertFails(db('bob').doc('users/bob/plays/g1').update({ score: 1 }));
+  await assertFails(db('bob').doc('users/bob/plays/g1').delete());
+  const d = db('bob'); const b = d.batch();
+  b.delete(d.doc('users/bob')); b.delete(d.doc('usernames/bob')); b.delete(d.doc('users/bob/plays/g1'));
+  await assertSucceeds(b.commit());
+});
+test('progress: a player lists the finished challenges they played, including private ones', async () => {
+  await finish('g1'); await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('challenges/g1').update({ visibility: 'private' }));
+  const mine = (uid, who) => db(uid).collection('challenges').where('playerIds', 'array-contains', who).get();
+  const s = await assertSucceeds(mine('bob', 'bob'));
+  if (s.size !== 1) throw new Error(`expected 1, got ${s.size}`);
+  await assertFails(mine('dave', 'bob'));
+});
+test('progress: a new challenge cannot start with results or players filled in', async () => {
+  for (const extra of [{ results: { bob: result() } }, { playerIds: ['bob'] }, { standings: {} }, { readyAtStart: ['bob', 'carol'] }]) {
+    await assertFails(db('alice').doc('challenges/new').set(challenge({ status: 'draft', ...extra })));
+  }
+  await assertSucceeds(db('alice').doc('challenges/new').set(challenge({ status: 'draft' })));
+});
+test('progress: the host saves who played only while completing the challenge', async () => {
+  await assertSucceeds(db('alice').doc('challenges/live').update({ status: 'completed', answersOpen: false, endedAt: FV.serverTimestamp(),
+    results: { bob: result() }, playerIds: ['bob'] }));
+  await assertFails(db('alice').doc('challenges/live').update({ playerIds: ['bob', 'dave'] }));
+});
+  await assertFails(db('bob').doc('users/carol').update({ fullName: 'x' }));
+  for (const field of ['xp', 'level', 'streak']) await assertFails(db('bob').doc('users/bob').update({ [field]: 99 }));
+});
+
 // ── Creating challenges
 test('create: player hosts a public published quiz', () => assertSucceeds(db('bob').doc('challenges/new').set(challenge({ hostId: 'bob', status: 'draft' }))));
 test('create: cannot host someone else\'s private quiz', () => assertFails(db('bob').doc('challenges/new').set(challenge({ hostId: 'bob', quizId: 'privQuiz' }))));
@@ -157,9 +374,141 @@ test('answer: player cannot read another player\'s answer', () => assertFails(db
 test('answer: host lists all answers for a question', () => assertSucceeds(db('alice').collection('challenges/live/answers').where('questionIndex', '==', 0).get()));
 test('leave live: player sets hasLeft', () => assertSucceeds(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true })));
 
+// ── Live game (Feature 4): standings after each question, ending, leaving
+const standings = { bob: { name: 'bob', score: 900, correctCount: 1, answeredCount: 1, totalSeconds: 2, rank: 1, lastPoints: 900, lastOutcome: 'correct', hasLeft: false } };
+const reveal = (uid, extra = {}) => db(uid).doc('challenges/live').update({ answersOpen: false, revealedAnswerIndex: 0, standings, lastScoredQuestionIndex: 0, ...extra });
+test('live: host closes, reveals and saves the standings after a question', () => assertSucceeds(reveal('alice')));
+test('live: player cannot write standings', () => assertFails(db('bob').doc('challenges/live').update({ standings })));
+test('live: host cannot reveal while answers are still open', () => assertFails(db('alice').doc('challenges/live').update({ revealedAnswerIndex: 0, standings, lastScoredQuestionIndex: 0 })));
+test('live: lastScoredQuestionIndex cannot go backwards', async () => {
+  await assertSucceeds(reveal('alice'));
+  await assertFails(db('alice').doc('challenges/live').update({ lastScoredQuestionIndex: -1 }));
+});
+test('live: standings cannot be written before the challenge is live', () => assertFails(db('alice').doc('challenges/ch1').update({ standings })));
+test('live: final results cannot be changed after completion', async () => {
+  await assertSucceeds(db('alice').doc('challenges/live').update({ status: 'completed', answersOpen: false,
+    results: { bob: { name: 'bob', score: 900, correctCount: 1, totalSeconds: 3, rank: 1, xpEarned: 50 } } }));
+  await assertFails(db('alice').doc('challenges/live').update({ results: { bob: { name: 'bob', score: 9999, correctCount: 1, totalSeconds: 3, rank: 1, xpEarned: 50 } } }));
+});
+test('live: completed challenge cannot go back to live', async () => {
+  await assertSucceeds(db('alice').doc('challenges/live').update({ status: 'completed', answersOpen: false }));
+  await assertFails(db('alice').doc('challenges/live').update({ status: 'live' }));
+});
+test('live: a player who left cannot answer', async () => {
+  await assertSucceeds(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true }));
+  await assertFails(answer('bob'));
+});
+test('live: player cannot mark another player as left', () => assertFails(db('carol').doc('challenges/live/players/bob').update({ hasLeft: true })));
+test('live: player cannot undo leaving', async () => {
+  await assertSucceeds(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true }));
+  await assertFails(db('bob').doc('challenges/live/players/bob').update({ hasLeft: false }));
+});
+test('live: players read the standings in the challenge', () => assertSucceeds(db('bob').doc('challenges/live').get()));
+
 // ── Challenge setup (Feature 2): drafts, settings, opening the lobby
 const seed = (path, data) => env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(path).set(data));
 const draft = (extra = {}) => seed('challenges/draft1', challenge({ status: 'draft', ...extra }));
+// ── Rankings
+const rankedBob = (extra = {}) => seed('users/bob', { role: 'player', status: 'active', fullName: 'bob', username: 'bob', level: 1, ...extra });
+const entry = (uid, data) => db(uid).doc('rankings/bob').set(data);
+test('rankings: a player publishes and updates their own name and XP', async () => {
+  await rankedBob({ xp: 60 });
+  await assertSucceeds(entry('bob', { name: 'bob', xp: 60 }));
+  await rankedBob({ xp: 120, level: 2 });
+  await assertSucceeds(entry('bob', { name: 'bob', xp: 120 }));
+});
+test('rankings: XP or a name that differs from the profile is rejected', async () => {
+  await rankedBob({ xp: 60 });
+  await assertFails(entry('bob', { name: 'bob', xp: 9999 }));
+  await assertFails(entry('bob', { name: 'Someone', xp: 60 }));
+  await assertFails(entry('bob', { name: 'bob', xp: 60, email: 'bob@test.com' }));
+  await assertFails(entry('bob', { name: 'bob' }));
+});
+test('rankings: players without XP and admins are not listed', async () => {
+  await rankedBob({ xp: 0 });
+  await assertFails(entry('bob', { name: 'bob', xp: 0 }));
+  await rankedBob({ xp: 60, role: 'admin' });
+  await assertFails(entry('bob', { name: 'bob', xp: 60 }));
+});
+test('rankings: nobody can write or delete another player\'s entry', async () => {
+  await rankedBob({ xp: 60 });
+  await seed('rankings/bob', { name: 'bob', xp: 60 });
+  await assertFails(entry('carol', { name: 'bob', xp: 60 }));
+  await assertFails(db('carol').doc('rankings/bob').delete());
+});
+test('rankings: signed-in players list the top 50 and count who is ahead, signed-out users cannot', async () => {
+  await seed('rankings/bob', { name: 'bob', xp: 60 });
+  await seed('rankings/carol', { name: 'carol', xp: 90 });
+  const top = (uid) => db(uid).collection('rankings').orderBy('xp', 'desc').limit(50).get();
+  const s = await assertSucceeds(top('dave'));
+  if (s.docs.map((d) => d.id).join() !== 'carol,bob') throw new Error('wrong order');
+  const c = await assertSucceeds(getCountFromServer(db('dave').collection('rankings').where('xp', '>', 60)._delegate));
+  if (c.data().count !== 1) throw new Error(`expected 1, got ${c.data().count}`);
+  await assertFails(top(null));
+});
+test('rankings: the entry is deleted with the account, even when there is none', async () => {
+  for (const listed of [true, false]) {
+    await rankedBob({ xp: 60 });
+    if (listed) await seed('rankings/bob', { name: 'bob', xp: 60 });
+    const d = db('bob'); const b = d.batch();
+    b.delete(d.doc('users/bob')); b.delete(d.doc('rankings/bob'));
+    await assertSucceeds(b.commit());
+  }
+});
+test('rankings: a suspended player cannot publish, and an admin can delete the entry', async () => {
+  await rankedBob({ xp: 60, status: 'suspended' });
+  await seed('rankings/bob', { name: 'bob', xp: 50 });
+  await assertFails(entry('bob', { name: 'bob', xp: 60 }));
+  await assertSucceeds(db('admin').doc('rankings/bob').delete());
+});
+test('rankings: a profile cannot be deleted while its entry remains', async () => {
+  await rankedBob({ xp: 60 });
+  await seed('rankings/bob', { name: 'bob', xp: 60 });
+  await assertFails(db('bob').doc('users/bob').delete());
+});
+// The same query as FirestoreProgressService.syncRankingsWithAccountStatus.
+const blockedPlayers = (uid) => db(uid).collection('users').where('status', 'in', ['suspended', 'removed']);
+test('rankings: a blocked player is taken off, and put back by the admin app when reactivated', async () => {
+  for (const status of ['suspended', 'removed']) {
+    await rankedBob({ xp: 60 });
+    await assertSucceeds(entry('bob', { name: 'bob', xp: 60 }));
+    const admin = db('admin'); let stop; let removed; let restored; let failed;
+    const takenOff = new Promise((resolve, reject) => { removed = resolve; failed = reject; });
+    const putBack = new Promise((resolve, reject) => { restored = resolve; const f = failed; failed = (e) => { f(e); reject(e); }; });
+    putBack.catch(() => {});
+    stop = blockedPlayers('admin').onSnapshot((s) => s.docChanges().forEach(async (c) => {
+      const ranking = admin.doc(`rankings/${c.doc.id}`);
+      try {
+        if (c.type === 'added') { await ranking.delete(); removed(); }
+        if (c.type === 'removed') {
+          const profile = (await admin.doc(`users/${c.doc.id}`).get({ source: 'server' })).data();
+          await ranking.set({ name: profile.fullName, xp: profile.xp }); restored();
+        }
+      } catch (e) { failed(e); }
+    }), (e) => failed(e));
+    await assertSucceeds(admin.doc('users/bob').update({ status, statusReason: 'Spam' }));
+    await takenOff;
+    if ((await db('carol').doc('rankings/bob').get()).exists) throw new Error('still listed');
+    await assertFails(entry('bob', { name: 'bob', xp: 60 }));
+    await assertSucceeds(admin.doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+    await putBack; stop();
+    const back = (await db('carol').doc('rankings/bob').get()).data();
+    if (back?.xp !== 60 || back?.name !== 'bob') throw new Error('not put back with the same XP');
+  }
+});
+test('rankings: an admin cannot change XP or names, or list a blocked player or an admin', async () => {
+  await rankedBob({ xp: 60 });
+  await assertFails(entry('admin', { name: 'bob', xp: 9999 }));
+  await assertFails(entry('admin', { name: 'Someone', xp: 60 }));
+  for (const status of ['suspended', 'removed']) {
+    await rankedBob({ xp: 60, status });
+    await assertFails(entry('admin', { name: 'bob', xp: 60 }));
+  }
+  await seed('users/admin', { role: 'admin', status: 'active', fullName: 'admin', xp: 60 });
+  await assertFails(db('admin').doc('rankings/admin').set({ name: 'admin', xp: 60 }));
+});
+test('rankings: players cannot list blocked accounts', () => assertFails(blockedPlayers('bob').get()));
+
 // Opens the lobby like the app: reserve joinCodes/{code} and update the challenge in one transaction.
 const openLobby = (uid, id, code, extra = {}) => {
   const d = db(uid);
@@ -248,7 +597,73 @@ test('delete: host deletes an empty waiting challenge and frees its code', async
   b.delete(d.doc('challenges/ch1')); b.delete(d.doc('joinCodes/444444'));
   await assertSucceeds(b.commit());
 });
-test('delete: host cannot delete a challenge players have joined', () => assertFails(db('alice').doc('challenges/live').delete()));
+/// Like the app: the challenge with its players, answers and join code in one transaction.
+const deleteAll = async (uid, id, related) => {
+  const d = db(uid);
+  return d.runTransaction(async (t) => {
+    await t.get(d.doc(`challenges/${id}`));
+    related.forEach((path) => t.delete(d.doc(path)));
+    t.delete(d.doc(`challenges/${id}`));
+  });
+};
+const liveDocs = ['challenges/live/players/bob', 'challenges/live/players/carol', 'challenges/live/answers/0_carol', 'joinCodes/555555'];
+const isGone = (path) => env.withSecurityRulesDisabled(async (ctx) => {
+  if ((await ctx.firestore().doc(path).get()).exists) throw new Error(`${path} was left behind`);
+});
+test('delete: host deletes a waiting challenge with a joined player and its code', async () => {
+  await seed('joinCodes/444444', { challengeId: 'ch1', hostId: 'alice' });
+  await join('bob');
+  await assertSucceeds(deleteAll('alice', 'ch1', ['challenges/ch1/players/bob', 'joinCodes/444444']));
+  for (const path of ['challenges/ch1', 'challenges/ch1/players/bob', 'joinCodes/444444']) await isGone(path);
+});
+test('delete: host deletes a live challenge with players, answers and code', async () => {
+  await seed('joinCodes/555555', { challengeId: 'live', hostId: 'alice' });
+  await assertSucceeds(deleteAll('alice', 'live', liveDocs));
+  for (const path of ['challenges/live', ...liveDocs]) await isGone(path);
+});
+test('delete: a full 50-player challenge with 20 answered questions', async () => {
+  const paths = [];
+  for (let p = 0; p < 50; p++) {
+    paths.push(`challenges/live/players/p${p}`);
+    for (let q = 0; q < 20; q++) paths.push(`challenges/live/answers/${q}_p${p}`);
+  }
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (const path of paths) ctx.firestore().doc(path).set({ name: 'p' });
+    await ctx.firestore().waitForPendingWrites();
+  });
+  await assertSucceeds(deleteAll('alice', 'live', paths));
+});
+test('delete: host cannot delete players or answers of a live challenge on their own', async () => {
+  await assertFails(db('alice').doc('challenges/live/players/bob').delete());
+  await assertFails(db('alice').doc('challenges/live/answers/0_carol').delete());
+});
+test('delete: a player cannot delete the challenge, other players or answers', async () => {
+  await assertFails(deleteAll('bob', 'live', []));
+  await assertFails(deleteAll('bob', 'live', liveDocs.slice(0, 3)));
+  await assertFails(db('carol').doc('challenges/live/answers/0_carol').delete());
+});
+test('delete: host cannot delete a completed or admin-removed challenge', async () => {
+  for (const status of ['completed', 'removed']) {
+    await seed(`challenges/${status}`, challenge({ status }));
+    await assertFails(db('alice').doc(`challenges/${status}`).delete());
+  }
+});
+for (const id of ['ch1', 'live']) {
+  test(`delete: a player following the ${id === 'live' ? 'live' : 'waiting'} challenge is told it's gone, not denied`, async () => {
+    if (id === 'ch1') await join('bob');
+    let stop;
+    const gone = new Promise((resolve, reject) => {
+      stop = db('bob').doc(`challenges/${id}`).onSnapshot((s) => { if (!s.exists) resolve(); else ready(); }, reject);
+    });
+    let ready; const first = new Promise((r) => { ready = r; });
+    await first;
+    await deleteAll('alice', id, id === 'ch1' ? ['challenges/ch1/players/bob'] : liveDocs.slice(0, 3));
+    await gone; stop();
+    // Reopening the app later also finds it missing.
+    const s = await assertSucceeds(db('bob').doc(`challenges/${id}`).get());
+    if (s.exists) throw new Error('still there');
+  });
+}
 test('delete: another player cannot delete a challenge', () => assertFails(db('bob').doc('challenges/ch1').delete()));
 
 // ── Admin and reports
@@ -302,3 +717,185 @@ test('report: valid report raises reportCount', () => {
 });
 test('report: extra fields (fake resolvedBy) rejected', () => assertFails(db('bob').collection('reports').add({ targetType: 'quiz', targetId: 'pubQuiz', targetTitle: 'Quiz', reason: 'x', source: 'player', reporterId: 'bob', status: 'open', resolvedBy: 'admin', createdAt: FV.serverTimestamp() })));
 test('report: players cannot read reports', () => assertFails(db('bob').collection('reports').get()));
+
+// ───────────── Admin support: status reason, warnings, banned words, AI reports ─────────────
+
+const suspend = (by, extra = {}) => db(by).doc('users/bob').update({ status: 'suspended', statusReason: 'Offensive quiz titles', ...extra });
+
+test('admin: suspend a user with a reason', () => assertSucceeds(suspend('admin')));
+test('admin: remove a user with a reason, then reactivate and clear it', async () => {
+  await assertSucceeds(db('admin').doc('users/bob').update({ status: 'removed', statusReason: 'Spam' }));
+  await assertSucceeds(db('admin').doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+});
+test('admin: a reason over 200 characters is rejected', () => assertFails(suspend('admin', { statusReason: 'x'.repeat(201) })));
+test('admin: the reason must be text', () => assertFails(suspend('admin', { statusReason: 42 })));
+test('a player cannot set their own status or reason', async () => {
+  await assertFails(db('bob').doc('users/bob').update({ statusReason: 'I am fine' }));
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'suspended', statusReason: 'Spam' }));
+  await assertFails(db('bob').doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+  await assertFails(db('bob').doc('users/bob').update({ statusReason: FV.delete() }));
+});
+test('a player cannot set the reason on someone else', () => assertFails(suspend('carol')));
+test('a suspended player can still read their own reason (login)', async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'suspended', statusReason: 'Spam' }));
+  const s = await assertSucceeds(db('bob').doc('users/bob').get());
+  if (s.data().statusReason !== 'Spam') throw new Error('reason not returned');
+});
+test('other players cannot read a suspended player\'s reason', async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'suspended', statusReason: 'Spam' }));
+  await assertFails(db('carol').doc('users/bob').get());
+});
+
+const warning = (extra = {}) => ({ message: 'Please keep titles respectful', adminId: 'admin', isRead: false, createdAt: FV.serverTimestamp(), ...extra });
+test('warning: admin sends one with kind and title', () =>
+  assertSucceeds(db('admin').collection('users/bob/warnings').add(warning({ kind: 'moderation', title: 'Quiz removed' }))));
+test('warning: old format without kind or title still works', () => assertSucceeds(db('admin').collection('users/bob/warnings').add(warning())));
+test('warning: unknown kind rejected', () => assertFails(db('admin').collection('users/bob/warnings').add(warning({ kind: 'ban' }))));
+test('warning: title over 100 characters rejected', () => assertFails(db('admin').collection('users/bob/warnings').add(warning({ title: 'x'.repeat(101) }))));
+test('warning: extra fields or an empty message rejected', async () => {
+  await assertFails(db('admin').collection('users/bob/warnings').add(warning({ severity: 3 })));
+  await assertFails(db('admin').collection('users/bob/warnings').add(warning({ message: '' })));
+});
+test('warning: players cannot send one, and the user only marks it read', async () => {
+  await assertFails(db('carol').collection('users/bob/warnings').add(warning({ adminId: 'carol' })));
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob/warnings/w1').set(warning({ kind: 'warning', title: 'Hi' })));
+  await assertSucceeds(db('bob').doc('users/bob/warnings/w1').update({ isRead: true }));
+  await assertFails(db('bob').doc('users/bob/warnings/w1').update({ title: 'Changed' }));
+});
+
+test('badWords: admin saves the list, everyone signed in reads it', async () => {
+  await assertSucceeds(db('admin').doc('config/badWords').set({ words: ['spam', 'scam'] }));
+  await assertSucceeds(db('bob').doc('config/badWords').get());
+  await assertFails(db(null).doc('config/badWords').get());
+});
+test('badWords: players cannot change it', async () => {
+  await assertFails(db('bob').doc('config/badWords').set({ words: [] }));
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('config/badWords').set({ words: ['spam'] }));
+  await assertFails(db('bob').doc('config/badWords').update({ words: [] }));
+  await assertFails(db('bob').doc('config/badWords').delete());
+});
+test('badWords: wrong shape, too many words or other config documents rejected', async () => {
+  await assertFails(db('admin').doc('config/badWords').set({ words: 'spam' }));
+  await assertFails(db('admin').doc('config/badWords').set({ words: ['a'], extra: true }));
+  await assertFails(db('admin').doc('config/badWords').set({ words: Array.from({ length: 501 }, (_, i) => `w${i}`) }));
+  await assertFails(db('admin').doc('config/other').set({ words: [] }));
+  await assertFails(db('bob').doc('config/other').get());
+});
+
+const aiReport = (uid, extra = {}) => ({ targetType: 'quiz', targetId: 'pubQuiz', targetTitle: 'Quiz', reason: 'Banned word: spam',
+  source: 'ai', reporterId: uid, status: 'open', createdAt: FV.serverTimestamp(), ...extra });
+const sendReport = (uid, data) => {
+  const d = db(uid); const b = d.batch();
+  b.set(d.collection('reports').doc(), data);
+  b.update(d.doc(`quizzes/${data.quizId ?? data.targetId}`), { reportCount: FV.increment(1) });
+  return b.commit();
+};
+test('AI report: the creator reports their own quiz, with the reportCount batch', () => assertSucceeds(sendReport('alice', aiReport('alice'))));
+test('AI report: about a question in the creator\'s own quiz', () =>
+  assertSucceeds(sendReport('alice', aiReport('alice', { targetType: 'question', targetId: 'q1', quizId: 'pubQuiz' }))));
+test('AI report: someone else\'s quiz rejected', () => assertFails(sendReport('bob', aiReport('bob'))));
+test('AI report: under another user\'s UID rejected', () => assertFails(sendReport('bob', aiReport('alice'))));
+test('AI report: about a user or challenge rejected', async () => {
+  await assertFails(db('alice').collection('reports').add(aiReport('alice', { targetType: 'user', targetId: 'bob' })));
+  await assertFails(db('alice').collection('reports').add(aiReport('alice', { targetType: 'challenge', targetId: 'ch1' })));
+});
+test('AI report: in the same batch as the new quiz it checks', async () => {
+  const d = db('bob'); const b = d.batch();
+  b.set(d.doc('quizzes/bobNew'), quiz('bob', 'public', 'published'));
+  b.set(d.collection('reports').doc(), aiReport('bob', { targetId: 'bobNew' }));
+  await assertSucceeds(b.commit());
+});
+test('player reports still work as before', () =>
+  assertSucceeds(sendReport('bob', aiReport('bob', { source: 'player', reason: 'Wrong answer' }))));
+test('admin resolves all open reports about one item together', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const d = ctx.firestore();
+    for (const id of ['r1', 'r2', 'r3']) await d.doc(`reports/${id}`).set(aiReport('alice', { source: id === 'r1' ? 'ai' : 'player', reporterId: id === 'r1' ? 'alice' : 'bob' }));
+  });
+  const d = db('admin');
+  const open = await assertSucceeds(d.collection('reports').where('targetId', '==', 'pubQuiz').where('status', '==', 'open').get());
+  const b = d.batch();
+  open.docs.forEach((doc) => b.update(doc.ref, { status: 'resolved', resolution: 'kept', resolvedBy: 'admin', resolvedAt: FV.serverTimestamp() }));
+  await assertSucceeds(b.commit());
+  await assertFails(db('bob').doc('reports/r2').update({ status: 'resolved' }));
+});
+
+// ───────────── Suspended and removed accounts are blocked ─────────────
+
+const block = (uid, status = 'suspended') => env.withSecurityRulesDisabled((ctx) =>
+  ctx.firestore().doc(`users/${uid}`).update({ status, statusReason: 'Spam' }));
+
+test('blocked: can still read their own status and reason', async () => {
+  for (const status of ['suspended', 'removed']) {
+    await block('bob', status);
+    await assertSucceeds(db('bob').doc('users/bob').get());
+  }
+});
+test('blocked: cannot edit their profile, picture or username', async () => {
+  await block('bob');
+  await assertFails(db('bob').doc('users/bob').update({ fullName: 'Bobby' }));
+  await assertFails(db('bob').doc('users/bob').update({ photo: firebase.firestore.Blob.fromUint8Array(new Uint8Array(10)) }));
+  await assertFails(db('bob').doc('usernames/bobby').set({ uid: 'bob' }));
+});
+test('blocked: cannot delete the account to sign up again', async () => {
+  await block('bob', 'removed');
+  await assertFails(db('bob').doc('users/bob').delete());
+});
+test('blocked: cannot create, edit or delete quizzes', async () => {
+  await block('alice');
+  await assertFails(db('alice').doc('quizzes/newQuiz').set(quiz('alice', 'public', 'published')));
+  await assertFails(db('alice').doc('quizzes/pubQuiz').update({ title: 'Changed' }));
+  await assertFails(db('alice').doc('quizzes/pubQuiz').delete());
+  await assertFails(db('alice').doc('quizzes/pubQuiz/private/answers').get());
+});
+test('blocked: cannot report, host, join or play', async () => {
+  await block('bob');
+  await assertFails(sendReport('bob', aiReport('bob', { source: 'player' })));
+  await assertFails(db('bob').doc('challenges/bobs').set(challenge({ hostId: 'bob' })));
+  await assertFails(join('bob'));
+  await assertFails(answer('bob'));
+  await assertFails(db('bob').doc('challenges/live/players/bob').update({ hasLeft: true }));
+});
+test('blocked: a suspended host cannot run their challenge', async () => {
+  await block('alice');
+  await assertFails(db('alice').doc('challenges/ch1').update({ name: 'Renamed' }));
+  await assertFails(db('alice').doc('challenges/ch1').delete());
+});
+test('blocked: a suspended admin loses admin access', async () => {
+  await block('admin');
+  await assertFails(suspend('admin'));
+  await assertFails(db('admin').collection('reports').get());
+  await assertFails(db('admin').doc('config/badWords').set({ words: ['spam'] }));
+});
+test('blocked: a login without a profile can only sign up', async () => {
+  await assertFails(db('nobody').doc('quizzes/x').set(quiz('nobody', 'public', 'published')));
+  await assertFails(db('nobody').collection('reports').add(aiReport('nobody', { source: 'player' })));
+});
+test('blocked: reactivated accounts work again', async () => {
+  await block('bob');
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'active', statusReason: FV.delete() }));
+  await assertSucceeds(join('bob'));
+});
+test('active users are unaffected while another account is suspended', async () => {
+  await block('carol');
+  await assertSucceeds(join('bob'));
+  await assertSucceeds(answer('bob'));
+  await assertSucceeds(suspend('admin'));
+});
+
+const signUp = (uid, username = uid) => {
+  const d = db(uid); const b = d.batch();
+  b.set(d.doc(`usernames/${username}`), { uid });
+  b.set(d.doc(`users/${uid}`), { fullName: 'Erin', username, email: `${uid}@test.com`, role: 'player', status: 'active', isGuest: false,
+    xp: 0, level: 1, streak: 0, stats: { challengesWon: 0, challengesCreated: 0, quizzesCreated: 0 }, reportCount: 0, createdAt: FV.serverTimestamp() });
+  return b.commit();
+};
+test('sign up still works (profile and username together, no profile yet)', () => assertSucceeds(signUp('erin')));
+test('a new player can play straight after signing up', async () => {
+  await signUp('erin');
+  await assertSucceeds(join('erin'));
+});
+test('a removed account cannot sign up again over its profile', async () => {
+  await block('bob', 'removed');
+  await assertFails(signUp('bob', 'bobnew'));
+});

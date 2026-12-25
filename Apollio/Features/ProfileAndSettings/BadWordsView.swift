@@ -4,6 +4,10 @@
 //
 //  Created by Zahra on 12/12/2026.
 //
+//  Figma: BadWordsList
+//  Team components used: ScreenHeader, AppCard, PrimaryButton, ErrorBanner,
+//  appScreenBackground, appNavigationBar.
+//
 
 import SwiftUI
 
@@ -23,7 +27,7 @@ struct BadWordsView: View {
                 ScreenHeader(
                     eyebrow: L("ADMIN"),
                     title: L("Bad Words List"),
-                    subtitle: L("Write the words you want the System AI to ban/prevent the players from writing.")
+                    subtitle: L("Write the words you want the word filter to hide and report when players write them.")
                 )
 
                 if viewModel.loadFailed {

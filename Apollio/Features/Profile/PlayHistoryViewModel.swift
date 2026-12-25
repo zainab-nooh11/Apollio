@@ -1,0 +1,51 @@
+//
+//  PlayHistoryViewModel.swift
+//  Apollio
+//
+//  Created by Zainab Nooh on 20/12/2026.
+//
+
+import Foundation
+import Observation
+
+/// Adds new results to the player's progress and loads their history. Used by Home and Profile.
+@Observable
+final class PlayHistoryViewModel {
+    /// Newest first. Nil until loaded.
+    private(set) var plays: [PlayRecord]?
+    private(set) var errorMessage: String?
+
+    private let limit: Int
+
+    init(limit: Int) {
+        self.limit = limit
+    }
+
+    /// Called each time the screen appears. Returns a message to show when something was earned.
+    func load(session: SessionManager, service: any ProgressService) async -> String? {
+        guard let user = session.currentUser else { return nil }
+        do {
+            var message: String?
+            if let updated = try await service.claimResults(for: user), updated.id == session.currentUser?.id {
+                session.showProgress(from: updated)
+                message = Self.message(from: user, to: updated)
+            }
+            plays = try await service.plays(userId: user.id, limit: limit)
+            errorMessage = nil
+            return message
+        } catch {
+            // Cancelled when the screen closes while loading: nothing to show.
+            if !Task.isCancelled { errorMessage = "Couldn't load your recent plays. Please try again." }
+            return nil
+        }
+    }
+
+    /// "New badge: First Laurel", "Level 3 reached!" or "+60 XP earned".
+    static func message(from old: AppUser, to new: AppUser) -> String? {
+        if let badge = Achievement.earned(by: new).last(where: { !$0.isEarned(by: old) }) {
+            return "New badge: \(badge.title)"
+        }
+        if new.level > old.level { return "Level \(new.level) reached!" }
+        return new.xp > old.xp ? "+\(new.xp - old.xp) XP earned" : nil
+    }
+}

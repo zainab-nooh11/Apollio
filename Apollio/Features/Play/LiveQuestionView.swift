@@ -9,6 +9,7 @@ struct LiveQuestionView: View {
 
     @State private var viewModel: LiveQuestionViewModel
     @State private var showLeaveAlert = false
+    @State private var scrollPosition = ScrollPosition(edge: .top)
 
     init(challenge: Challenge, service: any PlayService,
          onLeave: @escaping () -> Void, onFinish: @escaping (ChallengeResult) -> Void) {
@@ -66,7 +67,7 @@ struct LiveQuestionView: View {
     private func questionContent(_ question: QuizQuestion) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                // "QUESTION 3 OF 10" and the countdown
+                // "QUESTION 3 OF 10" and the timer
                 HStack {
                     Text("QUESTION \(viewModel.index + 1) OF \(viewModel.total)")
                         .font(.system(size: 11, weight: .bold))
@@ -80,11 +81,12 @@ struct LiveQuestionView: View {
                 ProgressView(value: viewModel.progress)
                     .tint(Color.appPrimaryButton)
 
+                // Topic on the left, difficulty level on the right
                 Text(question.topic)
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.brandBlueText)
                     .padding(.top, AppSpacing.small)
-
+                 
                 Text(question.text)
                     .font(.appLargeTitle)
                     .foregroundStyle(Color.appTextPrimary)
@@ -106,24 +108,60 @@ struct LiveQuestionView: View {
                 FeedbackBanner(phase: viewModel.phase,
                                correctAnswer: question.options[question.correctIndex])
 
-                if viewModel.submitFailed {
-                    Text("Couldn't submit your answers. Tap Continue to try again.")
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appError)
-                }
-
                 if viewModel.isAnswered {
-                    PrimaryButton(title: "Continue", isLoading: viewModel.isSubmitting) {
-                        Task {
-                            if let result = await viewModel.advance() { onFinish(result) }
-                        }
-                    }
+                    standingsSection
+                        .task(id: viewModel.index) { await viewModel.loadStandings() }
                 }
             }
             .padding(.horizontal, AppSpacing.large)
             .padding(.vertical, AppSpacing.medium)
             .readableContentWidth()
         }
+        .scrollPosition($scrollPosition)
+        // Continue can be tapped from far down the standings: start each question at the top.
+        .onChange(of: viewModel.index) { scrollPosition.scrollTo(edge: .top) }
+        // A bar, so Continue stays in reach below the standings without covering them.
+        .safeAreaBar(edge: .bottom) {
+            if viewModel.isAnswered { continueBar }
+        }
+    }
+
+    /// The shared standings (Core/Components/StandingsList.swift), with the player's row highlighted.
+    private var standingsSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
+            Text(viewModel.standingsTitle)
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if let standings = viewModel.standings {
+                StandingsList(standings: standings, currentPlayerID: viewModel.playerID)
+            } else if viewModel.standingsFailed {
+                Text("Couldn't load the standings.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appError)
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.top, AppSpacing.small)
+    }
+
+    private var continueBar: some View {
+        VStack(spacing: AppSpacing.small) {
+            if viewModel.submitFailed {
+                Text("Couldn't submit your answers. Tap Continue to try again.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appError)
+            }
+            PrimaryButton(title: "Continue", isLoading: viewModel.isSubmitting) {
+                Task {
+                    if let result = await viewModel.advance() { onFinish(result) }
+                }
+            }
+        }
+        .padding(.horizontal, AppSpacing.large)
+        .padding(.vertical, AppSpacing.small)
+        .readableContentWidth()
     }
 
     /// A, B, C, D...
@@ -139,6 +177,31 @@ struct LiveQuestionView: View {
         // The option the player picked, when it was wrong.
         if viewModel.selected == i { return .wrong }
         return .normal
+    }
+}
+
+// MARK: - Difficulty badge
+
+/// Easy (green), Medium (gold) or Hard (red).
+private struct DifficultyBadge: View {
+    let difficulty: Difficulty
+
+    private var tint: Color {
+        switch difficulty {
+        case .easy:   Color.brandGreen
+        case .medium: Color.brandGold
+        case .hard:   Color.appError
+        }
+    }
+
+    var body: some View {
+        Text(difficulty.title.uppercased())
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(tint.opacity(0.15)))
+            .accessibilityLabel("Difficulty: \(difficulty.title)")
     }
 }
 
@@ -200,7 +263,7 @@ private struct OptionRow: View {
 private struct FeedbackBanner: View {
     let phase: LiveQuestionViewModel.Phase
     let correctAnswer: String
-
+    
     var body: some View {
         switch phase {
         case .answering:
@@ -216,16 +279,23 @@ private struct FeedbackBanner: View {
                    fill: Color.appError.opacity(0.15), text: Color.appError)
         }
     }
-
+    
+    
     private func banner(title: String, message: String, fill: Color, text: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.appHeadline)
-            Text(message).font(.appFootnote)
+            Text(title)
+                .font(.appHeadline)
+            
+            Text(message)
+                .font(.appFootnote)
         }
         .foregroundStyle(text)
         .padding(AppSpacing.medium)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: AppRadius.field).fill(fill))
+        .background(
+            RoundedRectangle(cornerRadius: AppRadius.field)
+                .fill(fill)
+        )
         .accessibilityElement(children: .combine)
     }
 }

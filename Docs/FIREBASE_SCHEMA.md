@@ -31,7 +31,7 @@ The **single source of truth** for Apollio's Firestore data. Every feature reads
 | Quizzes | `@Environment(AppServices.self) var services` → `services.quizzes` (`QuizService`) |
 | Categories | `services.categories` (`CategoryService`) |
 | Reporting | `services.reports` (`ReportService`) |
-| Challenges (host) | `services.challenges` (`ChallengeService`): list your hosted challenges, save drafts, open the lobby, delete, follow the lobby live, start |
+| Challenges (host) | `services.challenges` (`ChallengeService`): list your hosted challenges, save drafts, open the lobby, delete, follow the lobby live, start, run the live game. Live-game rules for every device: `Challenge.livePhase`, `rankedStandings` (`Core/Models/LiveGame.swift`) and `ScoreCalculator` |
 | Errors | `ServiceError` (data) and `AuthError` (sign-in). Both have user-friendly messages |
 | Previews | `.environment(SessionManager.preview)` and `.environment(AppServices.preview)` |
 
@@ -50,19 +50,47 @@ Without `GoogleService-Info.plist`, the app uses in-memory mocks with sample dat
 | email | string | Lowercase |
 | role | `"player"` \| `"admin"` | Rule: always `player` at sign up. Admins are set only in the console |
 | status | `"active"` \| `"suspended"` \| `"removed"` | Rule: admins only. `removed` is a soft delete (the app can't delete someone else's login on Spark). Login rejects suspended and removed accounts |
+| statusReason | string? | Why the account was suspended or removed, shown at login. Rule: admins only, at most 200 characters. Delete it when reactivating |
 | isGuest | bool | Reserved for guest play (not built) |
-| xp, level, streak | int | Start at 0, 1, 0. Updated from challenge results (see Scoring). Rules added in Feature 4 |
-| stats | map `{challengesWon, challengesCreated, quizzesCreated}` | Ints. `challengesWon` comes from results. Show created counts with count queries (`quizzes` by `ownerId`, `challenges` by `hostId`), not these fields |
+| xp, level, streak | int | Start at 0, 1, 0. Change only when a finished challenge is claimed (see Progress). `level` = `xp / 100 + 1`. The app always works the level out from `xp` (`PlayerProgress.level(forXP:)`); the saved `level` is only checked by the rules |
+| longestStreak, lastPlayedDay, challengesPlayed | int? | Missing until the first claim. `lastPlayedDay` is the Bahrain day number (days since 1970, UTC+3) |
+| lastPlayId | string? | The last claimed challenge. Used by the rules to check the claim |
+| photo | bytes? | Profile picture, a 320×320 JPEG. Rule: owner only, at most 60,000 bytes |
+| stats | map `{challengesWon, challengesCreated, quizzesCreated}` | Ints. `challengesWon` goes up with a claimed first place (score above 0). Show created counts with count queries (`quizzes` by `ownerId`, `challenges` by `hostId`), not these fields |
 | reportCount | int | Raised by 1 for each report. Admins can reset it |
 | createdAt | timestamp | Server |
 
 "Reported" isn't a status: a user is *reported* when `reportCount > 0` or an open report targets them.
 
+**Blocked accounts:** every write in the rules needs an active account (`status` missing or `active`). A suspended or removed user can still read their own profile (status and reason) but can't change anything, including deleting the profile to sign up again. Admins must be active too. Sign-up is the only write without a profile. Each write costs one extra read (the rules read the user's profile), which is fine on the Spark plan.
+
 **Access:** only the owner and admins can read a profile. Show other players by the name copied into the challenge (`players/`), not by reading `users/`.
+
+### `users/{uid}/plays/{challengeId}` (`PlayRecord`)
+
+The player's history, one document per finished challenge: `name`, `categoryName`, `score`, `correctCount`, `questionCount`, `rank`, `playerCount`, `xpEarned`, `playedAt` (the challenge's `endedAt`). Private to the owner and admins. Rule: every value must match the challenge's `results`; it can't be edited, and is deleted only with the account.
+
+#### Progress (Feature 10)
+
+- **XP per challenge** (`ScoreCalculator.xp`, at most 80): 10 for taking part (at least one answer), 5 per correct answer up to 50, and 20 / 10 / 5 for the top three who scored, never for last place.
+- **Level:** 100 XP each.
+- **Streak:** finishing a challenge on consecutive days, in Bahrain time. Missing a whole day resets it. Show `user.currentStreak()`, not `streak`.
+- **Claiming** (`ProgressService.claimResults`): the player's app finds finished challenges by `playerIds`, then writes the `plays/` document and the new totals in one transaction. The rules check both against the results, so XP can't be invented or added twice. Home and Profile do this when they open, so nothing is lost if the app was closed.
+- **Badges** (`Achievement`): First Steps (1 challenge), On a Roll (3-day streak), First Laurel (1 win), Rising Scholar (level 5), Week Warrior (7-day streak), Laurel Champion (5 wins). Worked out from these totals; nothing extra is stored.
+- Challenges completed before 20 Dec 2026 have no `playerIds`, so they don't count.
+
+### `rankings/{uid}` (`PlayerRanking`)
+
+The global Rankings (top 50 by XP, opened from Profile). Fields: `name`, `xp`, a public copy of the player's `fullName` and `xp`, because profiles are private. The level is worked out from the XP.
+
+- **Written by the player's app** (`ProgressService.publishRanking`) at launch, after a rename, after earning XP and when Rankings opens. Rule: both values must equal the saved profile. Players with 0 XP and admins aren't listed.
+- **Read** by every registered user. Ties share a rank (1, 2, 2, 4). A player outside the top 50 sees their position from a count query. No index needed.
+- **Deleted with the account**, in the same batch. Rule: a profile can't be deleted while its entry remains.
+- **Suspended and removed players** are taken off automatically, and reactivated ones are put back with their saved XP: while an admin is signed in, `RootView` runs `ProgressService.syncRankingsWithAccountStatus`, which listens only to blocked accounts. User Management needs no extra code. Rule: an admin can write only an exact copy of an active player's profile. For changes made in the console with no admin signed in, a blocked player is taken off when an admin next signs in, and a reactivated one returns when they open the app.
 
 ### `users/{uid}/warnings/{id}` (`UserWarning`)
 
-Fields: `message`, `adminId`, `isRead`, `createdAt`. Created by admins (warnings, and "Notify the creator" in moderation). The user can only mark it read.
+Fields: `kind` (optional: `"warning"` from User Management or `"moderation"` from Content Moderation; missing means `warning`), `title` (optional, at most 100 characters), `message` (required), `adminId`, `isRead` (false when sent), `createdAt`. No other fields. Created by admins (warnings, and "Notify the creator" in moderation). The user can only mark it read.
 
 ### `usernames/{username}`
 
@@ -97,7 +125,7 @@ Each also needs `description` (string, can be empty) and `isVisible` (`true`).
 | Field | Type | Notes |
 |---|---|---|
 | ownerId | string | The creator's UID. Rule: can't change |
-| ownerName | string | For display |
+| ownerName | string | For display. Updated when the creator renames themselves (`CopiedNameSync`) |
 | title | string | Required |
 | description | string | Optional text, empty if none |
 | categoryId | string | `categories/{id}` |
@@ -158,7 +186,13 @@ Fields: `quizId`, `ownerId`. The code is 6 characters, letters and digits with a
 | resolvedBy | string? | Admin UID |
 | createdAt, resolvedAt | timestamp | |
 
-`ReportService.submit` saves the report and raises the target's `reportCount` in one batch. Only admins read and resolve reports.
+`ReportService.submit` saves the report and raises the target's `reportCount` in one batch. Only admins read and resolve reports. To resolve every open report about one item, query `targetId` and `status == "open"` and update them in one batch (at most 500).
+
+**AI reports** (`source: "ai"`) come from the creator's own app checking their own content: `reporterId` is their UID, and the rules allow them only for a `quiz` or `question` in a quiz they own (the quiz can be saved in the same batch).
+
+### `config/badWords`
+
+Field: `words` (array of strings, at most 500). Banned words for AI-assisted moderation (Features 7, 9, 13–14). Rule: everyone signed in reads it, only admins write it. Read it once and keep it in memory rather than on every check. The check runs in the app, so it's a filter, not a security control.
 
 ### `challenges/{id}` (Features 2–4, 8, 11–12)
 
@@ -167,7 +201,7 @@ One shared Swift model, `Challenge` (`Core/Models/Challenge.swift`), used by the
 | Field | Type | Notes |
 |---|---|---|
 | name | string | Set by the host. Rule: 1–50 characters |
-| hostId, hostName | string | Rule: can't change. The host isn't a player |
+| hostId, hostName | string | Rule: `hostId` can't change. `hostName` is updated when the host renames themselves. The host isn't a player |
 | quizId, quizTitle | string | Rule: a published quiz that's public or the host's own, checked at creation, when it changes and when the lobby opens. Changes only while `draft` |
 | categoryId, categoryName | string | Copied from the quiz, for Discover filters and display |
 | questionCount | int | For display, without loading the questions |
@@ -183,7 +217,10 @@ One shared Swift model, `Challenge` (`Core/Models/Challenge.swift`), used by the
 | answersOpen | bool | The host opens a question, then closes it when time is up or everyone answered |
 | revealedAnswerIndex | int or null | The correct answer, set by the host only after closing the question. Rule: must be null while `answersOpen` |
 | readyAtStart | array? of UIDs | Written by the host when starting: the players who were ready. Rule: the first two must be different, joined and `isReady`. Can't change after the start |
-| results | map? `{uid: {name, score, correctCount, totalSeconds, rank, xpEarned}}` | Final leaderboard, written once by the host at the end |
+| standings | map? `{uid: {name, score, correctCount, answeredCount, totalSeconds, rank, lastPoints, lastOutcome, hasLeft}}` | Running totals, written by the host when it reveals each question (the leaderboard after every question). `lastOutcome`: `"correct"` \| `"wrong"` \| `"noAnswer"`. Rule: changes only while `live` |
+| lastScoredQuestionIndex | int | The last question included in `standings`, `-1` before any. Makes scoring safe to retry. Rule: never goes down; changes only while `live` |
+| results | map? `{uid: {name, score, correctCount, totalSeconds, rank, xpEarned}}` | Final leaderboard, written once by the host when the challenge completes. Rule: changes only while `live`, so it's fixed once completed |
+| playerIds | array? of UIDs | Everyone in `results`, written with it, so players can find their finished challenges. Rule: changes only while `live` |
 | reportCount | int | |
 | createdAt, startedAt, endedAt | timestamp | Server |
 
@@ -209,49 +246,75 @@ Fields: `playerId`, `questionIndex`, `selectedIndex` (int, or null/missing when 
 
 Rules:
 - Only for the current question, while `answersOpen` is true, and before the deadline (plus 2 seconds for network delay).
-- One per player per question. They can't be changed or deleted.
+- Only from a player who joined and hasn't left (`hasLeft == false`).
+- One per player per question. They can't be changed, and are only deleted together with the whole challenge.
 - Only the host and the answering player can read them.
 
 **`joinCodes/{code}`:** `challengeId`, `hostId`. Created only by the challenge's host.
 
 **Discover queries** must filter `visibility == "public"` and `status in ["waiting", "live"]`, or the rules reject them. If Firestore asks for an index, the error message has a link to create it (free).
 
-#### Live game flow (50 players, few reads)
+#### Live game flow (Features 4 and 12)
 
-1. **Waiting room:** everyone listens to `players/` (names and readiness).
-2. **Game starts:** players stop listening to `players/` and listen **only to the challenge document**.
-3. **Each question:**
-   - **Open (1 host write):** `currentQuestionIndex`, `currentQuestion` (no answer), `questionStartedAt` (server time), `answersOpen = true`, `revealedAnswerIndex = null`.
-   - **Countdown:** each device counts down locally from when the question arrived. **No writes or reads per tick.**
-   - **Answer:** each player writes one `answers/` document. The host listens to `answers` where `questionIndex == current` to show "players answered" and score.
-   - **Close and reveal (1 host write):** `answersOpen = false`, `revealedAnswerIndex`. Each player compares it with their own choice for correct or incorrect feedback; no extra read.
-4. **End (1 host write):** `status = "completed"` and `results`. Players already listening see the final leaderboard. There's no live leaderboard.
+**Who controls what.** The host's device runs the game and is the only writer of the challenge document while it's live. Players only write their own `answers/` document and `hasLeft`. Every device follows the challenge document, so all screens show the same question and phase; a player's screen never moves the game on by itself.
+
+**Phases** (`Challenge.livePhase` in `Core/Models/LiveGame.swift`, derived from the stored fields so every device agrees):
+
+| Phase | Stored state | Players see |
+|---|---|---|
+| `notStarted` | `status == "live"`, `currentQuestionIndex == -1` | "Get ready" |
+| `answering` | `answersOpen == true` | The question (`currentQuestion`, no answer) and the countdown |
+| `closed` | `answersOpen == false`, question not scored yet | "Time's up" / their own answer, waiting for the result |
+| `revealed` | `revealedAnswerIndex` set and `lastScoredQuestionIndex == currentQuestionIndex` | Correct or wrong (compare `revealedAnswerIndex` with their answer), the correct answer, then the standings |
+| `finished` | `status == "completed"` (or `"removed"`) | Final results from `results` |
+
+**Each question** (every host step is a transaction that checks the stored state first, so a retry or a second tap never opens, scores or completes anything twice):
+1. **Open (host):** `currentQuestionIndex`, `currentQuestion` (no answer), `questionStartedAt` (server time), `answersOpen = true`, `revealedAnswerIndex = null`. Only the first question, or the one after the last scored question.
+2. **Countdown:** each device counts down locally from when the question arrived: `secondsPerQuestion` minus the time since it arrived. **No writes or reads per tick.**
+3. **Answer (player):** one `answers/{index}_{uid}` document (`selectedIndex`, or null when time ran out; `answeredAt` = server time). The host listens to `answers` where `questionIndex == current` for "18 of 24 players answered".
+4. **Close (host):** `answersOpen = false` when the countdown ends (plus 2 seconds for answers still on their way), when every player still in the game has answered, or, only for "no time limit" quizzes, when the host taps Close Question (with confirmation). Timed questions have no manual close.
+5. **Score and reveal (host):** reads the closed question's answers from the server, scores them with `ScoreCalculator`, and writes `revealedAnswerIndex`, `standings` and `lastScoredQuestionIndex` together. Only if that question wasn't scored yet.
+6. **Next (host):** the host taps Next Question; players stay on the standings until then. The app never opens the next question by itself. After the last question the host taps Finish Challenge.
+
+**End:** Finish Challenge, or End Challenge at any time (with confirmation). An open question is closed and scored first, so answers already sent count. Then `status = "completed"`, `results` (final leaderboard with XP), `endedAt` (server time), and the quiz's `playCount + 1`. Players listening see the final results.
+
+**Leaving, disconnecting and rejoining:**
+- A player who taps Leave sets `hasLeft = true`. They keep their row and points in the standings and results, marked as left, can't answer again, and aren't waited for.
+- A player who loses connection isn't marked as left. Their listener reconnects on its own; they miss only the questions that closed meanwhile (0 points for those). To rejoin after closing the app, the Play tab opens the live challenge again for a player who has a `players/{uid}` document with `hasLeft == false`.
+- If the host's app closes or the host leaves the screen, the game pauses: no new question opens, and answers stop being accepted at the deadline (rules). When the host reopens the challenge (My Challenges → Live), the game continues from the stored state: a question past its deadline is closed and scored, a closed question is scored, a revealed one waits for Next. Players see "Waiting for the host" meanwhile. There's no automatic end without the host (no Cloud Functions on Spark).
+- If an admin removes a live challenge (`status = "removed"`), every device stops the game.
 
 **Cost per 50-player challenge with 10 questions** (approximate):
 - Waiting room: about 5,000 reads (joins and ready changes reach every listener).
-- Each question: about 100 reads for players, 50 writes for answers, and 50 reads for the host.
+- Each question: about 150 reads for players (open, close and reveal reach 50 listeners), 50 writes for answers, about 100 reads and 3 transactions for the host.
 - End: about 50 reads.
-- **Total:** about 7,000 reads and 650 writes. Spark allows 50,000 reads and 20,000 writes a day, so about 7 full 50-player games a day, or many more small ones. For class testing that's plenty.
+- **Total:** about 7,500–8,000 reads and 700 writes. Spark allows 50,000 reads and 20,000 writes a day, so about 6 full 50-player games a day, or many more small ones. For class testing that's plenty.
 
 #### Scoring (decision 3: the host's device)
 
-- The host's device scores the answers with one shared `ScoreCalculator` in `Core` (Feature 4), keeping running totals on its device, and writes `results` once at the end.
-- Time taken comes from `answeredAt` minus `questionStartedAt` (server times), not from the player's device.
+`ScoreCalculator` (`Core/Utilities/ScoreCalculator.swift`) is the one place for these rules:
+- **Points:** a correct answer earns 1,000 points when answered at once, falling evenly to 500 at the time limit. Without a time limit, 1,000. Wrong or no answer: 0.
+- **Time taken** comes from `answeredAt` minus `questionStartedAt` (both server times), not from the player's device. A missed timed question counts its full time.
+- **Ranking:** by score, then correct answers, then less total time. Players equal on all three share a rank, and the next rank is skipped (1, 2, 2, 4). Rows with the same rank are listed by name.
+- **XP:** see "Progress (Feature 10)". Stored in `results.{uid}.xpEarned`, then claimed by each player.
 - **Anti-cheat on the free plan:**
-  - Players can't write scores or results.
+  - Players can't write the challenge, standings, scores or results.
   - Players never receive the question list, or an answer before the question closes.
-  - Answers can't be sent late, twice, or changed.
+  - Answers can't be sent late, twice, changed, or after leaving.
   - Times come from the server.
   - The host can't join their own challenge.
+  - Standings and results change only while live; the final leaderboard is fixed once completed.
 - **What remains:** a modified host app could score unfairly. That's accepted for this project.
-- **XP and stats (Feature 4):** each player adds their own `xpEarned` to `users/{uid}.xp` once. A rule checks the amount against the challenge's `results` and marks it claimed.
 - `challengesCreated` and `quizzesCreated` (Profile) use count queries, so they can't be faked or drift.
+
+**Data kept for later features** (progress, rankings, tournaments, quiz statistics): every answer stays in `answers/` (which option, when), `results` has each player's final score, correct answers, time, rank and XP, and the quiz's `playCount` goes up. Average score and the hardest question (Feature 15) can be worked out from these without new fields.
 
 #### Challenge setup (Feature 2)
 
 - **Draft:** `ChallengeService.saveDraft` creates the challenge (or updates a draft's settings) with `status = "draft"` and no join code. Only the host can read or list it.
 - **Open the lobby:** `openLobby` reserves `joinCodes/{code}` and writes the challenge (`status = "waiting"`, `joinCode`) **in one transaction**, for a new challenge or a draft. It retries with a new code if one is taken.
-- **Delete:** a challenge nobody has joined (`playerCount == 0`), together with its `joinCodes/` reservation.
+- **Delete:** the host can delete a `draft`, `waiting` or `live` challenge, with or without players (with confirmation). `ChallengeService.delete` removes the challenge, its `players/`, its `answers/` and its `joinCodes/` reservation **in one transaction**, so nothing is left behind. For a live question, answers are closed first. Completed challenges (results are kept) and ones an admin removed can't be deleted. Reports about a deleted challenge stay for admins.
+- **Players of a deleted challenge:** the challenge document stops existing, so `updates(of:)` ends with `ServiceError.notFound`. Every player screen (waiting room and live game) must then stop its listeners, show "The host deleted this challenge" and return to Play. No results are saved. To end a live game and keep the results, the host uses End Challenge.
 - **My Challenges:** one query, `hostId == myUid` (no index needed), sorted by `createdAt` in the app.
 
 #### Challenge lobby (Feature 3)
@@ -280,7 +343,8 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 | 2 | Quiz review states | **No approval step.** Creators publish directly; admins moderate and remove. No "In Review" or "Rejected" |
 | 3 | Scores, XP, streaks and stats | **The host's device scores.** The rules limit cheating (see Scoring) |
 | 5 | Protecting correct answers | **Answers kept apart** in `quizzes/{id}/private/answers`. During a challenge, players get one question at a time without its answer, then the answer once it closes |
-| — | Maximum players | **2–50** (improves on the Design Document's 30). Final leaderboard only, with correct/incorrect feedback after each question |
+| — | Maximum players | **2–50** (improves on the Design Document's 30) |
+| — | Leaderboards | **Standings after every question** (assessor's suggestion, decided 14 Dec 2026), plus the final results. Correct/incorrect feedback and the correct answer after each question |
 
 ### Pending
 
@@ -295,3 +359,4 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 - Use real-time listeners only for live screens (lobby, live challenge), and stop them when the screen closes.
 - Never write to Firestore on a timer tick. Countdowns run on each device.
 - Don't load whole collections to count them: use count queries.
+- No push notifications: sending them needs Cloud Functions (Blaze) and an Apple push key. Challenge-start alerts are local notifications (`ChallengeAlertService`); no extra Firestore fields, reads or writes.
