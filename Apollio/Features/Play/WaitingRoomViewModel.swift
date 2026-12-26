@@ -17,6 +17,8 @@ final class WaitingRoomViewModel {
     private(set) var shouldReturnToPlay = false
 
     private let service: any PlayerChallengeService
+    /// Sound or notification when the host starts (Core/Services/ChallengeAlertService.swift).
+    private let alerts: any ChallengeAlertService
 
     private var participantsTask: Task<Void, Never>?
     private var challengeTask: Task<Void, Never>?
@@ -31,10 +33,12 @@ final class WaitingRoomViewModel {
 
     init(
         challenge: Challenge,
-        service: any PlayerChallengeService
+        service: any PlayerChallengeService,
+        alerts: (any ChallengeAlertService)? = nil
     ) {
         self.challenge = challenge
         self.service = service
+        self.alerts = alerts ?? LocalChallengeAlertService.shared
     }
 
     // MARK: - Player Status
@@ -79,6 +83,7 @@ final class WaitingRoomViewModel {
         guard participantsTask == nil, challengeTask == nil else { return }
 
         isLoading = true
+        alerts.beginWaiting(for: challenge.name)
 
         listenToParticipants()
         listenToChallenge()
@@ -137,7 +142,10 @@ final class WaitingRoomViewModel {
                     switch updatedChallenge.status {
 
                     case .live:
-                        self.hasStarted = true
+                        if !self.hasStarted {
+                            self.hasStarted = true
+                            self.alerts.challengeStarted()
+                        }
                         self.isLoading = false
                         self.timeoutTask?.cancel()
 
@@ -202,6 +210,10 @@ final class WaitingRoomViewModel {
             try await service.setReady(in: challenge.id)
             readySent = true
 
+            // Stop the spinner first: the permission dialog waits for the player.
+            isSettingReady = false
+            await alerts.requestPermission()
+
         } catch {
             if case .network? = error as? ServiceError {
                 errorMessage = "Check your connection and try again."
@@ -247,5 +259,7 @@ final class WaitingRoomViewModel {
 
         timeoutTask?.cancel()
         timeoutTask = nil
+
+        alerts.endWaiting()
     }
 }

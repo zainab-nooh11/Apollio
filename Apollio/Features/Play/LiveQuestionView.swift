@@ -159,6 +159,8 @@ struct LiveQuestionView: View {
                         Text("The correct answer is highlighted above.")
                             .font(.appFootnote)
                             .foregroundStyle(Color.brandGreen)
+
+                        standingsSection
                     }
                 }
                 .padding(.horizontal, AppSpacing.large)
@@ -168,6 +170,24 @@ struct LiveQuestionView: View {
         } else {
             waitingForQuestion
         }
+    }
+
+    // MARK: - Standings
+
+    /// The shared standings (Core/Components/StandingsList.swift), with the player's row highlighted.
+    private var standingsSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
+            Text(viewModel.standingsTitle)
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            StandingsList(
+                standings: viewModel.standings,
+                currentPlayerID: viewModel.playerID
+            )
+        }
+        .padding(.top, AppSpacing.small)
     }
 
     // MARK: - Answer Option

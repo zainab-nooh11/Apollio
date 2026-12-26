@@ -92,6 +92,15 @@ final class LiveQuestionViewModel {
         currentChallenge.revealedAnswerIndex
     }
 
+    /// Standings after the question just scored (the host updates them, then reveals the answer).
+    var standings: [PlayerStanding] {
+        currentChallenge.rankedStandings
+    }
+
+    var standingsTitle: String {
+        "Standings after question \(index + 1)"
+    }
+
     var isFinished: Bool {
         currentChallenge.status == .completed ||
         currentChallenge.status == .removed
