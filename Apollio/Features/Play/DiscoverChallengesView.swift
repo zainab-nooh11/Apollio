@@ -4,12 +4,19 @@ import SwiftUI
 struct DiscoverChallengesView: View {
     /// Called when the player taps a challenge.
     var onSelect: (Challenge) -> Void
+    /// Called when the player taps a tournament.
+    var onSelectTournament: (Tournament) -> Void
 
     @State private var viewModel: DiscoverChallengesViewModel
 
-    init(service: any PlayerChallengeService, onSelect: @escaping (Challenge) -> Void) {
+    init(service: any PlayerChallengeService,
+         tournamentService: any TournamentService,
+         onSelect: @escaping (Challenge) -> Void,
+         onSelectTournament: @escaping (Tournament) -> Void) {
         self.onSelect = onSelect
-        _viewModel = State(initialValue: DiscoverChallengesViewModel(service: service))
+        self.onSelectTournament = onSelectTournament
+        _viewModel = State(initialValue: DiscoverChallengesViewModel(service: service,
+                                                                     tournamentService: tournamentService))
     }
 
     var body: some View {
@@ -32,11 +39,6 @@ struct DiscoverChallengesView: View {
                     }
                 }
 
-                Text("Challenges")
-                    .font(.appTitle)
-                    .foregroundStyle(Color.appTextPrimary)
-                    .accessibilityAddTraits(.isHeader)
-
                 content
             }
             .padding(.horizontal, AppSpacing.large)
@@ -58,7 +60,7 @@ struct DiscoverChallengesView: View {
                            message: "Check your connection and try again.")
                 .frame(maxWidth: .infinity)
                 .padding(.top, AppSpacing.large)
-        } else if viewModel.results.isEmpty {
+        } else if viewModel.results.isEmpty && viewModel.tournamentResults.isEmpty {
             // Figma: "No challenges found" state
             VStack(spacing: AppSpacing.small) {
                 // #ICON empty-state icon
@@ -80,6 +82,45 @@ struct DiscoverChallengesView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, AppSpacing.large)
         } else {
+            VStack(alignment: .leading, spacing: AppSpacing.medium) {
+                if !viewModel.tournamentResults.isEmpty {
+                    tournamentsSection
+                }
+                if !viewModel.results.isEmpty {
+                    challengesSection
+                }
+            }
+        }
+    }
+
+    /// Tournaments: 2-3 challenges, the scores are added together.
+    private var tournamentsSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            Text("Tournaments")
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            AppCard {
+                VStack(spacing: 0) {
+                    ForEach(viewModel.tournamentResults) { tournament in
+                        TournamentRow(tournament: tournament) { onSelectTournament(tournament) }
+                        if tournament.id != viewModel.tournamentResults.last?.id {
+                            Divider().padding(.leading, 52)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var challengesSection: some View {
+        VStack(alignment: .leading, spacing: AppSpacing.small) {
+            Text("Challenges")
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
+                .accessibilityAddTraits(.isHeader)
+
             AppCard {
                 VStack(spacing: 0) {
                     ForEach(viewModel.results) { challenge in
@@ -91,6 +132,58 @@ struct DiscoverChallengesView: View {
                 }
             }
         }
+    }
+}
+
+/// One row in the tournaments list.
+private struct TournamentRow: View {
+    let tournament: Tournament
+    let action: () -> Void
+
+    /// "Finished", "2/3 played" or "Not started".
+    private var progressText: String {
+        if tournament.isComplete { return "Finished" }
+        if tournament.completedCount > 0 {
+            return "\(tournament.completedCount)/\(tournament.challengeCount) played"
+        }
+        return "Not started"
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: AppSpacing.medium) {
+                // #ICON tournament icon
+                Image(systemName: PlayIcon.tournament)
+                    .foregroundStyle(Color.brandBlueText)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.appFieldFill))
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tournament.name)
+                        .font(.appHeadline)
+                        .foregroundStyle(Color.appTextPrimary)
+
+                    HStack(spacing: 5) {
+                        Text("\(tournament.challengeCount) challenges")
+                        Text("·")
+                        Text("\(tournament.questionCount) questions")
+                        Text("·")
+                        Text(progressText)
+                    }
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.footnote)
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+            .padding(.vertical, AppSpacing.small)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 }
 

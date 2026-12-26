@@ -11,6 +11,10 @@ enum PlayDependencies {
         FirebaseSetup.isConfigured
         ? FirestorePlayService()
         : OfflinePlayerChallengeService()
+
+    // Tournaments (2-3 challenges, scores added together).
+    // TEMPORARY: sample data until the host's tournament feature saves tournaments to Firestore.
+    static let tournamentService: any TournamentService = PreviewTournamentService()
 }
 
 /// Placeholder used when Firebase isn't configured.
