@@ -1,168 +1,456 @@
 import Foundation
 import Observation
 
-/// Logic of the live question screen: loading questions, timer, answering and submitting.
-/// It does not calculate points. The server does that when the answers are submitted.
+/// Logic of the live question screen. The host controls the game (questions,
+/// reveal, scoring); this only follows the challenge document and sends answers.
 @Observable
 @MainActor
 final class LiveQuestionViewModel {
-    /// What the current question is showing.
-    enum Phase: Equatable { case answering, correct, wrong, timeUp }
-    enum LoadState { case loading, ready, failed }
+
+    enum Phase: Equatable {
+        case waiting
+        case answering
+        case submitted
+        case revealed
+        case finished
+    }
+
+    enum LoadState: Equatable {
+        case loading
+        case ready
+        case failed
+    }
 
     let challenge: Challenge
 
+    private(set) var currentChallenge: Challenge
     private(set) var loadState: LoadState = .loading
-    private(set) var questions: [QuizQuestion] = []
-    private(set) var index = 0
+    private(set) var phase: Phase = .waiting
     private(set) var selected: Int?
-    /// With a time limit: seconds left (counts down).
-    /// Without a time limit: seconds elapsed (counts up).
-    private(set) var seconds: Int
-    private(set) var phase: Phase = .answering
+    private(set) var seconds = 0
     private(set) var isSubmitting = false
     private(set) var submitFailed = false
-    /// The standings after the current question, from the shared challenge. nil until they load.
-    private(set) var standings: [PlayerStanding]?
-    private(set) var standingsFailed = false
+    private(set) var errorMessage: String?
+    private(set) var finalResult: ChallengeResult?
+    private(set) var shouldReturnToPlay = false
 
-    private let service: any PlayService
-    private var answers: [SubmittedAnswer] = []
+    private let service: any PlayerChallengeService
+
+    private var challengeTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
+    private var loadTimeoutTask: Task<Void, Never>?
 
-    /// nil means the creator chose "None" (no time limit).
-    private var limit: Int? { challenge.secondsPerQuestion }
+    private var hasSubmittedCurrentQuestion = false
+    private var submittedQuestionIndex: Int?
+    private var checkedAnswerQuestionIndex: Int?
 
-    init(challenge: Challenge, service: any PlayService) {
+    /// Offline, Firestore doesn't throw, it just waits. After this many seconds
+    /// without the first update we show "Couldn't load the questions".
+    private static let loadTimeoutSeconds = 10
+
+    init(
+        challenge: Challenge,
+        service: any PlayerChallengeService
+    ) {
         self.challenge = challenge
+        self.currentChallenge = challenge
         self.service = service
-        self.seconds = challenge.secondsPerQuestion ?? 0
     }
 
-    // MARK: Derived state for the view
-
-    var question: QuizQuestion? { questions.indices.contains(index) ? questions[index] : nil }
-    var total: Int { questions.count }
-    var progress: Double { questions.isEmpty ? 0 : Double(index + 1) / Double(questions.count) }
-    var isAnswered: Bool { phase != .answering }
-    var timerText: String { String(format: "%02d:%02d", seconds / 60, seconds % 60) }
-
-    /// The current user's row in the standings.
-    var playerID: String { service.playerID }
-    /// "Standings after question 3" (same wording as the host's screen)
-    var standingsTitle: String { "Standings after question \(index + 1)" }
-
-    // MARK: Standings
-
-    /// Gets the standings once the current question is answered or its time is up.
-    func loadStandings() async {
-        guard isAnswered, standings == nil else { return }
-        standingsFailed = false
-        let question = index
-        do {
-            let updated = try await service.challenge(challenge, afterAnswers: answers)
-            // The player may have moved on while they loaded.
-            guard index == question, isAnswered else { return }
-            standings = updated.rankedStandings
-        } catch is CancellationError {
-            // The view went away while loading.
-        } catch {
-            if index == question { standingsFailed = true }
-        }
+    var playerID: String {
+        service.playerID
     }
 
-    // MARK: Loading
+    // MARK: - Question Data
+
+    var question: LiveQuestion? {
+        currentChallenge.currentQuestion
+    }
+
+    var index: Int {
+        max(currentChallenge.currentQuestionIndex, 0)
+    }
+
+    var total: Int {
+        currentChallenge.questionCount
+    }
+
+    var progress: Double {
+        guard total > 0 else { return 0 }
+        return Double(index + 1) / Double(total)
+    }
+
+    var hasTimeLimit: Bool {
+        currentChallenge.secondsPerQuestion != nil
+    }
+
+    var timerText: String {
+        String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
+    var revealedAnswerIndex: Int? {
+        currentChallenge.revealedAnswerIndex
+    }
+
+    /// Standings after the question just scored (the host updates them, then reveals the answer).
+    var standings: [PlayerStanding] {
+        currentChallenge.rankedStandings
+    }
+
+    var standingsTitle: String {
+        "Standings after question \(index + 1)"
+    }
+
+    var isFinished: Bool {
+        currentChallenge.status == .completed ||
+        currentChallenge.status == .removed
+    }
+
+    // MARK: - Load
 
     func load() async {
-        // Already loaded (the view appeared again): just make sure the timer is running.
-        guard questions.isEmpty else {
-            startTimer()
-            return
-        }
+        // Already listening (for example the view appeared again): nothing to do.
+        guard challengeTask == nil else { return }
 
         loadState = .loading
-        do {
-            questions = try await service.questions(for: challenge)
-            loadState = questions.isEmpty ? .failed : .ready
-            if loadState == .ready { startTimer() }
-        } catch is CancellationError {
-            // The view went away while loading.
-        } catch {
-            loadState = .failed
-        }
+        startListening()
+        startLoadTimeout()
     }
 
-    // MARK: Timer
+    /// "Try again" on the failed screen.
+    func retry() async {
+        stop()
+        errorMessage = nil
+        await load()
+    }
 
-    private func startTimer() {
-        guard timerTask == nil else { return }
-        timerTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
+    private func startListening() {
+        guard challengeTask == nil else { return }
+
+        challengeTask = Task { [weak self, service, challenge] in
+            do {
+                for try await updated in service.challengeUpdates(
+                    for: challenge.id
+                ) {
+                    guard !Task.isCancelled else { return }
+                    await self?.receive(updated)
+                }
+            } catch {
                 guard !Task.isCancelled else { return }
-                self?.tick()
+
+                guard let self else { return }
+
+                if self.isNotFound(error) {
+                    self.errorMessage = "The host deleted this challenge."
+                    self.shouldReturnToPlay = true
+                    self.stop()
+                } else {
+                    self.loadTimeoutTask?.cancel()
+                    self.loadState = .failed
+                    self.errorMessage = "Couldn't connect to the challenge."
+                }
             }
         }
     }
 
-    func stop() {
+    private func startLoadTimeout() {
+        loadTimeoutTask?.cancel()
+
+        loadTimeoutTask = Task { [weak self] in
+            try? await Task.sleep(
+                for: .seconds(LiveQuestionViewModel.loadTimeoutSeconds)
+            )
+
+            guard !Task.isCancelled, let self else { return }
+
+            if self.loadState == .loading {
+                self.loadState = .failed
+            }
+        }
+    }
+
+    // MARK: - Receive Host Updates
+
+    private func receive(_ updated: Challenge) async {
+
+        let previousQuestionIndex = currentChallenge.currentQuestionIndex
+
+        currentChallenge = updated
+
+        // Data arrived (maybe after a slow start): leave the failed screen.
+        if loadState == .failed {
+            errorMessage = nil
+        }
+        loadState = .ready
+        loadTimeoutTask?.cancel()
+
+        if updated.status == .completed {
+            phase = .finished
+            stopTimer()
+            createFinalResult()
+            return
+        }
+
+        if updated.status == .removed {
+            phase = .finished
+            stopTimer()
+            errorMessage = "This challenge has been removed."
+            shouldReturnToPlay = true
+            return
+        }
+
+        guard updated.status == .live else {
+            phase = .waiting
+            stopTimer()
+            return
+        }
+
+        if updated.currentQuestionIndex != previousQuestionIndex {
+            selected = nil
+            hasSubmittedCurrentQuestion = false
+            submittedQuestionIndex = nil
+            checkedAnswerQuestionIndex = nil
+            submitFailed = false
+            seconds = 0
+        }
+
+        await restoreSavedAnswer()
+
+        if updated.answersOpen {
+            if hasSubmittedCurrentQuestion {
+                phase = .submitted
+                stopTimer()
+            } else {
+                phase = .answering
+                startTimer()
+            }
+        } else {
+            stopTimer()
+
+            if updated.revealedAnswerIndex != nil {
+                phase = .revealed
+            } else if hasSubmittedCurrentQuestion {
+                phase = .submitted
+            } else {
+                phase = .waiting
+            }
+        }
+    }
+
+    // MARK: - Restore Saved Answer
+
+    private func restoreSavedAnswer() async {
+
+        let questionIndex = currentChallenge.currentQuestionIndex
+
+        guard questionIndex >= 0,
+              checkedAnswerQuestionIndex != questionIndex else {
+            return
+        }
+
+        do {
+            let savedAnswer = try await service.answer(
+                for: currentChallenge.id,
+                questionIndex: questionIndex
+            )
+
+            checkedAnswerQuestionIndex = questionIndex
+
+            guard currentChallenge.currentQuestionIndex == questionIndex else {
+                return
+            }
+
+            if let savedAnswer {
+                selected = savedAnswer.selectedIndex
+                hasSubmittedCurrentQuestion = true
+                submittedQuestionIndex = questionIndex
+            }
+
+        } catch {
+            if isNotFound(error) {
+                errorMessage = "The host deleted this challenge."
+                shouldReturnToPlay = true
+                stop()
+            } else {
+                errorMessage = "Couldn't restore your saved answer."
+            }
+        }
+    }
+
+    // MARK: - Timer
+
+    private func startTimer() {
+        guard currentChallenge.secondsPerQuestion != nil,
+              timerTask == nil else {
+            return
+        }
+
+        timerTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+
+                guard !Task.isCancelled else { return }
+
+                await self?.updateTimer()
+            }
+        }
+    }
+
+    private func updateTimer() async {
+
+        guard currentChallenge.status == .live,
+              currentChallenge.answersOpen else {
+            stopTimer()
+            return
+        }
+
+        guard let limit = currentChallenge.secondsPerQuestion else {
+            stopTimer()
+            return
+        }
+
+        guard let startedAt = currentChallenge.questionStartedAt else {
+            seconds = limit
+            return
+        }
+
+        let elapsed = Int(Date().timeIntervalSince(startedAt))
+        let remaining = max(limit - elapsed, 0)
+
+        seconds = remaining
+
+        if remaining == 0 && !hasSubmittedCurrentQuestion {
+            await submitAnswer(nil)
+        }
+    }
+
+    private func stopTimer() {
         timerTask?.cancel()
         timerTask = nil
     }
 
-    /// Runs every second. Does nothing once the question was answered or time is up.
-    private func tick() {
-        guard phase == .answering else { return }
+    // MARK: - Select Answer
 
-        guard let limit else {
-            seconds += 1            // No time limit: just count up.
+    func select(_ option: Int) {
+
+        guard phase == .answering,
+              currentChallenge.answersOpen,
+              let question,
+              question.options.indices.contains(option),
+              !hasSubmittedCurrentQuestion,
+              !isSubmitting else {
             return
         }
 
-        seconds -= 1
-        if seconds <= 0 {
-            seconds = 0
-            phase = .timeUp
-            record(selected: nil, seconds: limit)
-        }
-    }
-
-    // MARK: Actions
-
-    /// The player taps an option.
-    func select(_ option: Int) {
-        guard phase == .answering, let question else { return }
         selected = option
-        let taken = limit.map { $0 - seconds } ?? seconds
-        record(selected: option, seconds: taken)
-        phase = (option == question.correctIndex) ? .correct : .wrong
+
+        Task {
+            await submitAnswer(option)
+        }
     }
 
-    /// "Continue" button. Moves to the next question, or submits everything after the last one.
-    /// Returns the server result after the last question, otherwise nil.
-    func advance() async -> ChallengeResult? {
-        if index + 1 < questions.count {
-            index += 1
-            selected = nil
-            seconds = limit ?? 0
-            phase = .answering
-            standings = nil
-            standingsFailed = false
-            return nil
+    // MARK: - Submit Answer
+
+    private func submitAnswer(_ option: Int?) async {
+
+        guard !hasSubmittedCurrentQuestion,
+              !isSubmitting,
+              currentChallenge.status == .live,
+              currentChallenge.answersOpen else {
+            return
         }
 
-        // Last question: stop the timer and send the answers to the server.
-        stop()
         isSubmitting = true
-        defer { isSubmitting = false }
+        submitFailed = false
+
+        let questionIndex = currentChallenge.currentQuestionIndex
+
         do {
-            submitFailed = false
-            return try await service.submit(answers: answers, for: challenge)
+            try await service.submitAnswer(
+                selectedIndex: option,
+                for: currentChallenge
+            )
+
+            hasSubmittedCurrentQuestion = true
+            submittedQuestionIndex = questionIndex
+            checkedAnswerQuestionIndex = questionIndex
+            selected = option
+            phase = .submitted
+            stopTimer()
+
         } catch {
-            submitFailed = true     // The player can press Continue again to retry.
-            return nil
+            submitFailed = true
+            errorMessage = "Couldn't submit your answer. Please try again."
+        }
+
+        isSubmitting = false
+    }
+
+    // MARK: - Retry
+
+    func retrySubmit() {
+        guard submitFailed else { return }
+
+        Task {
+            await submitAnswer(selected)
         }
     }
 
-    // MARK: Private
+    // MARK: - Leave
 
+    func leave() async {
+        do {
+            try await service.leave(currentChallenge)
+        } catch {
+            errorMessage = "Couldn't update your leave status."
+        }
+
+        stop()
+    }
+
+    // MARK: - Final Result
+
+    private func createFinalResult() {
+
+        guard let result = currentChallenge.results?[service.playerID] else {
+            errorMessage = "Your final result isn't available yet."
+            return
+        }
+
+        errorMessage = nil
+
+        finalResult = ChallengeResult(
+            correct: result.correctCount,
+            total: currentChallenge.questionCount,
+            seconds: result.totalSeconds,
+            points: result.score,
+            xp: result.xpEarned
+        )
+    }
+
+    // MARK: - Error Handling
+
+    private func isNotFound(_ error: Error) -> Bool {
+        guard let serviceError = error as? ServiceError else {
+            return false
+        }
+
+        if case .notFound = serviceError {
+            return true
+        }
+
+        return false
+    }
+
+    // MARK: - Stop
+
+    func stop() {
+        challengeTask?.cancel()
+        challengeTask = nil
+
+        loadTimeoutTask?.cancel()
+        loadTimeoutTask = nil
+
+        stopTimer()
+    }
+}

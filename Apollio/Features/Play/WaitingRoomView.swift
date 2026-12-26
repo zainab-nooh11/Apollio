@@ -112,6 +112,7 @@ struct WaitingRoomView: View {
 
         .onDisappear {
             viewModel.stop()
+            Task { await viewModel.leaveRoom() }
         }
 
         // Move to the first question when the host starts.

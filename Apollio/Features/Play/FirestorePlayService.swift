@@ -220,17 +220,32 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
     // MARK: - Leave Challenge
 
     func leave(_ challenge: Challenge) async throws {
-        guard !playerID.isEmpty else {
-            throw ServiceError.permissionDenied
+        let uid = playerID
+        guard !uid.isEmpty else { throw ServiceError.permissionDenied }
+
+        let challengeReference = challenges.document(challenge.id)
+        let playerReference = challengeReference.collection("players").document(uid)
+
+        // Waiting room: delete the player document and lower playerCount in one batch.
+        if challenge.status == .waiting {
+            let batch = db.batch()
+            batch.deleteDocument(playerReference)
+            batch.updateData(
+                ["playerCount": FieldValue.increment(Int64(-1))],
+                forDocument: challengeReference
+            )
+
+            do {
+                try await batch.commit()
+                return
+            } catch {
+                // The challenge may have started a moment ago: leave as a live player instead.
+            }
         }
 
+        // Live challenge: keep the row in the results, marked as left.
         try await ServiceError.wrap {
-            try await challenges.document(challenge.id)
-                .collection("players")
-                .document(playerID)
-                .updateData([
-                    "hasLeft": true
-                ])
+            try await playerReference.updateData(["hasLeft": true])
         }
     }
 
