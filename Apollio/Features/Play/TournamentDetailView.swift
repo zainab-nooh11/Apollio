@@ -215,23 +215,3 @@ private struct TournamentChallengeRow: View {
         .accessibilityElement(children: .combine)
     }
 }
-
-
-#Preview("Tournament, in progress") {
-    NavigationStack {
-        TournamentDetailView(
-            tournament: PreviewTournamentService.samples[0],
-            service: PreviewTournamentService(),
-            playService: PreviewPlayService())
-    }
-}
-
-#Preview("Tournament, finished, dark") {
-    NavigationStack {
-        TournamentDetailView(
-            tournament: PreviewTournamentService.samples[2],
-            service: PreviewTournamentService(),
-            playService: PreviewPlayService())
-    }
-    .preferredColorScheme(.dark)
-}
