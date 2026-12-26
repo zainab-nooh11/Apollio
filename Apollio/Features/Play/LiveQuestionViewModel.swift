@@ -1,6 +1,8 @@
 import Foundation
 import Observation
 
+/// Logic of the live question screen. The host controls the game (questions,
+/// reveal, scoring); this only follows the challenge document and sends answers.
 @Observable
 @MainActor
 final class LiveQuestionViewModel {
@@ -13,7 +15,7 @@ final class LiveQuestionViewModel {
         case finished
     }
 
-    enum LoadState {
+    enum LoadState: Equatable {
         case loading
         case ready
         case failed
@@ -36,10 +38,15 @@ final class LiveQuestionViewModel {
 
     private var challengeTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
+    private var loadTimeoutTask: Task<Void, Never>?
 
     private var hasSubmittedCurrentQuestion = false
     private var submittedQuestionIndex: Int?
     private var checkedAnswerQuestionIndex: Int?
+
+    /// Offline, Firestore doesn't throw, it just waits. After this many seconds
+    /// without the first update we show "Couldn't load the questions".
+    private static let loadTimeoutSeconds = 10
 
     init(
         challenge: Challenge,
@@ -93,8 +100,19 @@ final class LiveQuestionViewModel {
     // MARK: - Load
 
     func load() async {
+        // Already listening (for example the view appeared again): nothing to do.
+        guard challengeTask == nil else { return }
+
         loadState = .loading
         startListening()
+        startLoadTimeout()
+    }
+
+    /// "Try again" on the failed screen.
+    func retry() async {
+        stop()
+        errorMessage = nil
+        await load()
     }
 
     private func startListening() {
@@ -118,9 +136,26 @@ final class LiveQuestionViewModel {
                     self.shouldReturnToPlay = true
                     self.stop()
                 } else {
+                    self.loadTimeoutTask?.cancel()
                     self.loadState = .failed
                     self.errorMessage = "Couldn't connect to the challenge."
                 }
+            }
+        }
+    }
+
+    private func startLoadTimeout() {
+        loadTimeoutTask?.cancel()
+
+        loadTimeoutTask = Task { [weak self] in
+            try? await Task.sleep(
+                for: .seconds(LiveQuestionViewModel.loadTimeoutSeconds)
+            )
+
+            guard !Task.isCancelled, let self else { return }
+
+            if self.loadState == .loading {
+                self.loadState = .failed
             }
         }
     }
@@ -132,7 +167,13 @@ final class LiveQuestionViewModel {
         let previousQuestionIndex = currentChallenge.currentQuestionIndex
 
         currentChallenge = updated
+
+        // Data arrived (maybe after a slow start): leave the failed screen.
+        if loadState == .failed {
+            errorMessage = nil
+        }
         loadState = .ready
+        loadTimeoutTask?.cancel()
 
         if updated.status == .completed {
             phase = .finished
@@ -145,6 +186,7 @@ final class LiveQuestionViewModel {
             phase = .finished
             stopTimer()
             errorMessage = "This challenge has been removed."
+            shouldReturnToPlay = true
             return
         }
 
@@ -366,6 +408,8 @@ final class LiveQuestionViewModel {
             return
         }
 
+        errorMessage = nil
+
         finalResult = ChallengeResult(
             correct: result.correctCount,
             total: currentChallenge.questionCount,
@@ -394,6 +438,9 @@ final class LiveQuestionViewModel {
     func stop() {
         challengeTask?.cancel()
         challengeTask = nil
+
+        loadTimeoutTask?.cancel()
+        loadTimeoutTask = nil
 
         stopTimer()
     }

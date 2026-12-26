@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+/// Logic of the waiting room: live player list, "I'm ready" and waiting for the host.
 @Observable
 @MainActor
 final class WaitingRoomViewModel {
@@ -11,12 +12,22 @@ final class WaitingRoomViewModel {
     private(set) var hasStarted = false
     private(set) var errorMessage: String?
     private(set) var isLoading = true
+    /// True while the "I'm ready" request is being sent.
+    private(set) var isSettingReady = false
     private(set) var shouldReturnToPlay = false
 
     private let service: any PlayerChallengeService
 
     private var participantsTask: Task<Void, Never>?
     private var challengeTask: Task<Void, Never>?
+    private var timeoutTask: Task<Void, Never>?
+
+    /// "I'm ready" reached the server, but the live list hasn't shown it yet.
+    private var readySent = false
+
+    private static let connectionMessage =
+        "Couldn't load the players. Check your connection and try again."
+    private static let loadTimeoutSeconds = 10
 
     init(
         challenge: Challenge,
@@ -29,22 +40,29 @@ final class WaitingRoomViewModel {
     // MARK: - Player Status
 
     var readyCount: Int {
-        participants.filter { $0.isReady }.count
+        participants.filter(\.isReady).count
     }
 
     var allReady: Bool {
-        !participants.isEmpty &&
-        participants.allSatisfy { $0.isReady }
+        !participants.isEmpty && participants.allSatisfy(\.isReady)
     }
 
     var meReady: Bool {
-        participants.first {
-            $0.id == service.playerID
-        }?.isReady ?? false
+        participants.first(where: \.isMe)?.isReady ?? false
     }
 
+    /// The button works only after the list loaded and the player is not ready yet.
     var canPressReady: Bool {
-        !meReady && !hasStarted
+        participants.contains(where: \.isMe)
+            && !meReady
+            && !readySent
+            && !isSettingReady
+            && !hasStarted
+    }
+
+    /// Show a spinner inside the Ready button (while sending, or waiting for the list to confirm).
+    var isReadyLoading: Bool {
+        isSettingReady || (readySent && !meReady)
     }
 
     var buttonTitle: String {
@@ -58,14 +76,20 @@ final class WaitingRoomViewModel {
     // MARK: - Listening
 
     func start() {
-        guard participantsTask == nil && challengeTask == nil else {
-            return
-        }
+        guard participantsTask == nil, challengeTask == nil else { return }
 
         isLoading = true
 
         listenToParticipants()
         listenToChallenge()
+        startLoadTimeout()
+    }
+
+    /// "Try again" after a connection problem.
+    func retry() {
+        stop()
+        errorMessage = nil
+        start()
     }
 
     private func listenToParticipants() {
@@ -76,14 +100,18 @@ final class WaitingRoomViewModel {
                     service.participantUpdates(for: challenge.id) {
 
                     guard !Task.isCancelled else { return }
+                    guard let self else { return }
 
-                    self?.participants = updatedParticipants
-                    self?.isLoading = false
+                    self.participants = updatedParticipants
+                    self.isLoading = false
+
+                    if self.errorMessage == WaitingRoomViewModel.connectionMessage {
+                        self.errorMessage = nil
+                    }
                 }
 
             } catch {
                 guard !Task.isCancelled else { return }
-
                 guard let self else { return }
 
                 if self.isNotFound(error) {
@@ -111,19 +139,17 @@ final class WaitingRoomViewModel {
                     case .live:
                         self.hasStarted = true
                         self.isLoading = false
+                        self.timeoutTask?.cancel()
 
-                        // The player only listens to the challenge
-                        // document after the game starts.
+                        // Once the game starts the player list is no longer needed.
                         self.stopParticipantsListening()
 
                     case .completed:
-                        self.errorMessage =
-                            "This challenge has already ended."
+                        self.errorMessage = "This challenge has already ended."
                         self.isLoading = false
 
                     case .removed:
-                        self.errorMessage =
-                            "This challenge has been removed."
+                        self.errorMessage = "This challenge has been removed."
                         self.isLoading = false
 
                     case .draft, .waiting:
@@ -133,16 +159,31 @@ final class WaitingRoomViewModel {
 
             } catch {
                 guard !Task.isCancelled else { return }
-
                 guard let self else { return }
 
                 if self.isNotFound(error) {
                     self.handleDeletedChallenge()
                 } else {
-                    self.errorMessage =
-                        "Couldn't connect to the challenge."
+                    self.errorMessage = "Couldn't connect to the challenge."
                     self.isLoading = false
                 }
+            }
+        }
+    }
+
+    /// Offline, Firestore doesn't throw, it just waits. After a few seconds with
+    /// no players, show a clear connection message instead of an empty room.
+    private func startLoadTimeout() {
+        timeoutTask?.cancel()
+
+        timeoutTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(WaitingRoomViewModel.loadTimeoutSeconds))
+
+            guard !Task.isCancelled, let self else { return }
+
+            if self.participants.isEmpty && self.errorMessage == nil {
+                self.errorMessage = WaitingRoomViewModel.connectionMessage
+                self.isLoading = false
             }
         }
     }
@@ -154,13 +195,19 @@ final class WaitingRoomViewModel {
         guard canPressReady else { return }
 
         errorMessage = nil
+        isSettingReady = true
+        defer { isSettingReady = false }
 
         do {
             try await service.setReady(in: challenge.id)
+            readySent = true
 
         } catch {
-            errorMessage =
-                "Couldn't update your ready status. Please try again."
+            if case .network? = error as? ServiceError {
+                errorMessage = "Check your connection and try again."
+            } else {
+                errorMessage = "Couldn't update your ready status. Please try again."
+            }
         }
     }
 
@@ -197,5 +244,8 @@ final class WaitingRoomViewModel {
 
         challengeTask?.cancel()
         challengeTask = nil
+
+        timeoutTask?.cancel()
+        timeoutTask = nil
     }
 }

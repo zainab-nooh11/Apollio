@@ -36,9 +36,12 @@ struct LiveQuestionView: View {
             case .failed:
                 EmptyStateView(
                     systemImage: "wifi.exclamationmark",
-                    title: "Couldn't connect",
-                    message: viewModel.errorMessage
-                        ?? "Check your connection and try again."
+                    title: "Couldn't load the questions",
+                    message: "Check your connection and try again.",
+                    actionTitle: "Try again",
+                    action: {
+                        Task { await viewModel.retry() }
+                    }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -81,13 +84,10 @@ struct LiveQuestionView: View {
         .onDisappear {
             viewModel.stop()
         }
-        .onChange(of: viewModel.isFinished) { _, finished in
-            guard finished,
-                  let result = viewModel.finalResult else {
-                return
+        .onChange(of: viewModel.finalResult) { _, result in
+            if let result {
+                onFinish(result)
             }
-
-            onFinish(result)
         }
         .onChange(of: viewModel.shouldReturnToPlay) { _, shouldReturn in
             if shouldReturn {
