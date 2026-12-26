@@ -7,10 +7,13 @@ import Foundation
 private actor PreviewState {
     var meReady = false
     var lastPoints = 0
+    /// The challenge after the last submit, for the final leaderboard.
+    var lastChallenge: Challenge?
 
     func setReady() { meReady = true }
     func reset() { meReady = false }
     func save(points: Int) { lastPoints = points }
+    func save(challenge: Challenge) { lastChallenge = challenge }
 }
 
 struct PreviewPlayService: PlayService {
@@ -141,11 +144,24 @@ struct PreviewPlayService: PlayService {
         }
 
         await state.save(points: points)
+        await state.save(challenge: try await self.challenge(challenge, afterAnswers: answers))
         return ChallengeResult(correct: correct,
                                total: answers.count,
                                seconds: answers.reduce(0) { $0 + $1.secondsTaken },
                                points: points,
                                xp: xp)
+    }
+
+    // MARK: Standings (sample data in the shared Challenge fields)
+
+    var playerID: String { SampleStandings.myID }
+
+    func challenge(_ challenge: Challenge, afterAnswers answers: [SubmittedAnswer]) async throws -> Challenge {
+        SampleStandings.challenge(challenge, after: answers, questions: Self.questions)
+    }
+
+    func completedChallenge(_ challenge: Challenge) async throws -> Challenge {
+        SampleStandings.completed(await state.lastChallenge ?? challenge)
     }
 
     func leaderboard(for challenge: Challenge) async throws -> [LeaderboardEntry] {

@@ -23,6 +23,8 @@ struct Challenge: Identifiable, Hashable, Codable, Sendable {
     /// Maximum Players: host not counted. (Design Document: 2–30; raised to 50 by team decision.)
     static let playerLimits = 2...50
     static let defaultMaxPlayers = 20
+    /// The host can delete a challenge until it's completed (results are kept). The rules check this too.
+    static let deletableStatuses: [Status] = [.draft, .waiting, .live]
     /// Ready players needed before the host can start (host not counted). Rule enforced.
     static let minimumReadyPlayersToStart = 2
     static let maximumNameLength = 50
@@ -52,6 +54,12 @@ struct Challenge: Identifiable, Hashable, Codable, Sendable {
     var answersOpen = false
     /// Set only after the question closes.
     var revealedAnswerIndex: Int?
+    /// Cumulative standings by player UID, updated once after each question is scored
+    /// (the leaderboard shown between questions). See ScoreCalculator.
+    var standings: [String: PlayerStanding]?
+    /// The last question whose points are included in `standings`; -1 before any.
+    /// Scoring a question only when this is lower makes scoring safe to retry.
+    var lastScoredQuestionIndex = -1
     /// Final leaderboard by player UID, written once by the host at the end.
     var results: [String: PlayerResult]?
     var reportCount = 0
@@ -156,7 +164,7 @@ extension Challenge {
         case id, name, hostId, hostName, quizId, quizTitle, categoryId, categoryName, questionCount,
              secondsPerQuestion, visibility, maxPlayers, playerCount, status, joinCode,
              currentQuestionIndex, currentQuestion, questionStartedAt, answersOpen, revealedAnswerIndex,
-             results, reportCount, createdAt, startedAt, endedAt
+             standings, lastScoredQuestionIndex, results, reportCount, createdAt, startedAt, endedAt
     }
 
     /// Fields with a default may be missing, so older or partial documents still decode.
@@ -182,6 +190,8 @@ extension Challenge {
         questionStartedAt = try c.decodeIfPresent(Date.self, forKey: .questionStartedAt)
         answersOpen = try c.decodeIfPresent(Bool.self, forKey: .answersOpen) ?? false
         revealedAnswerIndex = try c.decodeIfPresent(Int.self, forKey: .revealedAnswerIndex)
+        standings = try c.decodeIfPresent([String: PlayerStanding].self, forKey: .standings)
+        lastScoredQuestionIndex = try c.decodeIfPresent(Int.self, forKey: .lastScoredQuestionIndex) ?? -1
         results = try c.decodeIfPresent([String: PlayerResult].self, forKey: .results)
         reportCount = try c.decodeIfPresent(Int.self, forKey: .reportCount) ?? 0
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)

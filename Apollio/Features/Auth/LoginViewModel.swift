@@ -34,6 +34,8 @@ final class LoginViewModel {
     private(set) var passwordError: String?
     /// Error from the sign-in attempt itself (e.g. wrong email or password).
     private(set) var authError: String?
+    /// Set when the account is suspended or removed, so the screen offers Contact Support.
+    private(set) var blockedAccountError: AuthError?
     private(set) var isLoading = false
 
     /// Wrong email or password: both fields get a red border (Figma: Login-InvalidCredentials).
@@ -56,6 +58,7 @@ final class LoginViewModel {
     func login() async -> Field? {
         guard !isLoading else { return nil }
         authError = nil
+        blockedAccountError = nil
         highlightsFields = false
 
         if let invalidField = validate() { return invalidField }
@@ -71,6 +74,7 @@ final class LoginViewModel {
         } catch {
             authError = (error as? LocalizedError)?.errorDescription ?? AuthError.unknown.errorDescription
             highlightsFields = (error as? AuthError) == .invalidCredentials
+            blockedAccountError = (error as? AuthError).flatMap { $0.isAccountBlocked ? $0 : nil }
         }
         return nil
     }
@@ -99,6 +103,7 @@ final class LoginViewModel {
 
     private func inputChanged(_ field: Field) {
         authError = nil
+        blockedAccountError = nil
         highlightsFields = false
         switch field {
         case .email where emailError != nil: emailError = emailMessage()

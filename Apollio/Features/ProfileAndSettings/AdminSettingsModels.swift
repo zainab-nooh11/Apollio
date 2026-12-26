@@ -2,7 +2,7 @@
 //  AdminSettingsModels.swift
 //  Apollio
 //
-//  Created by Zahra on 12/12/2026.
+//  Created by Zahra on 15/12/2026.
 //
 
 import SwiftUI
@@ -17,9 +17,10 @@ struct AdminProfile: Equatable, Sendable {
 
 /// Keys for the admin's small switches, kept on the device with @AppStorage.
 /// (Language, Theme and Text size are shared with the player side: see AppAppearance.swift.)
-enum AdminPreferenceKey {
+nonisolated enum AdminPreferenceKey {
     static let notifyNewReports = "admin.notifyNewReports"
-    static let aiReportsOffensiveWords = "admin.aiReportsOffensiveWords"
+    /// Settings → Moderation → "Let the word filter report offensive words"
+    static let wordFilterReports = "admin.wordFilterReports"
 }
 
 // MARK: - Navigation values for the settings screens

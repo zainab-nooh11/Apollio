@@ -83,7 +83,8 @@ final class FinalLeaderboardViewModel {
     let challenge: Challenge
     let result: ChallengeResult
 
-    private(set) var entries: [LeaderboardEntry] = []
+    /// The finished challenge, with the final results the host saved.
+    private var completed: Challenge?
     private(set) var isLoading = true
     private(set) var loadFailed = false
 
@@ -95,10 +96,12 @@ final class FinalLeaderboardViewModel {
         self.service = service
     }
 
-    /// 1-based rank of the current user, or nil if the leaderboard has not loaded.
-    var rank: Int? {
-        entries.firstIndex(where: \.isMe).map { $0 + 1 }
-    }
+    var leaderboard: [PlayerResult] { completed?.leaderboard ?? [] }
+    var questionCount: Int { completed?.questionCount ?? challenge.questionCount }
+    var playerID: String { service.playerID }
+
+    /// The current user's rank (tied players share one), or nil if the leaderboard has not loaded.
+    var rank: Int? { leaderboard.first { $0.id == playerID }?.rank }
 
     var title: String {
         rank.map { "You placed #\($0)" } ?? "Final results"
@@ -108,7 +111,7 @@ final class FinalLeaderboardViewModel {
         isLoading = true
         loadFailed = false
         do {
-            entries = try await service.leaderboard(for: challenge)
+            completed = try await service.completedChallenge(challenge)
         } catch is CancellationError {
             // The view went away while loading.
         } catch {
@@ -170,28 +173,8 @@ struct FinalLeaderboardView: View {
                 .font(.appFootnote)
                 .foregroundStyle(Color.appError)
         } else {
-            VStack(spacing: AppSpacing.small) {
-                ForEach(Array(viewModel.entries.enumerated()), id: \.element.id) { i, entry in
-                    HStack {
-                        Text("\(i + 1)")
-                            .font(.appFootnote)
-                            .frame(width: 28)
-                        Text(entry.name)
-                            .font(.appSubheadline.weight(.semibold))
-                        Spacer()
-                        Text(entry.points.formatted())
-                            .font(.appFootnote)
-                    }
-                    .foregroundStyle(Color.appTextPrimary)
-                    .padding(.horizontal, AppSpacing.medium)
-                    .frame(minHeight: 44)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppRadius.field)
-                            .fill(entry.isMe ? Color.brandBlue.opacity(0.25) : Color.appSurface)
-                    )
-                    .accessibilityElement(children: .combine)
-                }
-            }
+            StandingsList(results: viewModel.leaderboard, questionCount: viewModel.questionCount,
+                          currentPlayerID: viewModel.playerID)
         }
     }
 }
