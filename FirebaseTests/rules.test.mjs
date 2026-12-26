@@ -899,3 +899,164 @@ test('a removed account cannot sign up again over its profile', async () => {
   await block('bob', 'removed');
   await assertFails(signUp('bob', 'bobnew'));
 });
+
+// ── Tournaments: 2–3 of the host's public, waiting challenges
+const tournament = (extra = {}) => ({ name: 'Cup', hostId: 'alice', hostName: 'Alice', categoryName: 'General',
+  visibility: 'public', challengeIds: ['ch1', 'ch2'], createdAt: FV.serverTimestamp(), ...extra });
+const seedRounds = async () => {
+  await seed('challenges/ch2', challenge());
+  await seed('challenges/ch3', challenge());
+  await seed('challenges/ch4', challenge());
+};
+const createTournament = (uid, extra = {}, id = 'cup') => db(uid).doc(`tournaments/${id}`).set(tournament(extra));
+const seedTournament = (extra = {}, id = 'cup') => seed(`tournaments/${id}`, tournament({ createdAt: TS.now(), ...extra }));
+
+test('tournament: host creates one with 2 or 3 challenges', async () => {
+  await seedRounds();
+  await assertSucceeds(createTournament('alice'));
+  await assertSucceeds(createTournament('alice', { challengeIds: ['ch3', 'ch1', 'ch2'] }, 'cup3'));
+});
+test('tournament: host creates a hidden one', async () => {
+  await seedRounds();
+  await assertSucceeds(createTournament('alice', { visibility: 'private' }));
+});
+test('tournament: the play order is kept as saved', async () => {
+  await seedRounds();
+  await createTournament('alice', { challengeIds: ['ch3', 'ch1', 'ch2'] });
+  const s = await assertSucceeds(db('bob').doc('tournaments/cup').get());
+  if (s.data().challengeIds.join() !== 'ch3,ch1,ch2') throw new Error('order changed');
+});
+test('tournament: rejects 0, 1 or 4 challenges', async () => {
+  await seedRounds();
+  for (const challengeIds of [[], ['ch1'], ['ch1', 'ch2', 'ch3', 'ch4']]) await assertFails(createTournament('alice', { challengeIds }));
+});
+test('tournament: rejects the same challenge twice', async () => {
+  await seedRounds();
+  await assertFails(createTournament('alice', { challengeIds: ['ch1', 'ch1'] }));
+  await assertFails(createTournament('alice', { challengeIds: ['ch1', 'ch2', 'ch1'] }));
+});
+test('tournament: rejects a missing challenge or a wrong type', async () => {
+  await seedRounds();
+  await assertFails(createTournament('alice', { challengeIds: ['ch1', 'nope'] }));
+  await assertFails(createTournament('alice', { challengeIds: 'ch1,ch2' }));
+});
+test('tournament: rejects someone else\'s challenge in any position', async () => {
+  await seedRounds();
+  await seed('challenges/bobs', challenge({ hostId: 'bob' }));
+  for (const challengeIds of [['bobs', 'ch1'], ['ch1', 'bobs'], ['ch1', 'ch2', 'bobs']]) await assertFails(createTournament('alice', { challengeIds }));
+});
+test('tournament: rejects private challenges', async () => {
+  await seedRounds();
+  await assertFails(createTournament('alice', { challengeIds: ['ch1', 'chPrivate'] }));
+});
+test('tournament: rejects draft, live, completed and removed challenges', async () => {
+  await seedRounds();
+  for (const status of ['draft', 'live', 'completed', 'removed']) {
+    await seed('challenges/other', challenge({ status }));
+    await assertFails(createTournament('alice', { challengeIds: ['ch1', 'other'] }));
+  }
+});
+test('tournament: cannot be created in another host\'s name', async () => {
+  await seedRounds();
+  await assertFails(createTournament('bob'));
+  await assertFails(createTournament('bob', { hostId: 'bob' }));
+});
+test('tournament: rejects bad names, visibility, dates and extra fields', async () => {
+  await seedRounds();
+  for (const extra of [{ name: '' }, { name: 'x'.repeat(51) }, { name: 5 }, { visibility: 'hidden' }, { categoryName: 1 }, { hostName: 1 },
+    { createdAt: TS.fromMillis(0) }, { winner: 'alice' }, { standings: {} }]) await assertFails(createTournament('alice', extra));
+  await assertSucceeds(createTournament('alice', { name: 'x'.repeat(50) }));
+});
+test('tournament: signed-out, guest and suspended users cannot create one', async () => {
+  await seedRounds();
+  await assertFails(createTournament(null));
+  await seed('users/guest', { role: 'player', status: 'active' });
+  const guest = env.authenticatedContext('guest', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+  for (const id of ['g1', 'g2']) await seed(`challenges/${id}`, challenge({ hostId: 'guest' }));
+  await assertFails(guest.doc('tournaments/cup').set(tournament({ hostId: 'guest', challengeIds: ['g1', 'g2'] })));
+  await block('alice');
+  await assertFails(createTournament('alice'));
+});
+
+test('tournament: Discover lists public ones only (Layal\'s query)', async () => {
+  await seedTournament();
+  await seedTournament({ visibility: 'private' }, 'hidden');
+  const s = await assertSucceeds(db('bob').collection('tournaments').where('visibility', '==', 'public').get());
+  if (s.docs.map((d) => d.id).join() !== 'cup') throw new Error('expected only the public tournament');
+});
+test('tournament: a player opens a public one and its challenges, also after they finish', async () => {
+  await seedTournament();
+  await seed('challenges/ch2', challenge({ status: 'completed', results: { bob: { name: 'bob', score: 900 } } }));
+  await assertSucceeds(db('bob').doc('tournaments/cup').get());
+  await assertSucceeds(db('bob').doc('challenges/ch1').get());
+  await assertSucceeds(db('bob').doc('challenges/ch2').get());
+});
+test('tournament: a hidden one is only for its host and admins', async () => {
+  await seedTournament({ visibility: 'private' });
+  await assertFails(db('bob').doc('tournaments/cup').get());
+  await assertFails(db('bob').collection('tournaments').where('hostId', '==', 'alice').get());
+  await assertSucceeds(db('alice').doc('tournaments/cup').get());
+  await assertSucceeds(db('admin').doc('tournaments/cup').get());
+});
+test('tournament: the host lists their own, hidden included', async () => {
+  await seedTournament();
+  await seedTournament({ visibility: 'private' }, 'hidden');
+  const s = await assertSucceeds(db('alice').collection('tournaments').where('hostId', '==', 'alice').get());
+  if (s.size !== 2) throw new Error(`expected 2, got ${s.size}`);
+});
+test('tournament: unfiltered lists are for admins; signed-out users read nothing', async () => {
+  await seedTournament();
+  await assertFails(db('bob').collection('tournaments').get());
+  await assertSucceeds(db('admin').collection('tournaments').get());
+  await assertFails(db(null).doc('tournaments/cup').get());
+  await assertFails(db(null).collection('tournaments').where('visibility', '==', 'public').get());
+});
+test('tournament: a deleted one reads as missing, not as an error', async () => {
+  const s = await assertSucceeds(db('bob').doc('tournaments/gone').get());
+  if (s.exists) throw new Error('should not exist');
+});
+
+test('tournament: host renames, hides and shows it, also once challenges are finished', async () => {
+  await seedTournament();
+  await seed('challenges/ch1', challenge({ status: 'completed' }));
+  const cup = db('alice').doc('tournaments/cup');
+  await assertSucceeds(cup.update({ name: 'New Cup' }));
+  await assertSucceeds(cup.update({ visibility: 'private' }));
+  await assertSucceeds(cup.update({ visibility: 'public' }));
+  await assertSucceeds(cup.update({ hostName: 'Alice N.' }));
+  await assertFails(cup.update({ name: '' }));
+  await assertFails(cup.update({ visibility: 'hidden' }));
+});
+test('tournament: challenges, order, host and date cannot change', async () => {
+  await seedRounds();
+  await seedTournament();
+  const cup = db('alice').doc('tournaments/cup');
+  for (const change of [{ challengeIds: ['ch2', 'ch1'] }, { challengeIds: ['ch1', 'ch3'] }, { hostId: 'bob' }, { categoryName: 'Other' },
+    { createdAt: FV.serverTimestamp() }, { winner: 'alice' }]) await assertFails(cup.update(change));
+});
+test('tournament: other players and suspended hosts cannot edit or delete it', async () => {
+  await seedTournament();
+  await assertFails(db('bob').doc('tournaments/cup').update({ name: 'Mine' }));
+  await assertFails(db('bob').doc('tournaments/cup').delete());
+  await block('alice');
+  await assertFails(db('alice').doc('tournaments/cup').update({ name: 'Mine' }));
+  await assertFails(db('alice').doc('tournaments/cup').delete());
+});
+test('tournament: the host deletes it and the challenges stay', async () => {
+  await seedTournament();
+  await assertSucceeds(db('alice').doc('tournaments/cup').delete());
+  const s = await db('alice').doc('challenges/ch1').get();
+  if (!s.exists) throw new Error('the challenge was deleted');
+});
+test('tournament: an admin can delete one but not edit it', async () => {
+  await seedTournament();
+  await assertFails(db('admin').doc('tournaments/cup').update({ name: 'Edited' }));
+  await assertSucceeds(db('admin').doc('tournaments/cup').delete());
+});
+test('tournament: players still join and start its challenges normally', async () => {
+  await seedTournament();
+  await assertSucceeds(join('bob'));
+  await assertSucceeds(join('carol'));
+  for (const uid of ['bob', 'carol']) await assertSucceeds(db(uid).doc(`challenges/ch1/players/${uid}`).update({ isReady: true }));
+  await assertSucceeds(db('alice').doc('challenges/ch1').update({ status: 'live', readyAtStart: ['bob', 'carol'], startedAt: FV.serverTimestamp() }));
+});

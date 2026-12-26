@@ -618,5 +618,64 @@ service cloud.firestore {
         && getAfter(challengePath(request.resource.data.challengeId)).data.hostId == request.auth.uid);
       allow delete: if isActive() && (isSignedIn() && (resource.data.hostId == request.auth.uid || isAdmin()));
     }
+
+    // ───────────── Tournaments ─────────────
+    // 2 or 3 of the host's challenges, played in the order of `challengeIds`. No scores are stored
+    // here: the overall leaderboard is added up in the app from each challenge's `results`.
+
+    // Checked when the tournament is created: the host's own, public, and not started yet.
+    function canJoinTournament(challengeId) {
+      let challenge = challengeData(challengeId);
+      return challenge.hostId == request.auth.uid
+        && challenge.visibility == 'public'
+        && challenge.status == 'waiting';
+    }
+
+    // 2 or 3 different challenges.
+    function hasValidTournamentChallenges(ids) {
+      return ids is list
+        && ids.size() >= 2 && ids.size() <= 3
+        && ids.toSet().size() == ids.size()
+        && canJoinTournament(ids[0])
+        && canJoinTournament(ids[1])
+        && (ids.size() == 2 || canJoinTournament(ids[2]));
+    }
+
+    function hasValidTournamentDetails(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 50
+        && data.hostName is string
+        && data.visibility in ['public', 'private'];
+    }
+
+    // tournaments/{id}. "private" is shown as Hidden: only the host (and admins) can see it.
+    match /tournaments/{tournamentId} {
+      // `resource == null`: a deleted tournament reads as missing, not as a permission error.
+      allow get: if isSignedIn()
+        && (resource == null
+            || resource.data.visibility == 'public'
+            || resource.data.hostId == request.auth.uid
+            || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.visibility == 'public'
+            || resource.data.hostId == request.auth.uid
+            || isAdmin());
+
+      allow create: if isActive() && isRegistered()
+        && request.resource.data.keys().hasOnly([
+             'name', 'hostId', 'hostName', 'categoryName', 'visibility', 'challengeIds', 'createdAt'])
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.categoryName is string
+        && request.resource.data.createdAt == request.time
+        && hasValidTournamentDetails(request.resource.data)
+        && hasValidTournamentChallenges(request.resource.data.challengeIds);
+
+      // Host: rename, or show and hide it. The challenges and their order never change.
+      allow update: if isActive() && isOwner(resource.data.hostId)
+        && changedKeys().hasOnly(['name', 'visibility', 'hostName'])
+        && hasValidTournamentDetails(request.resource.data);
+
+      // The challenges and their results are kept.
+      allow delete: if isActive() && (isOwner(resource.data.hostId) || isAdmin());
+    }
   }
 }

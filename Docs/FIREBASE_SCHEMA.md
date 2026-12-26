@@ -331,6 +331,33 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 2. Her `Challenge` struct was deleted from `PlayModels.swift`, and `LiveQuestionViewModel` uses `secondsPerQuestion ?? 20` (now `Int?`; `nil` = no limit) until her Firestore play (Stage 5) replaces that flow. No other Play file changed.
 3. Layal reviews these two files in the joint PR. Her `Participant` will come from `ChallengePlayer`. During the game, her question comes from the challenge's `currentQuestion`, and the answer from `revealedAnswerIndex`.
 
+### `tournaments/{id}` (host: Zainab, players: Layal)
+
+2 or 3 challenges played one after another. Each one is a normal challenge with its own lobby, live game and results; the tournament only links them.
+
+| Field | Type | Notes |
+|---|---|---|
+| name | string | Rule: 1–50 characters. Editable by the host |
+| hostId, hostName | string | Rule: `hostId` can't change. `hostName` is updated when the host renames themselves |
+| categoryName | string | For Discover filters: the challenges' category, or `"Mixed"` when they differ. Set at creation |
+| visibility | `"public"` \| `"private"` | Shown as **Public** (listed in Discover) or **Hidden** (only the host and admins can read it). The host can switch at any time |
+| challengeIds | array of 2–3 challenge IDs | **In play order.** Rule: different challenges, each the host's own, `public` and `waiting` at creation. Can't change afterwards |
+| createdAt | timestamp | Server |
+
+**Access:** lists must filter `visibility == "public"` or `hostId == myUid`, or the rules reject them. No index is needed: sort in the app.
+
+**Challenge order:** challenge 1 is `challengeIds[0]`. The next one to play is the first that isn't `completed` (`Tournament.nextChallenge`). Challenges an admin removed are skipped. The order guides the app's screens; the rules don't stop a host from starting a later challenge first, and that doesn't change the totals. Players join each challenge separately.
+
+**Overall leaderboard:** never stored. The app adds up each player's `score`, `correctCount` and `totalSeconds` from the `results` of the completed challenges (`Tournament.standings`).
+
+- A challenge counts only once it's `completed`; a live one adds nothing until it ends.
+- Order: highest total score, then most correct answers, then least time. Players equal on all three share a rank (1, 2, 2, 4), as in a single challenge.
+- A player who missed a challenge gets 0 points for it and stays on the leaderboard.
+- **Winner:** first place once every challenge is completed, with a score above 0. A tie gives several winners.
+- XP comes from each challenge as usual. There's no tournament bonus.
+
+**Delete:** the host or an admin deletes only the tournament document. The challenges and their results stay. The rules can't stop a host from deleting a challenge that belongs to a tournament, so the app must check first.
+
 ---
 
 ## 4. Team decisions
