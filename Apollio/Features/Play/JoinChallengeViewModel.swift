@@ -1,8 +1,9 @@
+
 import Foundation
 import Observation
 import FirebaseAuth
 
-/// Handles joining a private challenge using its six-digit code.
+/// Handles joining a private challenge using a six-character code.
 @Observable
 @MainActor
 final class JoinChallengeViewModel {
@@ -14,7 +15,6 @@ final class JoinChallengeViewModel {
 
     private let service: any PlayerChallengeService
 
-    // Keeps compatibility with the existing JoinChallengeView.
     init(service: any PlayService) {
         self.service = PlayDependencies.playerService
     }
@@ -42,6 +42,21 @@ final class JoinChallengeViewModel {
         }
     }
 
+    private func normalizedCode(_ value: String) -> String {
+        String(
+            value.uppercased().filter {
+                $0.isASCII && ($0.isLetter || $0.isNumber)
+            }
+        )
+    }
+
+    private func isValidCode(_ value: String) -> Bool {
+        value.count == 6 &&
+        value.allSatisfy {
+            $0.isASCII && ($0.isLetter || $0.isNumber)
+        }
+    }
+
     func submit() async -> Challenge? {
 
         if showsTryAgain {
@@ -50,9 +65,10 @@ final class JoinChallengeViewModel {
             return nil
         }
 
-        let cleanCode = code.filter(\.isNumber)
+        let cleanCode = normalizedCode(code)
+        code = cleanCode
 
-        guard cleanCode.count == 6 else {
+        guard isValidCode(cleanCode) else {
             error = .required
             return nil
         }

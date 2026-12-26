@@ -54,14 +54,26 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
     func join(code: String, playerName: String) async throws -> Challenge {
         let uid = playerID
         let name = playerName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanCode = code.filter(\.isNumber)
 
-        guard !uid.isEmpty, !name.isEmpty, cleanCode.count == 6 else {
+        let cleanCode = String(
+            code.uppercased().filter {
+                $0.isASCII && ($0.isLetter || $0.isNumber)
+            }
+        )
+
+        let validCode = cleanCode.count == 6 &&
+            cleanCode.allSatisfy {
+                $0.isASCII && ($0.isLetter || $0.isNumber)
+            }
+
+        guard !uid.isEmpty,
+              !name.isEmpty,
+              validCode else {
             throw ServiceError.permissionDenied
         }
 
         return try await ServiceError.wrap {
-            // Find the challenge using its reserved six-digit code.
+            // Find the challenge using its reserved six-character code.
             let codeSnapshot = try await db.collection("joinCodes")
                 .document(cleanCode)
                 .getDocument()
@@ -221,7 +233,9 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
 
     func leave(_ challenge: Challenge) async throws {
         let uid = playerID
-        guard !uid.isEmpty else { throw ServiceError.permissionDenied }
+        guard !uid.isEmpty else {
+            throw ServiceError.permissionDenied
+        }
 
         let challengeReference = challenges.document(challenge.id)
         let playerReference = challengeReference.collection("players").document(uid)
@@ -316,7 +330,6 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
         }
     }
 }
-
 
 // MARK: - Listener Cleanup
 
