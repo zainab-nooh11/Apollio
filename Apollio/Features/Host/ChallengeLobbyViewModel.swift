@@ -17,6 +17,8 @@ final class ChallengeLobbyViewModel {
     private(set) var hasLoadedPlayers = false
     private(set) var errorMessage: String?
     private(set) var isStarting = false
+    /// Deleted on another device while this lobby is open.
+    private(set) var isDeleted = false
     /// Set when the challenge goes live (started here or on another device); the view opens the live screen.
     private(set) var startedChallenge: Challenge?
     /// Asks before starting when some players aren't ready.
@@ -43,7 +45,7 @@ final class ChallengeLobbyViewModel {
 
     /// At least 2 players are Ready, however many have joined (the rules check this too).
     var hasEnoughReadyPlayers: Bool { readyCount >= Challenge.minimumReadyPlayersToStart }
-    var canStart: Bool { challenge.status == .waiting && hasEnoughReadyPlayers && !isStarting }
+    var canStart: Bool { challenge.status == .waiting && hasEnoughReadyPlayers && !isStarting && !isDeleted }
 
     /// Shown under Start Challenge.
     var startHint: String {
@@ -90,7 +92,8 @@ final class ChallengeLobbyViewModel {
             }
         } catch is CancellationError {
         } catch ServiceError.notFound {
-            errorMessage = "This challenge no longer exists."
+            isDeleted = true
+            errorMessage = "This challenge was deleted."
         } catch {
             errorMessage = error.localizedDescription
         }

@@ -26,6 +26,14 @@ final class MockChallengeService: ChallengeService {
             .sorted { ($0.createdAt ?? .now) > ($1.createdAt ?? .now) }
     }
 
+    func challengeCount(hostedBy hostId: String) async throws -> Int {
+        stored.values.count { $0.hostId == hostId }
+    }
+
+    func updateHostName(_ name: String, hostedBy hostId: String) async throws {
+        for (id, challenge) in stored where challenge.hostId == hostId { stored[id]?.hostName = name }
+    }
+
     func saveDraft(_ challenge: Challenge) async throws -> Challenge {
         guard challenge.isNew || stored[challenge.id]?.status == .draft else { throw ServiceError.permissionDenied }
         var saved = challenge
@@ -51,7 +59,8 @@ final class MockChallengeService: ChallengeService {
     }
 
     func delete(_ challenge: Challenge) async throws {
-        guard (stored[challenge.id]?.playerCount ?? 0) == 0 else { throw ServiceError.permissionDenied }
+        guard let current = stored[challenge.id] else { return }
+        guard Challenge.deletableStatuses.contains(current.status) else { throw ServiceError.outOfDate }
         stored[challenge.id] = nil
     }
 
@@ -96,6 +105,94 @@ final class MockChallengeService: ChallengeService {
         stored[started.id] = started
         return started
     }
+
+    // MARK: Live game
+    // The sample players answer by themselves, so the host screen can be tried without Firebase.
+
+    private var simulatedAnswers: [String: [ChallengeAnswer]] = [:]
+
+    private func live(_ challengeId: String) throws -> Challenge {
+        guard let challenge = stored[challengeId] else { throw ServiceError.notFound }
+        return challenge
+    }
+
+    func openQuestion(_ index: Int, _ question: LiveQuestion, questionCount: Int,
+                      in challengeId: String) async throws -> Challenge {
+        var challenge = try live(challengeId)
+        if challenge.currentQuestionIndex >= index { return challenge }
+        guard challenge.status == .live, challenge.currentQuestionIndex == index - 1, !challenge.answersOpen else {
+            throw ServiceError.outOfDate
+        }
+        challenge.currentQuestionIndex = index
+        challenge.currentQuestion = question
+        challenge.questionStartedAt = .now
+        challenge.answersOpen = true
+        challenge.revealedAnswerIndex = nil
+        challenge.questionCount = questionCount
+        stored[challengeId] = challenge
+
+        // Each sample player answers once, at a random moment before the time limit.
+        let limit = Double(challenge.secondsPerQuestion ?? 8)
+        let players = ChallengePlayer.samples.prefix(challenge.playerCount)
+        simulatedAnswers["\(challengeId)#\(index)"] = players.map { player in
+            ChallengeAnswer(id: ChallengeAnswer.documentID(questionIndex: index, playerId: player.id),
+                            playerId: player.id, questionIndex: index,
+                            selectedIndex: Int.random(in: 0..<question.options.count),
+                            answeredAt: .now.addingTimeInterval(Double.random(in: 1...(max(limit - 1, 2)))))
+        }
+        return challenge
+    }
+
+    func closeQuestion(_ index: Int, in challengeId: String) async throws -> Challenge {
+        var challenge = try live(challengeId)
+        guard challenge.currentQuestionIndex == index, challenge.answersOpen else { return challenge }
+        challenge.answersOpen = false
+        stored[challengeId] = challenge
+        return challenge
+    }
+
+    /// Answers whose time has come, checked twice a second.
+    func answers(in challengeId: String, questionIndex: Int) -> AsyncThrowingStream<[ChallengeAnswer], Error> {
+        let all = simulatedAnswers["\(challengeId)#\(questionIndex)"] ?? []
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                while !Task.isCancelled {
+                    continuation.yield(all.filter { ($0.answeredAt ?? .distantFuture) <= .now })
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    func finalAnswers(in challengeId: String, questionIndex: Int) async throws -> [ChallengeAnswer] {
+        try await Task.sleep(for: .milliseconds(300))
+        return (simulatedAnswers["\(challengeId)#\(questionIndex)"] ?? []).filter { ($0.answeredAt ?? .distantFuture) <= .now }
+    }
+
+    func reveal(_ index: Int, correctIndex: Int, standings: [String: PlayerStanding],
+                in challengeId: String) async throws -> Challenge {
+        var challenge = try live(challengeId)
+        if challenge.lastScoredQuestionIndex >= index { return challenge }
+        guard challenge.currentQuestionIndex == index, !challenge.answersOpen else { throw ServiceError.outOfDate }
+        challenge.revealedAnswerIndex = correctIndex
+        challenge.standings = standings
+        challenge.lastScoredQuestionIndex = index
+        stored[challengeId] = challenge
+        return challenge
+    }
+
+    func complete(_ challengeId: String, results: [String: PlayerResult]) async throws -> Challenge {
+        try await Task.sleep(for: .milliseconds(300))
+        var challenge = try live(challengeId)
+        guard challenge.status == .live else { return challenge }
+        challenge.status = .completed
+        challenge.answersOpen = false
+        challenge.results = results
+        challenge.endedAt = .now
+        stored[challengeId] = challenge
+        return challenge
+    }
 }
 
 extension ChallengePlayer {
@@ -125,10 +222,10 @@ extension Challenge {
                                .public, .completed, players: 4, daysAgo: 6, code: "274819")
         completed.endedAt = .now.addingTimeInterval(-6 * day + 900)
         completed.results = [
-            "u1": PlayerResult(name: "Lina M.", score: 1_960, correctCount: 2, totalSeconds: 14, rank: 1, xpEarned: 120),
-            "u2": PlayerResult(name: "Omar H.", score: 1_720, correctCount: 2, totalSeconds: 21, rank: 2, xpEarned: 100),
-            "u3": PlayerResult(name: "Sami A.", score: 880, correctCount: 1, totalSeconds: 25, rank: 3, xpEarned: 60),
-            "u4": PlayerResult(name: "Noor K.", score: 0, correctCount: 0, totalSeconds: 40, rank: 4, xpEarned: 20)
+            "u1": PlayerResult(name: "Lina M.", score: 1_960, correctCount: 2, totalSeconds: 14, rank: 1, xpEarned: 40),
+            "u2": PlayerResult(name: "Omar H.", score: 1_720, correctCount: 2, totalSeconds: 21, rank: 2, xpEarned: 30),
+            "u3": PlayerResult(name: "Sami A.", score: 880, correctCount: 1, totalSeconds: 25, rank: 3, xpEarned: 20),
+            "u4": PlayerResult(name: "Noor K.", score: 0, correctCount: 0, totalSeconds: 40, rank: 4, xpEarned: 10)
         ]
         return [
             sample("ch-live", "Pearl Divers Quiz", quiz: "quiz-bahrain", questions: 2, .public, .live, players: 6, daysAgo: 0.1, code: "558201"),

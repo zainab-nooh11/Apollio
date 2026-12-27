@@ -2,7 +2,10 @@
 //  AdminSettingsService.swift
 //  Apollio
 //
-//  Created by Zahra on 12/12/2026.
+//  Created by Zahra on 15/12/2026.
+//
+//  The admin profile, the bad words list and "Report a problem". The view models only talk to
+//  this protocol, so the demo data can be swapped for Firebase / Cloudinary later.
 //
 
 import Foundation

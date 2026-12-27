@@ -13,11 +13,13 @@ import SwiftUI
 /// Only a signed-in player opens the main tabs; admins stay in the admin flow.
 struct RootView: View {
     @Environment(SessionManager.self) private var session
+    @Environment(AppServices.self) private var services
 
     @State private var hasFinishedLaunch = false
     @State private var showsAdminFlow = false
     /// After "Login as Player" on the admin screen, open the player Login directly.
     @State private var playerStartsAtLogin = false
+    @State private var supportRequest: SupportRequest?
 
     /// Keeps the splash up briefly so the branding doesn't just flash past.
     private let minimumSplashDuration: Duration = .seconds(1)
@@ -61,10 +63,40 @@ struct RootView: View {
         .transition(.opacity)
         .animation(.easeInOut(duration: 0.35), value: screen)
         .task { await finishLaunch() }
+        // While an admin is signed in: players they suspend or remove leave the Rankings, and
+        // return when reactivated.
+        .task(id: session.currentUser?.role) {
+            guard session.currentUser?.role == .admin else { return }
+            await services.progress.syncRankingsWithAccountStatus()
+        }
+        // An admin suspended or removed the account: SessionManager has already signed out.
+        .alert(forcedSignOutTitle, isPresented: showsForcedSignOut) {
+            Button("Contact Support") {
+                if let error = session.forcedSignOut {
+                    supportRequest = .appeal(for: error, accountEmail: session.forcedSignOutEmail)
+                }
+                session.dismissForcedSignOut()
+            }
+            Button("OK", role: .cancel) { session.dismissForcedSignOut() }
+        } message: {
+            Text(session.forcedSignOut?.errorDescription ?? "")
+        }
+        .contactSupport($supportRequest)
         .onChange(of: session.isPlayerSignedIn) { _, isSignedIn in
             // After signing out, start again from the Welcome screen.
             if isSignedIn { playerStartsAtLogin = false }
         }
+    }
+
+    private var forcedSignOutTitle: String {
+        if case .accountRemoved = session.forcedSignOut { return "Account Removed" }
+        return "Account Suspended"
+    }
+
+    /// Waits for the splash, so the message isn't lost behind the launch animation.
+    private var showsForcedSignOut: Binding<Bool> {
+        Binding(get: { hasFinishedLaunch && session.forcedSignOut != nil },
+                set: { if !$0 { session.dismissForcedSignOut() } })
     }
 
     /// Restores the previous session, keeping the splash up for at least `minimumSplashDuration`.

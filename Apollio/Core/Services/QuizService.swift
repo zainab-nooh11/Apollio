@@ -19,6 +19,10 @@ protocol QuizService: AnyObject {
     func quiz(shareCode: String) async throws -> Quiz?
     /// The user's own quizzes (drafts included), most recently updated first.
     func quizzes(ownedBy ownerId: String) async throws -> [Quiz]
+    /// How many quizzes the user owns (drafts included), without loading them (Profile).
+    func quizCount(ownedBy ownerId: String) async throws -> Int
+    /// Updates the creator's name copied into their quizzes, after they rename themselves.
+    func updateOwnerName(_ name: String, ownedBy ownerId: String) async throws
     /// Published public quizzes, most recently updated first.
     func publicQuizzes() async throws -> [Quiz]
     /// Saves a new quiz. Its `id` should come from `newQuizID()`.

@@ -28,7 +28,7 @@ final class AdminUsersViewModel {
     var visibleUsers: [ManagedUser] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return users.filter { user in
-            guard filter.includes(user.status) else { return false }
+            guard filter.includes(user) else { return false }
             guard !query.isEmpty else { return true }
             return user.name.localizedCaseInsensitiveContains(query)
                 || user.email.localizedCaseInsensitiveContains(query)

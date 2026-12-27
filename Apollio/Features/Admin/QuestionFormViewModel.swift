@@ -11,7 +11,7 @@ import Observation
 @Observable
 @MainActor
 final class QuestionFormViewModel {
-    static let maxOptions = 6
+    static let maxOptions = 4   // the schema allows 2 to 4 answers
 
     // Input
     var questionText = ""

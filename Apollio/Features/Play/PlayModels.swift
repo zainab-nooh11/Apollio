@@ -16,6 +16,34 @@ struct Participant: Identifiable, Sendable {
     var isMe: Bool
 }
 
+/// Difficulty chosen by the quiz creator. Harder questions earn more points and XP.
+enum Difficulty: String, Sendable, Codable, Hashable {
+    case easy, medium, hard
+
+    var title: String { rawValue.capitalized }
+
+    var multiplier: Double {
+        switch self {
+        case .easy:   1.0
+        case .medium: 1.5
+        case .hard:   2.0
+        }
+    }
+}
+
+/// Scoring stand-in (a real server would do this).
+/// Faster answers earn more, harder questions earn more.
+enum Scoring {
+    static func reward(secondsTaken: Int, limit: Int?, difficulty: Difficulty) -> (points: Int, xp: Int) {
+        // With no time limit, 30 seconds is the reference.
+        let limit = Double(max(limit ?? 30, 1))
+        // 1 = instant answer, 0 = used all the time.
+        let speed = min(1, max(0, limit - Double(secondsTaken)) / limit)
+        let m = difficulty.multiplier
+        return (Int((500 + 500 * speed) * m), Int((20 + 60 * speed) * m))
+    }
+}
+
 /// One multiple-choice question (created by the quiz creator).
 struct QuizQuestion: Identifiable, Sendable {
     let id: String
@@ -23,6 +51,7 @@ struct QuizQuestion: Identifiable, Sendable {
     var text: String
     var options: [String]
     var correctIndex: Int
+    var difficulty: Difficulty = .medium
 }
 
 /// The player's answer to one question, sent to the server when the quiz ends.
@@ -54,6 +83,7 @@ struct LeaderboardEntry: Identifiable, Sendable {
 /// Reasons why joining a challenge can fail (each has its own message in the Figma design).
 enum JoinError: Error, Equatable {
     case required
+    case notFound
     case expired
     case full
     case started
@@ -63,6 +93,7 @@ enum JoinError: Error, Equatable {
     var message: String {
         switch self {
         case .required:    "Challenge code is required"
+        case .notFound:    "We couldn't find a challenge with this code"
         case .expired:     "This code has expired"
         case .full:        "This challenge is full"
         case .started:     "This challenge has already started"

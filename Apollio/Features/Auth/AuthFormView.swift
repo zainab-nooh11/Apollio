@@ -32,6 +32,7 @@ struct AuthFormView: View {
     @State private var signUpViewModel: SignUpViewModel
     /// Which field has the cursor. Passed to each AppTextField through `focus(_:)`.
     @State private var focusedField: Field?
+    @State private var supportRequest: SupportRequest?
 
     init(mode: Mode,
          session: SessionManager,
@@ -73,8 +74,23 @@ struct AuthFormView: View {
                 }
 
                 if let authError {
-                    ErrorBanner(message: authError)
-                        .transition(.opacity)
+                    VStack(spacing: 0) {
+                        ErrorBanner(message: authError)
+                        // Suspended or removed: offer an appeal by email.
+                        if isLogin, let blocked = loginViewModel.blockedAccountError {
+                            AppLinkButton(prefix: "Think this is a mistake?", title: "Contact Support") {
+                                focusedField = nil
+                                supportRequest = .appeal(for: blocked, accountEmail: loginViewModel.email)
+                            }
+                            .accessibilityHint("Opens an email to Apollio Support")
+                            // The link's 44 pt tap area already adds space above the Login button.
+                            .padding(.bottom, -AppSpacing.small)
+                        }
+                    }
+                    // Forgot Password's 44 pt tap area adds about 13 pt below its text, so this brings
+                    // the visible gap to about 18 pt instead of 37 pt.
+                    .padding(.top, isLogin ? -(AppSpacing.medium + 2) : 0)
+                    .transition(.opacity)
                 }
 
                 VStack(spacing: AppSpacing.small) {
@@ -97,6 +113,7 @@ struct AuthFormView: View {
         .appScreenBackground()
         .appNavigationBar(isLogin ? "Login" : "Sign Up")
         .loadingOverlay(isLoading, message: isLogin ? "Checking your details…" : "Creating your account…")
+        .contactSupport($supportRequest)
     }
 
     // MARK: Form

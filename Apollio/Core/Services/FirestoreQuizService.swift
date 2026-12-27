@@ -59,6 +59,22 @@ final class FirestoreQuizService: QuizService {
         }
     }
 
+    func quizCount(ownedBy ownerId: String) async throws -> Int {
+        try await ServiceError.wrap {
+            let query = quizzes.whereField("ownerId", isEqualTo: ownerId)
+            return try await query.count.getAggregation(source: .server).count.intValue
+        }
+    }
+
+    func updateOwnerName(_ name: String, ownedBy ownerId: String) async throws {
+        try await ServiceError.wrap {
+            let owned = try await quizzes.whereField("ownerId", isEqualTo: ownerId).getDocuments(source: .server).documents
+            // Quizzes an admin removed can't be changed.
+            let outdated = owned.filter { $0.get("ownerName") as? String != name && $0.get("status") as? String != Quiz.Status.removed.rawValue }
+            try await FirestoreCoding.update(outdated.map(\.reference), with: ["ownerName": name], in: db)
+        }
+    }
+
     func publicQuizzes() async throws -> [Quiz] {
         try await ServiceError.wrap {
             let snapshot = try await quizzes

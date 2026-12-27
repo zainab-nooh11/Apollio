@@ -81,19 +81,19 @@ private struct UserRow: View {
             AdminIconTile(systemImage: "person")
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(user.name)
+                Text(masked(user.name))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
-                Text("@\(user.username)")
+                Text(masked("@\(user.username)"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
             }
 
             Spacer(minLength: AppSpacing.small)
 
-            AdminStatusText(title: user.status.title, color: user.status.color)
+            AdminStatusText(title: user.displayStatus.title, color: user.displayStatus.color)
 
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.appFootnote.weight(.semibold))
                 .foregroundStyle(Color.appTextSecondary)
                 .accessibilityHidden(true)

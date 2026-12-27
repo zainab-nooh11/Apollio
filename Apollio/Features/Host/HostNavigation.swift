@@ -95,9 +95,8 @@ private struct HostDestinationView: View {
             ChallengeSettingsView(challenge: challenge, service: services.challenges)
         case .lobby(let challenge):
             ChallengeLobbyView(challenge: challenge, service: services.challenges)
-        case .live:
-            // Feature 4.
-            ComingSoonView(title: "Live Challenge")
+        case .live(let challenge):
+            HostLiveView(challenge: challenge, service: services.challenges, quizService: services.quizzes)
         case .results(let challenge):
             ChallengeResultsView(challenge: challenge)
         }

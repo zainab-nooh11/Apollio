@@ -83,6 +83,9 @@ struct AdminDashboardView: View {
                     viewModel: ReportProblemViewModel(fromEmail: viewModel.admin.email, service: settingsService)
                 )
             }
+            .navigationDestination(for: ReviewReportRoute.self) { route in
+                ReviewReportView(viewModel: ReviewReportViewModel(reportID: route.reportID, service: contentService))
+            }
             .navigationDestination(for: ChallengeDetailRoute.self) { route in
                 ChallengeDetailView(viewModel: ChallengeDetailViewModel(challengeID: route.challengeID, service: contentService))
             }
@@ -101,9 +104,28 @@ struct AdminDashboardView: View {
             ) {
                 Button("Log Out", role: .destructive, action: onSignOut)
             }
-            .refreshable { await viewModel.load() }
-            .task { await viewModel.load() }
+            .refreshable { await refresh() }
+            .task { await keepRefreshing() }
         }
+    }
+
+    /// Keeps the numbers up to date while the dashboard is on screen: a new player, a new report or a
+    /// challenge going live shows within a few seconds. It stops when you leave the dashboard
+    /// (the task is cancelled) and starts again when you come back.
+    private func keepRefreshing() async {
+        while !Task.isCancelled {
+            await refresh()
+            try? await Task.sleep(for: .seconds(5))
+        }
+    }
+
+    /// Loads the dashboard numbers. "Open reports" is the real number of reports that are not
+    /// resolved yet, so it goes down when a report is resolved and up when a new one comes.
+    private func refresh() async {
+        let openReports = try? await contentService.openReportCount()
+        let users = try? await contentService.playerCount()
+        let liveChallenges = try? await contentService.liveChallengeCount()
+        await viewModel.load(openReports: openReports, users: users, liveChallenges: liveChallenges)
     }
 
     // MARK: Where each route goes
@@ -115,6 +137,8 @@ struct AdminDashboardView: View {
             AdminUsersView(viewModel: AdminUsersViewModel(service: contentService))
         case .quizzes:
             AdminQuizzesView(viewModel: AdminQuizzesViewModel(service: contentService))
+        case .reports:
+            AdminReportsView(viewModel: AdminReportsViewModel(service: contentService))
         case .categories:
             AdminCategoriesView(viewModel: AdminCategoriesViewModel(service: contentService))
         case .challenges:
@@ -139,9 +163,6 @@ struct AdminDashboardView: View {
                 email: viewModel.admin.email,
                 sendReset: { try await authService.sendPasswordReset(email: $0) }
             )
-        default:
-            // Replace each of these with the real screen as we build them.
-            ComingSoonView(title: route.title)
         }
     }
 
@@ -304,7 +325,7 @@ private struct DashboardRow: View {
                     .accessibilityHidden(true)
             }
 
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.appFootnote.weight(.semibold))
                 .foregroundStyle(Color.appTextSecondary)
                 .accessibilityHidden(true)

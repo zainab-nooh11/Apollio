@@ -13,7 +13,6 @@ struct ChallengeSettingsView: View {
     @State private var viewModel: ChallengeSettingsViewModel
     @State private var showsQuizPicker = false
     @State private var isNameFocused = false
-    @State private var isPlayersFocused = false
 
     @Environment(HostNavigator.self) private var navigator
     @Environment(AppServices.self) private var services
@@ -46,7 +45,7 @@ struct ChallengeSettingsView: View {
             .readableContentWidth()
             .animation(.easeOut(duration: 0.2), value: viewModel.errorMessage)
         }
-        // Tap empty space to dismiss the keyboard (the number pad has no return key).
+        // Tap empty space to dismiss the keyboard.
         // On the background only, so it never competes with fields or buttons.
         .background {
             Color.clear
@@ -142,21 +141,35 @@ struct ChallengeSettingsView: View {
                 }
                 .accessibilityElement(children: .contain)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    AppTextField(title: "Maximum players", placeholder: "Between 2 and 50",
-                                 text: $viewModel.maxPlayersText, errorMessage: viewModel.maxPlayersError,
-                                 keyboard: .numberPad, isFocused: $isPlayersFocused)
-                    if viewModel.maxPlayersError == nil {
-                        Text(viewModel.playerRangeText)
-                            .font(.appFootnote)
-                            .foregroundStyle(Color.appTextSecondary)
-                            .padding(.leading, 4)
-                    }
-                }
+                playersStepper
             }
             .padding(.vertical, 4)
         }
         .disabled(viewModel.isBusy)
+    }
+
+    /// − and + from 2 to 50. The stepper turns off − at the minimum and + at the maximum, and
+    /// holding a button repeats it.
+    private var playersStepper: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Maximum players")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.appTextPrimary)
+                .accessibilityHidden(true)
+            Stepper(value: $viewModel.maxPlayers, in: Challenge.playerLimits) {
+                Text("\(viewModel.maxPlayers)")
+                    .font(.appHeadline.monospacedDigit())
+                    .foregroundStyle(Color.appTextPrimary)
+                    .contentTransition(.numericText(value: Double(viewModel.maxPlayers)))
+                    .animation(.snappy, value: viewModel.maxPlayers)
+            }
+            .accessibilityLabel("Maximum players")
+            .accessibilityValue("\(viewModel.maxPlayers)")
+            Text(viewModel.playerRangeText)
+                .font(.appFootnote)
+                .foregroundStyle(Color.appTextSecondary)
+                .padding(.leading, 4)
+        }
     }
 
     private var actions: some View {
@@ -174,7 +187,6 @@ struct ChallengeSettingsView: View {
 
     private func dismissKeyboard() {
         isNameFocused = false
-        isPlayersFocused = false
     }
 
     private func perform(_ action: ChallengeSettingsViewModel.Action) async {

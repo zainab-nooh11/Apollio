@@ -20,9 +20,16 @@ final class UserDetailViewModel {
     var warningMessage = ""
     var warnError: String?
 
-    // Feedback + confirmation
+    // Suspend alert (the reason is optional)
+    var isShowingSuspendAlert = false
+    var suspendReason = ""
+
+    // Remove alert (the reason is optional)
+    var isShowingRemoveAlert = false
+    var removeReason = ""
+
+    // Feedback
     var infoMessage: String?
-    var isConfirmingRemove = false
     private(set) var actionError: String?
     /// Becomes true after the account was removed (the view then goes back to the list).
     private(set) var didRemove = false
@@ -81,18 +88,36 @@ final class UserDetailViewModel {
 
     // MARK: Suspend / unsuspend
 
-    func toggleSuspension() async {
+    func beginSuspend() {
+        suspendReason = ""
+        isShowingSuspendAlert = true
+    }
+
+    /// The player gets a message, and can't play or create quizzes until an admin unsuspends them.
+    func suspend() async {
+        await setSuspended(true, reason: suspendReason)
+    }
+
+    func unsuspend() async {
+        await setSuspended(false, reason: nil)
+    }
+
+    private func setSuspended(_ suspended: Bool, reason: String?) async {
         guard let user, !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
 
-        let shouldSuspend = user.status != .suspended
+        let cleanReason = reason?.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try await service.setUserSuspended(userID: userID, suspended: shouldSuspend)
+            try await service.setUserSuspended(
+                userID: userID,
+                suspended: suspended,
+                reason: (cleanReason?.isEmpty ?? true) ? nil : cleanReason
+            )
             await load()
-            infoMessage = shouldSuspend
-                ? "\(user.name) is now suspended."
-                : "\(user.name) can use the app again."
+            infoMessage = suspended
+                ? "\(user.name) is now suspended. They got a message, and they can't play or create quizzes until you unsuspend them."
+                : "\(user.name) can play and create quizzes again. They got a message about it."
         } catch {
             actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
         }
@@ -100,13 +125,20 @@ final class UserDetailViewModel {
 
     // MARK: Remove
 
+    func beginRemove() {
+        removeReason = ""
+        isShowingRemoveAlert = true
+    }
+
+    /// The player gets an email, because the account is gone.
     func removeAccount() async {
         guard !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
 
+        let cleanReason = removeReason.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try await service.removeUser(userID: userID)
+            try await service.removeUser(userID: userID, reason: cleanReason.isEmpty ? nil : cleanReason)
             didRemove = true
         } catch {
             actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."

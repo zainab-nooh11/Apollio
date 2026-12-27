@@ -28,6 +28,7 @@ final class MyChallengesViewModel {
     private(set) var errorMessage: String?
     /// Shown in a confirmation dialog before deleting.
     var challengeToDelete: Challenge?
+    private(set) var isDeleting = false
     private(set) var deletedMessage: String?
     var showsDeletedToast = false
 
@@ -86,9 +87,21 @@ final class MyChallengesViewModel {
         }
     }
 
-    /// Drafts and challenges nobody has joined can be deleted (Firestore rules).
+    /// Drafts, waiting and live challenges, with or without players (Firestore rules).
     func canDelete(_ challenge: Challenge) -> Bool {
-        challenge.playerCount == 0 && [.draft, .waiting].contains(challenge.status)
+        Challenge.deletableStatuses.contains(challenge.status)
+    }
+
+    /// Shown in the confirmation: what deleting means for this challenge.
+    func deleteWarning(for challenge: Challenge) -> String {
+        switch challenge.status {
+        case .waiting:
+            "“\(challenge.name)” will close for everyone in the lobby and its code will stop working. The quiz isn't affected."
+        case .live:
+            "“\(challenge.name)” will stop for everyone and no results will be saved. To keep the results, open it and tap End Challenge instead."
+        default:
+            "“\(challenge.name)” will be deleted. The quiz isn't affected."
+        }
     }
 
     func load() async {
@@ -105,16 +118,21 @@ final class MyChallengesViewModel {
         }
     }
 
-    /// Deletes the challenge and its join code. Errors show in the banner above the list.
+    /// Deletes the challenge and everything in it. Errors show in the banner above the list.
     func delete(_ challenge: Challenge) async {
         challengeToDelete = nil
+        guard !isDeleting else { return }
         errorMessage = nil
+        isDeleting = true
+        defer { isDeleting = false }
         do {
             try await service.delete(challenge)
             challenges.removeAll { $0.id == challenge.id }
             deletedMessage = "Challenge deleted"
             showsDeletedToast = true
         } catch {
+            // It may have changed since the list loaded (e.g. it just finished): show its current status.
+            await load()
             errorMessage = error.localizedDescription
         }
     }

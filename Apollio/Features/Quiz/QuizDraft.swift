@@ -8,55 +8,199 @@
 import Foundation
 import Observation
 
-struct DraftQuestion: Identifiable, Equatable {
-    let id = UUID()
-    var text: String
-    var options: [String]
-
-    /// For now the first option (A) is the correct answer.
-    var correctAnswer: String { options.first ?? "" }
-}
-
+/// The quiz being created, shared by every screen of the creator flow
+/// (details → questions → review → settings). It uses the shared types from
+/// Core/Models, so it can become a `Quiz` and be saved to Firebase.
 @Observable
 final class QuizDraft {
     // Quiz details (step 1)
     var title = ""
     var details = ""
-    var category: String? = nil
-    var difficulty = "Easy"
-    var timePerQuestion = "10s"
-    var visibility = "Public"
+    /// QuizCategory.id, nil until the user picks one.
+    var categoryId: String? = nil
+    var difficulty: Quiz.Difficulty = .easy
+    /// 10, 20 or 30 seconds. nil means no time limit.
+    var secondsPerQuestion: Int? = 10
+    var visibility: ContentVisibility = .public
+    /// Language of the questions ("en", "ar"…). Kept when editing a quiz.
+    var language = "en"
 
     // Settings (step 4)
     var shuffleQuestions = true
     var shuffleAnswers = true
 
     // Questions (step 2)
-    var questions: [DraftQuestion] = []
+    var questions: [Question] = []
+
+    // Saving (Stage 3)
+    /// The quiz's Firebase ID. nil until the first save, so we know to create or update.
+    var quizId: String? = nil
+    var status: Quiz.Status = .draft
+    var isSaving = false
+    var saveError: String? = nil
+
+    // Categories for the picker (loaded from Firebase)
+    var categories: [QuizCategory] = []
+    var isLoadingCategories = false
+    var categoriesError: String? = nil
+
+    /// A new, empty quiz.
+    init() { }
+
+    /// Edit an existing quiz (Part 4c): fills the draft with the quiz's details.
+    /// Saving then updates the same quiz instead of creating a new one.
+    init(quiz: Quiz) {
+        title = quiz.title
+        details = quiz.description
+        categoryId = quiz.categoryId.isEmpty ? nil : quiz.categoryId
+        difficulty = quiz.difficulty
+        secondsPerQuestion = quiz.secondsPerQuestion
+        visibility = quiz.visibility
+        language = quiz.language
+        shuffleQuestions = quiz.shuffleQuestions
+        shuffleAnswers = quiz.shuffleAnswers
+        questions = quiz.questions
+        quizId = quiz.id
+        status = quiz.status
+        isEditing = true
+    }
+
+    /// True when the draft was opened from an existing quiz (Edit quiz).
+    private(set) var isEditing = false
 
     var countText: String {
         let count = questions.count
         return "\(count) \(count == 1 ? "question" : "questions") added"
     }
 
-    /// "20s" becomes "20 seconds", "None" becomes "No time limit".
+    /// "20 seconds" or "No time limit"
     var timeText: String {
-        if timePerQuestion == "None" { return "No time limit" }
-        return timePerQuestion.replacingOccurrences(of: "s", with: " seconds")
+        secondsPerQuestion.map { "\($0) seconds" } ?? "No time limit"
     }
 
-    func add(_ question: DraftQuestion) {
+    /// Name of the chosen category, for showing in the picker.
+    var categoryName: String? {
+        categories.first { $0.id == categoryId }?.name
+    }
+
+    func add(_ question: Question) {
         questions.append(question)
+    }
+
+    func replaceQuestion(at index: Int, with question: Question) {
+        guard questions.indices.contains(index) else { return }
+        questions[index] = question
+    }
+
+    func removeQuestion(at index: Int) {
+        guard questions.indices.contains(index) else { return }
+        questions.remove(at: index)
+    }
+
+    /// Loads the categories creators can pick (only the visible ones).
+    func loadCategories(from service: any CategoryService) async {
+        isLoadingCategories = true
+        categoriesError = nil
+        do {
+            let all = try await service.categories()
+            categories = all.filter { $0.isVisible }
+        } catch {
+            categoriesError = error.localizedDescription
+        }
+        isLoadingCategories = false
+    }
+
+    // MARK: Validation
+
+    /// What's missing before saving, or nil when it's ready.
+    /// A draft only needs a title. Publishing needs everything.
+    func validationMessage(publishing: Bool) -> String? {
+        if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "Add a quiz title"
+        }
+        guard publishing else { return nil }
+
+        if categoryId == nil {
+            return "Choose a category"
+        }
+        if questions.isEmpty {
+            return "Add at least one question"
+        }
+        if let index = questions.firstIndex(where: { !$0.isComplete }) {
+            return "Question \(index + 1) is incomplete"
+        }
+        return nil
+    }
+
+    // MARK: Saving
+
+    /// Saves the quiz to Firebase: as a draft, or published.
+    /// The first save creates it; later saves update the same quiz.
+    /// Returns true when it worked. On failure, `saveError` has the message.
+    func save(publish: Bool, using service: any QuizService, owner: AppUser?) async -> Bool {
+        saveError = nil
+
+        if let message = validationMessage(publishing: publish) {
+            saveError = message
+            return false
+        }
+        guard let owner else {
+            saveError = "Please sign in again to save your quiz."
+            return false
+        }
+
+        isSaving = true
+        let isNew = quizId == nil
+        let id = quizId ?? service.newQuizID()
+        let quiz = makeQuiz(id: id, ownerId: owner.id, ownerName: owner.fullName,
+                            status: publish ? .published : .draft)
+
+        do {
+            if isNew {
+                try await service.create(quiz)
+            } else {
+                try await service.update(quiz)
+            }
+            quizId = id
+            status = quiz.status
+            isSaving = false
+            return true
+        } catch {
+            saveError = error.localizedDescription
+            isSaving = false
+            return false
+        }
+    }
+
+    /// Turns the draft into a shared `Quiz`, ready to save.
+    /// The owner comes from the signed-in user: session.currentUser.
+    func makeQuiz(id: String, ownerId: String, ownerName: String, status: Quiz.Status) -> Quiz {
+        Quiz(
+            id: id,
+            ownerId: ownerId,
+            ownerName: ownerName,
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            description: details.trimmingCharacters(in: .whitespacesAndNewlines),
+            categoryId: categoryId ?? "",
+            difficulty: difficulty,
+            secondsPerQuestion: secondsPerQuestion,
+            visibility: visibility,
+            status: status,
+            shuffleQuestions: shuffleQuestions,
+            shuffleAnswers: shuffleAnswers,
+            language: language,
+            questions: questions
+        )
     }
 
     /// Sample data for previews.
     static var sample: QuizDraft {
         let draft = QuizDraft()
-        draft.timePerQuestion = "20s"
+        draft.secondsPerQuestion = 20
         draft.questions = [
-            DraftQuestion(text: "What is Bahrain's capital?", options: ["Manama", "Muharraq", "Riffa"]),
-            DraftQuestion(text: "When was the Dilmun era?", options: ["3rd millennium BCE", "1st century CE"]),
-            DraftQuestion(text: "Where is Qal'at al-Bahrain?", options: ["Seef", "Hamad Town"])
+            Question(text: "What is Bahrain's capital?", options: ["Manama", "Muharraq", "Riffa"], correctIndex: 0),
+            Question(text: "When was the Dilmun era?", options: ["3rd millennium BCE", "1st century CE"], correctIndex: 0),
+            Question(text: "Where is Qal'at al-Bahrain?", options: ["Seef", "Hamad Town"], correctIndex: 0)
         ]
         return draft
     }

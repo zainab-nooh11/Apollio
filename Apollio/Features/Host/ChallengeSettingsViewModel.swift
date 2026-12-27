@@ -22,20 +22,11 @@ final class ChallengeSettingsViewModel {
             if nameError != nil { nameError = Self.nameMessage(for: name) }
         }
     }
-    var maxPlayersText: String {
-        didSet {
-            guard maxPlayersText != oldValue else { return }
-            // Digits only, at most 2, so the field can't hold anything invalid to type.
-            // (Assigning inside didSet doesn't trigger didSet again.)
-            let digits = String(maxPlayersText.filter(\.isNumber).prefix(2))
-            if digits != maxPlayersText { maxPlayersText = digits }
-            if maxPlayersError != nil { maxPlayersError = Self.maxPlayersMessage(for: maxPlayersText) }
-        }
-    }
+    /// Chosen with a stepper limited to `Challenge.playerLimits`, so it's always valid.
+    var maxPlayers: Int
     var visibility: ContentVisibility
 
     private(set) var nameError: String?
-    private(set) var maxPlayersError: String?
     private(set) var errorMessage: String?
     /// The action in progress, so only its button shows a spinner.
     private(set) var activeAction: Action?
@@ -46,7 +37,7 @@ final class ChallengeSettingsViewModel {
         self.challenge = challenge
         self.service = service
         name = challenge.name
-        maxPlayersText = String(challenge.maxPlayers)
+        maxPlayers = min(max(challenge.maxPlayers, Challenge.playerLimits.lowerBound), Challenge.playerLimits.upperBound)
         visibility = challenge.visibility
     }
 
@@ -71,8 +62,7 @@ final class ChallengeSettingsViewModel {
         guard !isBusy else { return nil }
         errorMessage = nil
         nameError = Self.nameMessage(for: name)
-        maxPlayersError = Self.maxPlayersMessage(for: maxPlayersText)
-        guard nameError == nil, maxPlayersError == nil, let maxPlayers = Int(maxPlayersText) else { return nil }
+        guard nameError == nil else { return nil }
 
         var updated = challenge
         updated.name = InputValidator.trimmed(name)
@@ -103,13 +93,6 @@ final class ChallengeSettingsViewModel {
         if name.isEmpty { return "Challenge name is required" }
         if name.count > Challenge.maximumNameLength {
             return "Use \(Challenge.maximumNameLength) characters or fewer"
-        }
-        return nil
-    }
-
-    static func maxPlayersMessage(for value: String) -> String? {
-        guard let number = Int(value), Challenge.playerLimits.contains(number) else {
-            return "Enter a number between \(Challenge.playerLimits.lowerBound) and \(Challenge.playerLimits.upperBound)"
         }
         return nil
     }

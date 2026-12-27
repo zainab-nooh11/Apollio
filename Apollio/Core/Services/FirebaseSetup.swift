@@ -7,6 +7,7 @@
 
 import Foundation
 import FirebaseCore
+import FirebaseAppCheck
 
 /// Starts Firebase once, when the app launches (called from ApollioApp).
 ///
@@ -23,6 +24,15 @@ enum FirebaseSetup {
             print("⚠️ GoogleService-Info.plist is missing: Firebase is off and the app uses mock services.")
             return
         }
+
+        #if DEBUG
+        // Firebase AI Logic (Gemini, Feature 14) requires App Check. In debug builds
+        // the app uses a debug token: on first run it prints the token in the Xcode
+        // console, and it must be added in Firebase console → App Check → Apps →
+        // Apollio → Manage debug tokens. Must be set before FirebaseApp.configure().
+        AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
+        #endif
+
         FirebaseApp.configure()
         isConfigured = true
     }

@@ -79,10 +79,10 @@ private struct QuizOverviewSection: View {
                 AdminIconTile(systemImage: "book", size: 72)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(quiz.category.uppercased())
+                    Text(masked(quiz.category).uppercased())
                         .font(.caption2)
                         .foregroundStyle(Color.brandGold)
-                    Text(quiz.title)
+                    Text(masked(quiz.title))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
                     Text("Created By \(quiz.creatorName)")
@@ -92,7 +92,7 @@ private struct QuizOverviewSection: View {
 
                 Spacer(minLength: AppSpacing.small)
 
-                AdminStatusText(title: quiz.status.title, color: quiz.status.color)
+                AdminStatusText(title: quiz.displayStatus.title, color: quiz.displayStatus.color)
             }
         }
 
@@ -154,6 +154,11 @@ private struct QuizEditSection: View {
             .padding(.top, AppSpacing.small)
 
         QuestionList(quiz: quiz)
+
+        NavigationLink(value: QuestionFormRoute(quizID: quiz.id, questionID: nil)) {
+            AdminSecondaryLabel(title: "Add Question")
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -177,12 +182,12 @@ private struct QuestionList: View {
                     }
                     NavigationLink(value: ReviewQuestionRoute(quizID: quiz.id, questionID: question.id)) {
                         HStack {
-                            Text(question.text)
+                            Text(masked(question.text))
                                 .font(.appBody)
                                 .foregroundStyle(Color.appTextPrimary)
                                 .multilineTextAlignment(.leading)
                             Spacer(minLength: AppSpacing.small)
-                            Image(systemName: "chevron.right")
+                            Image(systemName: "chevron.forward")
                                 .font(.appFootnote.weight(.semibold))
                                 .foregroundStyle(Color.appTextSecondary)
                                 .accessibilityHidden(true)

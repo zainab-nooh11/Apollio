@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// My Challenges (Figma: MyChallenges-All/Live/Waiting/Completed/Drafts/Empty).
-/// Tapping a challenge opens the screen for its status. Long-press to delete one nobody joined.
+/// Tapping a challenge opens the screen for its status. Long-press to delete a draft, waiting or live one.
 struct MyChallengesView: View {
     @State private var viewModel: MyChallengesViewModel
     @Environment(HostNavigator.self) private var navigator
@@ -59,8 +59,9 @@ struct MyChallengesView: View {
             // before the task runs.
             Button("Delete Challenge", role: .destructive) { Task { await viewModel.delete(challenge) } }
         } message: { challenge in
-            Text("“\(challenge.name)” will be deleted. The quiz isn't affected.")
+            Text(viewModel.deleteWarning(for: challenge))
         }
+        .loadingOverlay(viewModel.isDeleting, message: "Deleting…")
         .appToast(viewModel.deletedMessage ?? "", isPresented: $viewModel.showsDeletedToast)
     }
 

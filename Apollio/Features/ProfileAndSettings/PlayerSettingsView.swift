@@ -49,11 +49,6 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                Text(L("PLAYER"))
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.brandBlueText)
-                    .accessibilityHidden(true)
-
                 accountSection
                 soundSection
                 notificationSection

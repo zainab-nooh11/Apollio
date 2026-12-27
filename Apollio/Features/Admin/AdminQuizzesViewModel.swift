@@ -28,7 +28,7 @@ final class AdminQuizzesViewModel {
     var visibleQuizzes: [ManagedQuiz] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return quizzes.filter { quiz in
-            guard filter.includes(quiz.status) else { return false }
+            guard filter.includes(quiz) else { return false }
             guard !query.isEmpty else { return true }
             return quiz.title.localizedCaseInsensitiveContains(query)
                 || quiz.category.localizedCaseInsensitiveContains(query)

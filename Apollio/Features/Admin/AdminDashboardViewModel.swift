@@ -62,9 +62,15 @@ final class AdminDashboardViewModel {
 
     // MARK: Loading
 
-    func load() async {
+    /// - Parameter openReports: the real number of reports that are not resolved yet.
+    ///   When it is given, it replaces the "Open reports" number from the stats service.
+    func load(openReports: Int? = nil, users: Int? = nil, liveChallenges: Int? = nil) async {
         do {
             stats = try await statsService.fetchStats()
+            if let openReports { stats?.openReports = openReports }
+            // The same numbers as the Users and Challenges screens.
+            if let users { stats?.users = users }
+            if let liveChallenges { stats?.liveChallenges = liveChallenges }
             loadFailed = false
         } catch is CancellationError {
             // Pull-to-refresh / view disappeared – keep whatever we already had.

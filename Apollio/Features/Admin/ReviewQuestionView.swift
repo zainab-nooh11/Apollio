@@ -93,7 +93,7 @@ struct ReviewQuestionView: View {
 }
 
 /// One answer: letter tile + text. The correct one is green with a check mark.
-private struct AnswerRow: View {
+    struct AnswerRow: View {
     let letter: String
     let text: String
     let isCorrect: Bool

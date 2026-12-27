@@ -29,6 +29,14 @@ final class MockQuizService: QuizService {
         newestFirst(stored.values.filter { $0.ownerId == ownerId })
     }
 
+    func quizCount(ownedBy ownerId: String) async throws -> Int {
+        stored.values.count { $0.ownerId == ownerId }
+    }
+
+    func updateOwnerName(_ name: String, ownedBy ownerId: String) async throws {
+        for (id, quiz) in stored where quiz.ownerId == ownerId { stored[id]?.ownerName = name }
+    }
+
     func publicQuizzes() async throws -> [Quiz] {
         newestFirst(stored.values.filter { $0.visibility == .public && $0.status == .published })
     }

@@ -32,6 +32,35 @@ enum InputValidator {
         return nil
     }
 
+    /// Longest full name the security rules accept.
+    static let maximumNameLength = 50
+
+    /// Full name message (Figma wording), or nil when the name is valid.
+    static func fullNameMessage(for value: String) -> String? {
+        let name = trimmed(value)
+        if name.isEmpty { return "Full name is required" }
+        if name.count > maximumNameLength { return "Use \(maximumNameLength) characters or fewer" }
+        return nil
+    }
+
+    /// The stored form of a typed username: "  @Alex.K " → "alex.k"
+    static func normalizedUsername(_ value: String) -> String {
+        let name = trimmed(value).lowercased()
+        return name.hasPrefix("@") ? String(name.dropFirst()) : name
+    }
+
+    /// Username message, or nil when the format is valid (same format as the security rules).
+    /// Whether it's free is checked when saving.
+    static func usernameMessage(for value: String) -> String? {
+        let name = normalizedUsername(value)
+        if name.isEmpty { return "Username is required" }
+        let pattern = #/[a-z0-9._]{3,20}/#
+        if (try? pattern.wholeMatch(in: name)) == nil {
+            return "Use 3–20 letters, numbers, dots or underscores"
+        }
+        return nil
+    }
+
     /// At least 8 characters and at least one number.
     static func isStrongPassword(_ value: String) -> Bool {
         value.count >= minimumPasswordLength && value.contains(where: \.isNumber)
