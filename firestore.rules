@@ -631,14 +631,24 @@ service cloud.firestore {
         && challenge.status == 'waiting';
     }
 
-    // 2 or 3 different challenges.
+    // Each challenge uses a different quiz, so no question is repeated within a tournament.
+    function haveDifferentQuizzes(ids) {
+      let first = challengeData(ids[0]).quizId;
+      let second = challengeData(ids[1]).quizId;
+      return first != second
+        && (ids.size() == 2
+            || (challengeData(ids[2]).quizId != first && challengeData(ids[2]).quizId != second));
+    }
+
+    // 2 or 3 different challenges, each with a different quiz.
     function hasValidTournamentChallenges(ids) {
       return ids is list
         && ids.size() >= 2 && ids.size() <= 3
         && ids.toSet().size() == ids.size()
         && canJoinTournament(ids[0])
         && canJoinTournament(ids[1])
-        && (ids.size() == 2 || canJoinTournament(ids[2]));
+        && (ids.size() == 2 || canJoinTournament(ids[2]))
+        && haveDifferentQuizzes(ids);
     }
 
     function hasValidTournamentDetails(data) {

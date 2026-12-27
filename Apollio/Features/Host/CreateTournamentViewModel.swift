@@ -8,7 +8,8 @@
 import Foundation
 import Observation
 
-/// Create Tournament: a name, a visibility, and 2–3 of the host's public, waiting challenges in play order.
+/// Create Tournament: a name, a visibility, and 2–3 of the host's public, waiting
+/// challenges in play order, each with a different quiz.
 @Observable
 final class CreateTournamentViewModel {
     /// Only real edits react. A field showing an error is re-checked as the user types.
@@ -48,7 +49,10 @@ final class CreateTournamentViewModel {
 
     // MARK: Display
 
-    var hasEnoughChallenges: Bool { challenges.count >= Tournament.challengeLimits.lowerBound }
+    /// Counts quizzes, because two challenges with the same quiz can't be in one tournament.
+    var hasEnoughChallenges: Bool {
+        Set(challenges.map(\.quizId)).count >= Tournament.challengeLimits.lowerBound
+    }
 
     var selectedChallenges: [Challenge] {
         selectedIDs.compactMap { id in challenges.first { $0.id == id } }
@@ -59,9 +63,20 @@ final class CreateTournamentViewModel {
         selectedIDs.firstIndex(of: challenge.id).map { $0 + 1 }
     }
 
-    /// A chosen challenge can always be removed; no more than 3 can be added.
+    /// Why this challenge can't be chosen now, or nil when it can. A chosen one can always be removed.
+    func disabledReason(for challenge: Challenge) -> String? {
+        if selectedIDs.contains(challenge.id) { return nil }
+        if let index = selectedChallenges.firstIndex(where: { $0.quizId == challenge.quizId }) {
+            return "Uses the same quiz as challenge \(index + 1)"
+        }
+        if selectedIDs.count >= Tournament.challengeLimits.upperBound {
+            return "You've already chosen \(Tournament.challengeLimits.upperBound) challenges"
+        }
+        return nil
+    }
+
     func canToggle(_ challenge: Challenge) -> Bool {
-        selectedIDs.contains(challenge.id) || selectedIDs.count < Tournament.challengeLimits.upperBound
+        disabledReason(for: challenge) == nil
     }
 
     /// Shown in the confirmation: "1. Forts of Bahrain" on its own line, and so on.

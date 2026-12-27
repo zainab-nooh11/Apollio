@@ -900,13 +900,14 @@ test('a removed account cannot sign up again over its profile', async () => {
   await assertFails(signUp('bob', 'bobnew'));
 });
 
-// ── Tournaments: 2–3 of the host's public, waiting challenges
+// ── Tournaments: 2–3 of the host's public, waiting challenges, each with a different quiz
+// (ch1 uses pubQuiz)
 const tournament = (extra = {}) => ({ name: 'Cup', hostId: 'alice', hostName: 'Alice', categoryName: 'General',
   visibility: 'public', challengeIds: ['ch1', 'ch2'], createdAt: FV.serverTimestamp(), ...extra });
 const seedRounds = async () => {
-  await seed('challenges/ch2', challenge());
-  await seed('challenges/ch3', challenge());
-  await seed('challenges/ch4', challenge());
+  await seed('challenges/ch2', challenge({ quizId: 'quiz2' }));
+  await seed('challenges/ch3', challenge({ quizId: 'quiz3' }));
+  await seed('challenges/ch4', challenge({ quizId: 'quiz4' }));
 };
 const createTournament = (uid, extra = {}, id = 'cup') => db(uid).doc(`tournaments/${id}`).set(tournament(extra));
 const seedTournament = (extra = {}, id = 'cup') => seed(`tournaments/${id}`, tournament({ createdAt: TS.now(), ...extra }));
@@ -942,17 +943,17 @@ test('tournament: rejects a missing challenge or a wrong type', async () => {
 });
 test('tournament: rejects someone else\'s challenge in any position', async () => {
   await seedRounds();
-  await seed('challenges/bobs', challenge({ hostId: 'bob' }));
+  await seed('challenges/bobs', challenge({ hostId: 'bob', quizId: 'quiz5' }));
   for (const challengeIds of [['bobs', 'ch1'], ['ch1', 'bobs'], ['ch1', 'ch2', 'bobs']]) await assertFails(createTournament('alice', { challengeIds }));
 });
 test('tournament: rejects private challenges', async () => {
   await seedRounds();
-  await assertFails(createTournament('alice', { challengeIds: ['ch1', 'chPrivate'] }));
+  await assertFails(createTournament('alice', { challengeIds: ['ch2', 'chPrivate'] }));
 });
 test('tournament: rejects draft, live, completed and removed challenges', async () => {
   await seedRounds();
   for (const status of ['draft', 'live', 'completed', 'removed']) {
-    await seed('challenges/other', challenge({ status }));
+    await seed('challenges/other', challenge({ status, quizId: 'quiz5' }));
     await assertFails(createTournament('alice', { challengeIds: ['ch1', 'other'] }));
   }
 });
@@ -972,7 +973,7 @@ test('tournament: signed-out, guest and suspended users cannot create one', asyn
   await assertFails(createTournament(null));
   await seed('users/guest', { role: 'player', status: 'active' });
   const guest = env.authenticatedContext('guest', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
-  for (const id of ['g1', 'g2']) await seed(`challenges/${id}`, challenge({ hostId: 'guest' }));
+  for (const id of ['g1', 'g2']) await seed(`challenges/${id}`, challenge({ hostId: 'guest', quizId: id }));
   await assertFails(guest.doc('tournaments/cup').set(tournament({ hostId: 'guest', challengeIds: ['g1', 'g2'] })));
   await block('alice');
   await assertFails(createTournament('alice'));
@@ -1097,4 +1098,17 @@ test('tournament: players and other hosts cannot remove a linked challenge', asy
   await seedTournament();
   await assertFails(db('bob').doc('challenges/ch1').update({ status: 'removed' }));
   await assertFails(db('bob').doc('challenges/ch1').delete());
+});
+test('tournament: same quiz rejected for every pair of challenges', async () => {
+  await seedRounds();
+  await seed('challenges/again', challenge());   // pubQuiz, as ch1
+  for (const challengeIds of [['ch1', 'again'], ['ch1', 'again', 'ch2'], ['ch1', 'ch2', 'again'], ['ch2', 'ch1', 'again']]) {
+    await assertFails(createTournament('alice', { challengeIds }));
+  }
+});
+test('tournament: the same quiz can be used in different tournaments', async () => {
+  await seedRounds();
+  await seed('challenges/again', challenge());
+  await assertSucceeds(createTournament('alice', { challengeIds: ['ch1', 'ch2'] }));
+  await assertSucceeds(createTournament('alice', { challengeIds: ['again', 'ch3'] }, 'cup2'));
 });

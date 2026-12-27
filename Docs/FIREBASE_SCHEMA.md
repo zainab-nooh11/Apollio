@@ -342,7 +342,7 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 | hostId, hostName | string | Rule: `hostId` can't change. `hostName` is updated when the host renames themselves |
 | categoryName | string | For Discover filters: the challenges' category, or `"Mixed"` when they differ. Set at creation |
 | visibility | `"public"` \| `"private"` | Shown as **Public** (listed in Discover) or **Hidden** (only the host and admins can read it). The host can switch at any time |
-| challengeIds | array of 2–3 challenge IDs | **In play order.** Rule: different challenges, each the host's own, `public` and `waiting` at creation. Can't change afterwards |
+| challengeIds | array of 2–3 challenge IDs | **In play order.** Rule: different challenges, each the host's own, `public` and `waiting` at creation, and each with a **different `quizId`**, so no question is repeated. The same quiz can be used in another tournament. Can't change afterwards |
 | createdAt | timestamp | Server |
 
 **Access:** lists must filter `visibility == "public"` or `hostId == myUid`, or the rules reject them. No index is needed: sort in the app.

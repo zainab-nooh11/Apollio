@@ -58,10 +58,12 @@ extension Tournament {
         return nil
     }
 
-    /// 2–3 different challenges that can all be added.
+    /// 2–3 different challenges that can all be added, each with a different quiz, so that no
+    /// question is repeated. (The same quiz can be used in another tournament.)
     var hasValidChallenges: Bool {
         Self.challengeLimits.contains(challenges.count)
             && Set(challenges.map(\.id)).count == challenges.count
+            && Set(challenges.map(\.quizId)).count == challenges.count
             && challenges.allSatisfy { Self.canInclude($0, hostId: hostId) }
     }
 }

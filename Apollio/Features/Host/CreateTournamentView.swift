@@ -65,7 +65,7 @@ struct CreateTournamentView: View {
             .frame(maxWidth: .infinity)
         } else if viewModel.hasLoaded, !viewModel.hasEnoughChallenges {
             EmptyStateView(systemImage: "trophy", title: "You need 2 challenges",
-                           message: "Open the lobby of at least 2 public challenges first. Challenges that are private, already started or in another tournament can't be added.",
+                           message: "Open the lobby of at least 2 public challenges with different quizzes first. Challenges that are private, already started or in another tournament can't be added.",
                            actionTitle: "Host a Challenge") {
                 navigator.push(.selectQuiz)
             }
@@ -94,19 +94,19 @@ struct CreateTournamentView: View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             VStack(alignment: .leading, spacing: 4) {
                 HostSectionTitle(title: "Choose 2 or 3 challenges")
-                Text("Tap them in the order you want to play them.")
+                Text("Tap them in the order you want to play them. Each one needs a different quiz.")
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextSecondary)
             }
             AppCard {
                 LazyVStack(spacing: 0) {
                     ForEach(viewModel.challenges) { challenge in
-                        TournamentChoiceRow(challenge: challenge, position: viewModel.position(of: challenge)) {
+                        TournamentChoiceRow(challenge: challenge, position: viewModel.position(of: challenge),
+                                            disabledReason: viewModel.disabledReason(for: challenge)) {
                             isNameFocused = false
                             viewModel.toggle(challenge)
                         }
                         .disabled(!viewModel.canToggle(challenge) || viewModel.isCreating)
-                        .opacity(viewModel.canToggle(challenge) ? 1 : 0.5)
                         if challenge.id != viewModel.challenges.last?.id {
                             Divider().padding(.leading, 48)
                         }
@@ -130,10 +130,12 @@ struct CreateTournamentView: View {
     }
 }
 
-/// A challenge to add: its place in the play order once chosen, its name and details.
+/// A challenge to add: its place in the play order once chosen, its name and quiz. When it can't be
+/// chosen it says why, at full contrast (not faded) so the reason is readable.
 private struct TournamentChoiceRow: View {
     let challenge: Challenge
     let position: Int?
+    let disabledReason: String?
     let action: () -> Void
 
     var body: some View {
@@ -143,14 +145,19 @@ private struct TournamentChoiceRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(challenge.name)
                         .font(.appHeadline)
-                        .foregroundStyle(Color.appTextPrimary)
-                    Text([challenge.categoryName, challenge.questionCountText].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .foregroundStyle(disabledReason == nil ? Color.appTextPrimary : Color.appTextSecondary)
+                    Text([challenge.quizTitle, challenge.questionCountText].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
+                    if let disabledReason {
+                        Text(disabledReason)
+                            .font(.appFootnote.weight(.semibold))
+                            .foregroundStyle(Color.appTextPrimary)
+                    }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: position == nil ? "plus.circle" : "checkmark.circle.fill")
+                Image(systemName: position != nil ? "checkmark.circle.fill" : disabledReason == nil ? "plus.circle" : "nosign")
                     .font(.title3)
                     .foregroundStyle(position == nil ? Color.appTextSecondary : Color.brandBlueText)
             }
@@ -160,8 +167,8 @@ private struct TournamentChoiceRow: View {
         .buttonStyle(.plain)
         .animation(.easeOut(duration: 0.15), value: position)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(challenge.name), \(challenge.questionCountText)")
-        .accessibilityValue(position.map { "Challenge \($0)" } ?? "Not chosen")
+        .accessibilityLabel("\(challenge.name), \(challenge.quizTitle), \(challenge.questionCountText)")
+        .accessibilityValue(position.map { "Challenge \($0)" } ?? disabledReason ?? "Not chosen")
         .accessibilityAddTraits(position == nil ? .isButton : [.isButton, .isSelected])
     }
 }

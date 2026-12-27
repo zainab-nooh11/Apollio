@@ -74,7 +74,7 @@ extension Tournament {
     /// Sample data for previews and the mock service: one challenge finished, one to play.
     static let hostSamples: [Tournament] = [
         Tournament(id: "tour-heritage", name: "Heritage Cup", hostName: "Alex Kareem", categoryName: "Bahrain History",
-                   challenges: ["ch-done", "ch-wait-2"].compactMap { id in Challenge.samples.first { $0.id == id } },
+                   challenges: ["ch-done", "ch-wait-3"].compactMap { id in Challenge.samples.first { $0.id == id } },
                    hostId: "player-001")
     ]
 }
