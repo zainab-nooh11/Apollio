@@ -52,7 +52,7 @@ struct AdminIconTile: View {
     var body: some View {
         Image(systemName: systemImage)
             .font(.system(size: size * 0.42))
-            .foregroundStyle(Color.brandBlue)
+            .foregroundStyle(Color.appPrimaryButton)
             .frame(width: size, height: size)
             .background(Color.brandBlue.opacity(0.12), in: .rect(cornerRadius: size >= 80 ? 28 : AppRadius.field))
             .accessibilityHidden(true)

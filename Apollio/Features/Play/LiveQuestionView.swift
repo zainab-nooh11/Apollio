@@ -261,13 +261,13 @@ struct LiveQuestionView: View {
                         isCorrect && viewModel.phase == .revealed
                             ? Color.brandGreen
                             : isSelected
-                                ? Color.brandBlue
+                                ? Color.appPrimaryButton
                                 : Color.clear,
                         lineWidth: 1
                     )
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.appUnfaded)
         .disabled(
             viewModel.phase != .answering ||
             viewModel.isSubmitting

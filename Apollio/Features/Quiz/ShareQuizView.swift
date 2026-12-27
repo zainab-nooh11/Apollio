@@ -116,13 +116,13 @@ struct ShareQuizView: View {
             ShareLink(item: viewModel.shareMessage) {
                 Text("Share via…")
                     .font(.appHeadline)
-                    .foregroundStyle(Color.appPrimaryButtonText)
+                    .foregroundStyle(viewModel.code == nil ? Color.appDisabledButtonText : Color.appPrimaryButtonText)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(Capsule().fill(Color.appPrimaryButton))
+                    .background(Capsule().fill(viewModel.code == nil ? Color.appDisabledButton : Color.appPrimaryButton))
                     .appButtonShadow()
             }
+            .buttonStyle(.appUnfaded)
             .disabled(viewModel.code == nil)
-            .opacity(viewModel.code == nil ? 0.5 : 1)
 
             SecondaryButton(title: "Host a challenge", isEnabled: viewModel.code != nil) {
                 if let onHostChallenge {

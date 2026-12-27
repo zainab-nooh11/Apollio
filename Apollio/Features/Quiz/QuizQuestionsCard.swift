@@ -46,7 +46,7 @@ private struct QuizQuestionRow: View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.brandBlue)
+                .foregroundStyle(Color.appPrimaryButton)
                 .frame(width: 40, height: 40)
                 .background(Color.brandBlue.opacity(0.12), in: .rect(cornerRadius: AppRadius.field))
                 .accessibilityHidden(true)

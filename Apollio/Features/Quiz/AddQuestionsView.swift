@@ -53,7 +53,7 @@ struct AddQuestionsView: View {
         VStack(spacing: AppSpacing.small) {
             Image(systemName: "plus")
                 .font(.system(size: 24))
-                .foregroundStyle(Color.brandBlue)
+                .foregroundStyle(Color.appPrimaryButton)
                 .frame(width: 64, height: 64)
                 .background(Color.brandBlue.opacity(0.12), in: .rect(cornerRadius: AppRadius.card))
                 .accessibilityHidden(true)
