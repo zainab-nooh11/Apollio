@@ -66,6 +66,53 @@ struct HostSectionTitle: View {
     }
 }
 
+/// One visibility choice (Figma: radio cards with an icon and a radio circle): Public / Private for
+/// challenges, Public / Hidden for tournaments.
+struct HostVisibilityOption: View {
+    let title: String
+    let systemImage: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                HStack(spacing: 6) {
+                    Image(systemName: systemImage)
+                        .font(.subheadline.weight(.medium))
+                    // One line, so the title never breaks in the middle of a word.
+                    Text(title)
+                        .font(.appHeadline)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        .minimumScaleFactor(0.8)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .font(.title3)
+            }
+            .foregroundStyle(isSelected ? Color.brandBlueText : Color.appTextSecondary)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(
+                RoundedRectangle(cornerRadius: AppRadius.field)
+                    .fill(isSelected ? Color.brandBlue.opacity(0.12) : Color.appFieldFill)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: AppRadius.field)
+                    .strokeBorder(isSelected ? Color.brandBlueText : Color.appBorder.opacity(0.6),
+                                  lineWidth: isSelected ? 1.5 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: AppRadius.field))
+        }
+        .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.15), value: isSelected)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
 extension Challenge.Status {
     var badgeStyle: StatusBadge.Style {
         switch self {

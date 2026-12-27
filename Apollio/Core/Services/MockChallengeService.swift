@@ -231,7 +231,12 @@ extension Challenge {
             sample("ch-live", "Pearl Divers Quiz", quiz: "quiz-bahrain", questions: 2, .public, .live, players: 6, daysAgo: 0.1, code: "558201"),
             sample("ch-wait", "Tech Titans", quiz: "quiz-science", questions: 1, .private, .waiting, players: 3, daysAgo: 1, code: "310452"),
             sample("ch-draft", "Weekend Trivia Night", quiz: "quiz-bahrain", questions: 2, .private, .draft, daysAgo: 2),
-            completed
+            completed,
+            // Public and waiting, so they can be added to a tournament.
+            sample("ch-wait-2", "Forts of Bahrain", quiz: "quiz-bahrain", questions: 2, .public, .waiting, players: 2, daysAgo: 3, code: "640118"),
+            sample("ch-wait-3", "Space Sprint", quiz: "quiz-science", questions: 1, .public, .waiting, daysAgo: 4, code: "905327"),
+            // Same quiz as "Forts of Bahrain", so they can't be in one tournament.
+            sample("ch-wait-4", "Pearls and Souqs", quiz: "quiz-bahrain", questions: 2, .public, .waiting, daysAgo: 5, code: "417736")
         ]
     }()
 }

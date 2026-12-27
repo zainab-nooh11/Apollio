@@ -13,8 +13,8 @@ struct MyChallengesView: View {
     @State private var viewModel: MyChallengesViewModel
     @Environment(HostNavigator.self) private var navigator
 
-    init(service: any ChallengeService, hostId: String, scope: MyChallengesViewModel.Scope) {
-        _viewModel = State(initialValue: MyChallengesViewModel(service: service, hostId: hostId, scope: scope))
+    init(service: any ChallengeService, tournaments: any TournamentHostService, hostId: String, scope: MyChallengesViewModel.Scope) {
+        _viewModel = State(initialValue: MyChallengesViewModel(service: service, tournaments: tournaments, hostId: hostId, scope: scope))
     }
 
     var body: some View {
@@ -61,7 +61,17 @@ struct MyChallengesView: View {
         } message: { challenge in
             Text(viewModel.deleteWarning(for: challenge))
         }
-        .loadingOverlay(viewModel.isDeleting, message: "Deleting…")
+        .alert("This challenge can't be deleted",
+               isPresented: Binding(get: { viewModel.blockingTournament != nil },
+                                    set: { if !$0 { viewModel.blockingTournament = nil } }),
+               presenting: viewModel.blockingTournament) { tournament in
+            Button("Open Tournament") { navigator.push(.tournament(tournament)) }
+            Button("OK", role: .cancel) {}
+        } message: { _ in
+            Text(viewModel.blockedMessage)
+        }
+        .loadingOverlay(viewModel.isDeleting || viewModel.isCheckingTournaments,
+                        message: viewModel.isDeleting ? "Deleting…" : "Checking…")
         .appToast(viewModel.deletedMessage ?? "", isPresented: $viewModel.showsDeletedToast)
     }
 
@@ -151,12 +161,12 @@ struct MyChallengesView: View {
         .contextMenu {
             if viewModel.canDelete(challenge) {
                 Button("Delete", systemImage: "trash", role: .destructive) {
-                    viewModel.challengeToDelete = challenge
+                    Task { await viewModel.requestDelete(challenge) }
                 }
             }
         }
         .accessibilityAction(named: "Delete") {
-            if viewModel.canDelete(challenge) { viewModel.challengeToDelete = challenge }
+            if viewModel.canDelete(challenge) { Task { await viewModel.requestDelete(challenge) } }
         }
     }
 }
@@ -220,7 +230,7 @@ private struct ChallengeCard: View {
 
 #Preview("Light") {
     NavigationStack {
-        MyChallengesView(service: MockChallengeService(), hostId: "player-001", scope: .all)
+        MyChallengesView(service: MockChallengeService(), tournaments: AppServices.preview.tournaments, hostId: "player-001", scope: .all)
     }
     .environment(HostNavigator())
     .preferredColorScheme(.light)
@@ -228,7 +238,7 @@ private struct ChallengeCard: View {
 
 #Preview("Empty, dark") {
     NavigationStack {
-        MyChallengesView(service: MockChallengeService(challenges: []), hostId: "player-001", scope: .all)
+        MyChallengesView(service: MockChallengeService(challenges: []), tournaments: AppServices.preview.tournaments, hostId: "player-001", scope: .all)
     }
     .environment(HostNavigator())
     .preferredColorScheme(.dark)

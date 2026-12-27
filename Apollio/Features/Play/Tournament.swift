@@ -16,6 +16,10 @@ struct Tournament: Identifiable, Hashable, Sendable {
     var categoryName: String
     /// In play order (round 1 first).
     var challenges: [Challenge]
+    /// The host's UID. Set by the host side (Core/Services/TournamentHostService.swift).
+    var hostId = ""
+    /// Public (listed in Discover) or private, shown to the host as Hidden.
+    var visibility: ContentVisibility = .public
 
     // MARK: Progress
 
@@ -34,14 +38,20 @@ struct Tournament: Identifiable, Hashable, Sendable {
         activeChallenges.reduce(0) { $0 + $1.questionCount }
     }
 
+    /// Fewer than 2 challenges are left (an administrator removed the others). It isn't listed in
+    /// Discover and has no next challenge or winner. The challenges left are played as normal ones.
+    var isUnavailable: Bool {
+        challengeCount < Self.challengeLimits.lowerBound
+    }
+
     /// All challenges are finished, so the winner is known.
     var isComplete: Bool {
-        challengeCount > 0 && completedCount == challengeCount
+        !isUnavailable && completedCount == challengeCount
     }
 
     /// The first challenge that is not finished yet.
     var nextChallenge: Challenge? {
-        activeChallenges.first { $0.status != .completed }
+        isUnavailable ? nil : activeChallenges.first { $0.status != .completed }
     }
 
     /// 1-based position of `nextChallenge` ("Challenge 2 of 3").

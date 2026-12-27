@@ -19,6 +19,9 @@ enum HostRoute: Hashable {
     case lobby(Challenge)
     case live(Challenge)
     case results(Challenge)
+    case tournaments
+    case createTournament
+    case tournament(Tournament)
 
     /// Where "View challenge" goes for each status (Design Document p.25).
     static func destination(for challenge: Challenge) -> HostRoute? {
@@ -45,12 +48,21 @@ final class HostNavigator {
     /// Goes back to My Challenges (adding it if the flow started elsewhere),
     /// then optionally opens `route` on top of it.
     func returnToMyChallenges(then route: HostRoute? = nil) {
+        goBack(to: .myChallenges, then: route)
+    }
+
+    /// Same, for My Tournaments.
+    func returnToMyTournaments(then route: HostRoute? = nil) {
+        goBack(to: .tournaments, then: route)
+    }
+
+    private func goBack(to list: HostRoute, then route: HostRoute?) {
         var newPath: [HostRoute]
-        if let index = path.firstIndex(of: .myChallenges) {
+        if let index = path.firstIndex(of: list) {
             newPath = Array(path[...index])
         } else {
             let dashboard = path.firstIndex(of: .dashboard).map { Array(path[...$0]) } ?? [.dashboard]
-            newPath = dashboard + [.myChallenges]
+            newPath = dashboard + [list]
         }
         if let route { newPath.append(route) }
         path = newPath
@@ -85,9 +97,9 @@ private struct HostDestinationView: View {
         case .dashboard:
             HostDashboardView(service: services.challenges, hostId: hostId)
         case .myChallenges:
-            MyChallengesView(service: services.challenges, hostId: hostId, scope: .all)
+            MyChallengesView(service: services.challenges, tournaments: services.tournaments, hostId: hostId, scope: .all)
         case .drafts:
-            MyChallengesView(service: services.challenges, hostId: hostId, scope: .drafts)
+            MyChallengesView(service: services.challenges, tournaments: services.tournaments, hostId: hostId, scope: .drafts)
         case .selectQuiz:
             SelectQuizView(quizService: services.quizzes, categoryService: services.categories,
                            userId: hostId, mode: .newChallenge)
@@ -99,6 +111,14 @@ private struct HostDestinationView: View {
             HostLiveView(challenge: challenge, service: services.challenges, quizService: services.quizzes)
         case .results(let challenge):
             ChallengeResultsView(challenge: challenge)
+        case .tournaments:
+            MyTournamentsView(service: services.tournaments, hostId: hostId)
+        case .createTournament:
+            if let host = session.currentUser {
+                CreateTournamentView(service: services.tournaments, challengeService: services.challenges, host: host)
+            }
+        case .tournament(let tournament):
+            ManageTournamentView(tournament: tournament, service: services.tournaments)
         }
     }
 }

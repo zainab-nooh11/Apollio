@@ -32,6 +32,7 @@ The **single source of truth** for Apollio's Firestore data. Every feature reads
 | Categories | `services.categories` (`CategoryService`) |
 | Reporting | `services.reports` (`ReportService`) |
 | Challenges (host) | `services.challenges` (`ChallengeService`): list your hosted challenges, save drafts, open the lobby, delete, follow the lobby live, start, run the live game. Live-game rules for every device: `Challenge.livePhase`, `rankedStandings` (`Core/Models/LiveGame.swift`) and `ScoreCalculator` |
+| Tournaments (host) | `services.tournaments` (`TournamentHostService`): list, create, rename, show or hide, delete. Players use `TournamentService` (Features/Play). Both share `Tournament` |
 | Errors | `ServiceError` (data) and `AuthError` (sign-in). Both have user-friendly messages |
 | Previews | `.environment(SessionManager.preview)` and `.environment(AppServices.preview)` |
 
@@ -330,6 +331,38 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 1. `Core/Models/Challenge.swift` keeps Layal's property names as read-only helpers: `title`, `code`, `category`, `players`, `isPublic` and `displayCode`. It also has an initializer matching her preview samples.
 2. Her `Challenge` struct was deleted from `PlayModels.swift`, and `LiveQuestionViewModel` uses `secondsPerQuestion ?? 20` (now `Int?`; `nil` = no limit) until her Firestore play (Stage 5) replaces that flow. No other Play file changed.
 3. Layal reviews these two files in the joint PR. Her `Participant` will come from `ChallengePlayer`. During the game, her question comes from the challenge's `currentQuestion`, and the answer from `revealedAnswerIndex`.
+
+### `tournaments/{id}` (host: Zainab, players: Layal)
+
+2 or 3 challenges played one after another. Each one is a normal challenge with its own lobby, live game and results; the tournament only links them.
+
+| Field | Type | Notes |
+|---|---|---|
+| name | string | Rule: 1–50 characters. Editable by the host |
+| hostId, hostName | string | Rule: `hostId` can't change. `hostName` is updated when the host renames themselves |
+| categoryName | string | For Discover filters: the challenges' category, or `"Mixed"` when they differ. Set at creation |
+| visibility | `"public"` \| `"private"` | Shown as **Public** (listed in Discover) or **Hidden** (only the host and admins can read it). The host can switch at any time |
+| challengeIds | array of 2–3 challenge IDs | **In play order.** Rule: different challenges, each the host's own, `public` and `waiting` at creation, and each with a **different `quizId`**, so no question is repeated. The same quiz can be used in another tournament. Can't change afterwards |
+| createdAt | timestamp | Server |
+
+**Access:** lists must filter `visibility == "public"` or `hostId == myUid`, or the rules reject them. No index is needed: sort in the app.
+
+**Challenge order:** challenge 1 is `challengeIds[0]`. The next one to play is the first that isn't `completed` (`Tournament.nextChallenge`). The order guides the app's screens; the rules don't stop a host from starting a later challenge first, and that doesn't change the totals. Players join each challenge separately.
+
+**Overall leaderboard:** never stored. The app adds up each player's `score`, `correctCount` and `totalSeconds` from the `results` of the completed challenges (`Tournament.standings`).
+
+- A challenge counts only once it's `completed`; a live one adds nothing until it ends.
+- Order: highest total score, then most correct answers, then least time. Players equal on all three share a rank (1, 2, 2, 4), as in a single challenge.
+- A player who missed a challenge gets 0 points for it and stays on the leaderboard.
+- **Winner:** first place once every challenge is completed, with a score above 0. A tie gives several winners.
+- XP comes from each challenge as usual. There's no tournament bonus.
+
+**Delete:** the host or an admin deletes only the tournament document. The challenges and their results stay. The host can't delete a challenge that's in a tournament: My Challenges checks first and explains why (the rules can't check this). They delete the tournament first.
+
+**Removed by an admin:** admins can still remove a linked challenge (`status = "removed"`) or delete it. Nothing is written to the tournament; every screen works it out from the challenges that are left:
+
+- **2 or more left:** the removed or missing challenge is skipped. The numbering, progress, leaderboard and winner use the others.
+- **Fewer than 2 left:** `Tournament.isUnavailable`. It must not be listed in Discover, and it has no next challenge and no winner. The host sees it as Unavailable and can delete it. The challenges left are normal challenges: they can be played, deleted, or added to another tournament.
 
 ---
 
