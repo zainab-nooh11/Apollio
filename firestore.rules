@@ -423,6 +423,11 @@ service cloud.firestore {
             || data.get('revealedAnswerIndex', null) == null);
     }
 
+    // Copied from the quiz. Older challenges don't have it, so missing or null is fine.
+    function isValidChallengeDifficulty(data) {
+      return data.get('difficulty', null) in [null, 'easy', 'medium', 'hard'];
+    }
+
     function isValidChallengeName(data) {
       return data.name is string && data.name.size() > 0 && data.name.size() <= 50;
     }
@@ -485,6 +490,7 @@ service cloud.firestore {
         && hasValidPlayerLimits(request.resource.data)
         && hidesAnswers(request.resource.data)
         && isValidChallengeName(request.resource.data)
+        && isValidChallengeDifficulty(request.resource.data)
         && hasReservedJoinCode(challengeId, request.resource.data)
         && canHostQuiz(request.resource.data.quizId));
 
@@ -502,6 +508,7 @@ service cloud.firestore {
           && hasValidPlayerLimits(request.resource.data)
           && hidesAnswers(request.resource.data)
           && isValidChallengeName(request.resource.data)
+          && isValidChallengeDifficulty(request.resource.data)
           // The quiz changes only in a draft, and must still be one the host may use
           // when it changes or the lobby opens.
           && (!changedKeys().hasAny(['quizId']) || resource.data.status == 'draft')
