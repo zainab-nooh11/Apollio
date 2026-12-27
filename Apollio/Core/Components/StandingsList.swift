@@ -137,24 +137,13 @@ struct StandingRow: View, Identifiable {
         showsXP = true
     }
 
-    /// Global Rankings use all three medals. Challenge standings use gold, then blue for 2nd and 3rd.
-    private var rankFill: Color {
-        if showsXP { return Color.medal(forRank: rank) ?? .appFieldFill }
-        return rank == 1 ? .brandGold : rank <= 3 ? .brandBlue : .appFieldFill
-    }
-
-    private var rankText: Color {
-        if rank > 3 { return .appTextPrimary }
-        return rank == 1 || showsXP ? .appOnAccent : .white
-    }
-
     var body: some View {
         HStack(spacing: AppSpacing.small + 4) {
             Text("\(rank)")
                 .font(.appHeadline.monospacedDigit())
-                .foregroundStyle(rankText)
+                .foregroundStyle(rank <= 3 ? Color.appOnAccent : Color.appTextPrimary)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(rankFill))
+                .background(Circle().fill(Color.medal(forRank: rank) ?? .appFieldFill))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(name)
