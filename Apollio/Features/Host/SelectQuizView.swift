@@ -116,6 +116,9 @@ struct SelectQuizView: View {
                                           subtitle: viewModel.subtitle(for: quiz))
                         }
                         .buttonStyle(.plain)
+                        .buttonStyle(.plain)
+                        .reportOnLongPress(ReportTarget(kind: .quiz, id: quiz.id, title: quiz.title),
+                                           service: PlayerReporting.service)
                         .accessibilityHint("Selects this quiz")
                         if quiz.id != quizzes.last?.id {
                             Divider().padding(.leading, 56)

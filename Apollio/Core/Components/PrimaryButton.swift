@@ -17,7 +17,7 @@ struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Text(title).font(.appHeadline).opacity(isLoading ? 0 : 1)
+                Text(LocalizedStringKey(title)).font(.appHeadline).opacity(isLoading ? 0 : 1)
                 if isLoading { ProgressView().tint(Color.appPrimaryButtonText) }
             }
             .foregroundStyle(Color.appPrimaryButtonText)
@@ -39,7 +39,7 @@ struct SecondaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.appHeadline)
                 .foregroundStyle(Color.brandBlueText)
                 .frame(maxWidth: .infinity, minHeight: 50)

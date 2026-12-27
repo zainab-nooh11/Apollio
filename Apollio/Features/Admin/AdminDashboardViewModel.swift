@@ -27,30 +27,31 @@ final class AdminDashboardViewModel {
     var greeting: String {
         let hour = Calendar.current.component(.hour, from: .now)
         let part = switch hour {
-        case 5..<12:  "Morning"
-        case 12..<17: "Afternoon"
-        default:      "Evening"
+        case 5..<12:  L("Good morning")
+        case 12..<17: L("Good afternoon")
+        default:      L("Good evening")
         }
-        return "Good \(part), \(admin.displayName)."
+        return "\(part), \(admin.displayName)."
     }
 
     var dateText: String {
-        Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)
+            .locale(Localizer.shared.language.locale))
     }
 
     // MARK: Rows
 
     func subtitle(for route: AdminRoute) -> String {
         switch route {
-        case .users:      "Search, warn, suspend"
-        case .quizzes:    "Quiz library and questions"
-        case .reports:    "\((stats ?? .placeholder).openReports) waiting"
-        case .categories: "Add or rename"
-        case .challenges: "Monitor public and private"
-        case .settings:   "Preferences and account"
-        case .changePassword: "Update your password"
-        case .deleteAccount:  "Permanently delete your account"
-        case .forgotPassword: "Reset your password"
+        case .users:      L("Search, warn, suspend")
+        case .quizzes:    L("Quiz library and questions")
+        case .reports:    "\((stats ?? .placeholder).openReports) \(L("waiting"))"
+        case .categories: L("Add or rename")
+        case .challenges: L("Monitor public and private")
+        case .settings:   L("Preferences and account")
+        case .changePassword: L("Update your password")
+        case .deleteAccount:  L("Permanently delete your account")
+        case .forgotPassword: L("Reset your password")
         }
     }
 

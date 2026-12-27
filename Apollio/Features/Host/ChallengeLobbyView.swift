@@ -159,6 +159,8 @@ struct ChallengeLobbyView: View {
                     LazyVStack(spacing: AppSpacing.small) {
                         ForEach(viewModel.players) { player in
                             PlayerRow(player: player)
+                                .reportOnLongPress(ReportTarget(kind: .user, id: player.id, title: player.name),
+                                                   service: PlayerReporting.service)
                             if player.id != viewModel.players.last?.id {
                                 Divider().padding(.leading, 56)
                             }
