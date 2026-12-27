@@ -33,7 +33,7 @@ struct StatCard: View {
                     Image(systemName: systemImage).foregroundStyle(Color.brandGold)
                 }
                 Text(value).font(.appTitle).foregroundStyle(Color.appTextPrimary)
-                Text(label).font(.appFootnote).foregroundStyle(Color.appTextSecondary)
+                Text(LocalizedStringKey(label)).font(.appFootnote).foregroundStyle(Color.appTextSecondary)
             }
             .frame(maxWidth: .infinity)
         }

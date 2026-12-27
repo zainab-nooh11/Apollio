@@ -4,30 +4,6 @@
 //
 //  Created by Zahra on 22/12/2026.
 //
-//  How a player reports something: HOLD it for 1 second.
-//  The item gets a little smaller while it is held, the phone gives a small tap when 1 second is
-//  reached, and the "Choose the reason" sheet pops up. After a reason is chosen, the report goes to the
-//  admin's Reports and the player sees "Thanks, your report was sent".
-//
-//  Add it to any item with one line:
-//
-//      // a quiz
-//      QuizCard(quiz)
-//          .reportOnLongPress(ReportTarget(kind: .quiz, id: quiz.id, title: quiz.title), service: contentService)
-//
-//      // a challenge
-//      .reportOnLongPress(ReportTarget(kind: .challenge, id: challenge.id, title: challenge.name), service: contentService)
-//
-//      // another player (they get the player reasons: cheating, bad username...)
-//      .reportOnLongPress(ReportTarget(kind: .user, id: player.id, title: player.name), service: contentService)
-//
-//      // a question (also say which quiz it belongs to)
-//      .reportOnLongPress(ReportTarget(kind: .question, id: question.id, quizID: quiz.id, title: question.text), service: contentService)
-//
-//  A quick tap still works as before (it opens the item). Use `isEnabled: false` for the player's own
-//  items, so nobody reports themselves.
-//  For people who use VoiceOver (they can't "hold"), the item also gets a "Report" action.
-//
 
 import SwiftUI
 
@@ -54,6 +30,7 @@ private struct ReportOnLongPressModifier: ViewModifier {
     let isEnabled: Bool
 
     @GestureState private var isHolding = false
+    @State private var isAskingFirst = false
     @State private var isChoosingReason = false
     @State private var isShowingThanks = false
     @State private var errorMessage: String?
@@ -68,11 +45,18 @@ private struct ReportOnLongPressModifier: ViewModifier {
                 .highPriorityGesture(
                     LongPressGesture(minimumDuration: 1)
                         .updating($isHolding) { pressing, state, _ in state = pressing }
-                        .onEnded { _ in isChoosingReason = true }
+                        .onEnded { _ in isAskingFirst = true }
                 )
                 // A small tap on the phone when the sheet opens.
-                .sensoryFeedback(.impact, trigger: isChoosingReason) { _, isOpen in isOpen }
-                .accessibilityAction(named: "Report") { isChoosingReason = true }
+                .sensoryFeedback(.impact, trigger: isAskingFirst) { _, isOpen in isOpen }
+                .accessibilityAction(named: "Report") { isAskingFirst = true }
+                // First ask if the player really wants to report. Only "Report" opens the reasons.
+                .alert(L("Report this?"), isPresented: $isAskingFirst) {
+                    Button(L("Cancel"), role: .cancel) {}
+                    Button(L("Report")) { isChoosingReason = true }
+                } message: {
+                    Text(L("Do you want to report it to the admins?"))
+                }
                 .sheet(isPresented: $isChoosingReason) {
                     ReportReasonSheet(kind: target.kind == .user ? .player : .content) { reason in
                         Task { await send(reason) }

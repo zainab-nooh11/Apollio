@@ -28,9 +28,9 @@ struct AppLinkButton: View {
 
     private var label: Text {
         if let prefix {
-            Text("\(prefix) \(Text(title).underline())")
+            Text("\(prefix) \(Text(LocalizedStringKey(title)).underline())")
         } else {
-            Text(title).underline()
+            Text(LocalizedStringKey(title)).underline()
         }
     }
 }

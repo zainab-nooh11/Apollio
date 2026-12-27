@@ -125,6 +125,8 @@ struct DiscoverChallengesView: View {
                 VStack(spacing: 0) {
                     ForEach(viewModel.results) { challenge in
                         ChallengeRow(challenge: challenge) { onSelect(challenge) }
+                            .reportOnLongPress(ReportTarget(kind: .challenge, id: challenge.id, title: challenge.name),
+                                               service: PlayerReporting.service)
                         if challenge.id != viewModel.results.last?.id {
                             Divider().padding(.leading, 52)
                         }

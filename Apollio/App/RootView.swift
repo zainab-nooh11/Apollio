@@ -115,4 +115,5 @@ struct RootView: View {
         .environment(AppServices.preview)
         .environment(ToastCenter())
         .appToastHost()
+        .appAppearance()
 }

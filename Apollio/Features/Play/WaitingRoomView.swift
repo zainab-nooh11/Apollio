@@ -62,7 +62,9 @@ struct WaitingRoomView: View {
                     VStack(spacing: 0) {
                         ForEach(viewModel.participants) { player in
                             ParticipantRow(player: player)
-
+                                .reportOnLongPress(ReportTarget(kind: .user, id: player.id, title: player.name),
+                                                   service: PlayerReporting.service,
+                                                   isEnabled: !player.isMe)
                             if player.id != viewModel.participants.last?.id {
                                 Divider()
                             }

@@ -38,7 +38,7 @@ struct CategoryChip: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.appSubheadline.weight(.semibold))
                 .foregroundStyle(isSelected ? Color.appPrimaryButtonText : Color.appTextPrimary)
                 .padding(.horizontal, AppSpacing.medium)
