@@ -1060,3 +1060,41 @@ test('tournament: players still join and start its challenges normally', async (
   for (const uid of ['bob', 'carol']) await assertSucceeds(db(uid).doc(`challenges/ch1/players/${uid}`).update({ isReady: true }));
   await assertSucceeds(db('alice').doc('challenges/ch1').update({ status: 'live', readyAtStart: ['bob', 'carol'], startedAt: FV.serverTimestamp() }));
 });
+test('tournament: an admin removes or deletes a linked challenge; the tournament is untouched', async () => {
+  await seedRounds();
+  await seedTournament({ challengeIds: ['ch1', 'ch2', 'ch3'] });
+  await assertSucceeds(db('admin').doc('challenges/ch1').update({ status: 'removed' }));
+  await assertSucceeds(db('admin').doc('challenges/ch2').delete());
+  const s = await assertSucceeds(db('bob').doc('tournaments/cup').get());
+  if (s.data().challengeIds.length !== 3) throw new Error('challengeIds changed');
+});
+test('tournament: players and the host read removed and deleted challenges without an error', async () => {
+  await seed('challenges/gone', challenge({ status: 'removed' }));
+  for (const uid of ['bob', 'alice']) {
+    const removed = await assertSucceeds(db(uid).doc('challenges/gone').get());
+    const missing = await assertSucceeds(db(uid).doc('challenges/never').get());
+    if (removed.data().status !== 'removed' || missing.exists) throw new Error('unexpected challenge');
+  }
+});
+test('tournament: with one challenge left, that one is still joined, started and deleted normally', async () => {
+  await seedRounds();
+  await seedTournament();
+  await db('admin').doc('challenges/ch2').update({ status: 'removed' });
+  await assertSucceeds(join('bob'));
+  await assertSucceeds(join('carol'));
+  for (const uid of ['bob', 'carol']) await assertSucceeds(db(uid).doc(`challenges/ch1/players/${uid}`).update({ isReady: true }));
+  await assertSucceeds(db('alice').doc('challenges/ch1').update({ status: 'live', readyAtStart: ['bob', 'carol'], startedAt: FV.serverTimestamp() }));
+  await assertSucceeds(deleteAll('alice', 'ch1', ['challenges/ch1/players/bob', 'challenges/ch1/players/carol']));
+  await assertSucceeds(db('alice').doc('tournaments/cup').delete());
+});
+test('tournament: a removed challenge cannot be brought back or added to a new one', async () => {
+  await seedRounds();
+  await db('admin').doc('challenges/ch2').update({ status: 'removed' });
+  await assertFails(db('alice').doc('challenges/ch2').update({ status: 'waiting' }));
+  await assertFails(createTournament('alice'));
+});
+test('tournament: players and other hosts cannot remove a linked challenge', async () => {
+  await seedTournament();
+  await assertFails(db('bob').doc('challenges/ch1').update({ status: 'removed' }));
+  await assertFails(db('bob').doc('challenges/ch1').delete());
+});

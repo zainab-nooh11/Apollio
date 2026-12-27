@@ -347,7 +347,7 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 
 **Access:** lists must filter `visibility == "public"` or `hostId == myUid`, or the rules reject them. No index is needed: sort in the app.
 
-**Challenge order:** challenge 1 is `challengeIds[0]`. The next one to play is the first that isn't `completed` (`Tournament.nextChallenge`). Challenges an admin removed are skipped. The order guides the app's screens; the rules don't stop a host from starting a later challenge first, and that doesn't change the totals. Players join each challenge separately.
+**Challenge order:** challenge 1 is `challengeIds[0]`. The next one to play is the first that isn't `completed` (`Tournament.nextChallenge`). The order guides the app's screens; the rules don't stop a host from starting a later challenge first, and that doesn't change the totals. Players join each challenge separately.
 
 **Overall leaderboard:** never stored. The app adds up each player's `score`, `correctCount` and `totalSeconds` from the `results` of the completed challenges (`Tournament.standings`).
 
@@ -357,7 +357,12 @@ Layal's `Challenge` (`Features/Play/PlayModels.swift`) had the same name, and tw
 - **Winner:** first place once every challenge is completed, with a score above 0. A tie gives several winners.
 - XP comes from each challenge as usual. There's no tournament bonus.
 
-**Delete:** the host or an admin deletes only the tournament document. The challenges and their results stay. The rules can't stop a host from deleting a challenge that belongs to a tournament, so the app must check first.
+**Delete:** the host or an admin deletes only the tournament document. The challenges and their results stay. The host can't delete a challenge that's in a tournament: My Challenges checks first and explains why (the rules can't check this). They delete the tournament first.
+
+**Removed by an admin:** admins can still remove a linked challenge (`status = "removed"`) or delete it. Nothing is written to the tournament; every screen works it out from the challenges that are left:
+
+- **2 or more left:** the removed or missing challenge is skipped. The numbering, progress, leaderboard and winner use the others.
+- **Fewer than 2 left:** `Tournament.isUnavailable`. It must not be listed in Discover, and it has no next challenge and no winner. The host sees it as Unavailable and can delete it. The challenges left are normal challenges: they can be played, deleted, or added to another tournament.
 
 ---
 
