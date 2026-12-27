@@ -119,12 +119,8 @@ struct LiveQuestionView: View {
 
                         if viewModel.hasTimeLimit {
                             Text(viewModel.timerText)
-                                .font(
-                                    .appSubheadline
-                                        .weight(.semibold)
-                                        .monospacedDigit()
-                                )
-                                .foregroundStyle(Color.appTextPrimary)
+                                .font(.appSubheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(viewModel.isTimeWarning ? Color.appError : Color.appTextPrimary)
                         } else {
                             Text("No time limit")
                                 .font(.appFootnote)
@@ -153,6 +149,12 @@ struct LiveQuestionView: View {
                         }
                     }
 
+                    if viewModel.isTimeWarning {
+                        Label("Only a few seconds left!", systemImage: "timer")
+                            .font(.appFootnote.weight(.semibold))
+                            .foregroundStyle(Color.appError)
+                    }
+
                     feedbackSection
 
                     if viewModel.phase == .revealed {
@@ -167,6 +169,17 @@ struct LiveQuestionView: View {
                 .padding(.vertical, AppSpacing.medium)
                 .readableContentWidth()
             }
+        } else if viewModel.phase == .finished {
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
+                Text("Challenge finished")
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.appTextPrimary)
+                Text(viewModel.errorMessage ?? "Your final result isn't available yet.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appError)
+            }
+            .padding(AppSpacing.large)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         } else {
             waitingForQuestion
         }
@@ -279,9 +292,9 @@ struct LiveQuestionView: View {
 
         case .submitted:
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                Text("Answer submitted!")
+                Text(viewModel.didTimeOut ? "Time's up! No answer was submitted." : "Answer submitted!")
                     .font(.appHeadline)
-                    .foregroundStyle(Color.brandGreen)
+                    .foregroundStyle(viewModel.didTimeOut ? Color.appError : Color.brandGreen)
 
                 Text("Waiting for the host to reveal the answer.")
                     .font(.appFootnote)
@@ -297,9 +310,15 @@ struct LiveQuestionView: View {
 
         case .revealed:
             VStack(alignment: .leading, spacing: 4) {
-                Text("Answer revealed!")
-                    .font(.appHeadline)
-                    .foregroundStyle(Color.brandGreen)
+                if let isCorrect = viewModel.selectedAnswerIsCorrect {
+                    Text(isCorrect ? "Correct answer!" : "Incorrect answer.")
+                        .font(.appHeadline)
+                        .foregroundStyle(isCorrect ? Color.brandGreen : Color.appError)
+                } else {
+                    Text("Time's up! No answer was submitted.")
+                        .font(.appHeadline)
+                        .foregroundStyle(Color.appError)
+                }
 
                 Text("Waiting for the host to continue.")
                     .font(.appFootnote)
@@ -307,7 +326,14 @@ struct LiveQuestionView: View {
             }
 
         case .finished:
-            ProgressView("Loading results...")
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
+                Text("Challenge finished")
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.appTextPrimary)
+                Text(viewModel.errorMessage ?? "Your final result isn't available yet. Please contact the host if this continues.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appError)
+            }
         }
     }
 

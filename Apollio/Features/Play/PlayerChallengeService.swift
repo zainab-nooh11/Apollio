@@ -14,7 +14,7 @@ protocol PlayerChallengeService: Sendable {
     /// Loads visible category names.
     func categories() async throws -> [String]
 
-    /// Joins a waiting challenge using its six-digit code.
+    /// Joins a waiting challenge using its six-character code.
     func join(code: String, playerName: String) async throws -> Challenge
 
     /// Listens to the shared challenge document.

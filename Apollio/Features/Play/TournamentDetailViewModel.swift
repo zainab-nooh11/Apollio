@@ -1,36 +1,65 @@
 import Foundation
 import Observation
 
-/// Logic of the tournament screen: loads the latest standings after each challenge.
+/// Logic of the tournament screen: latest standings and join-first participation.
 @Observable
 @MainActor
 final class TournamentDetailViewModel {
     private(set) var tournament: Tournament
     private(set) var errorMessage: String?
+    private(set) var isJoining = false
 
     private let service: any TournamentService
+    private let playerService: any PlayerChallengeService
+    private let playerName: String
 
-    init(tournament: Tournament, service: any TournamentService) {
+    init(
+        tournament: Tournament,
+        service: any TournamentService,
+        playerService: any PlayerChallengeService,
+        playerName: String
+    ) {
         self.tournament = tournament
         self.service = service
+        self.playerService = playerService
+        self.playerName = playerName
     }
 
-    /// The current player's UID, to highlight their rows.
     var playerID: String { service.playerID }
+    var isHost: Bool { !tournament.hostId.isEmpty && tournament.hostId == playerID }
+    var isUnavailable: Bool { tournament.isUnavailable }
 
-    /// The next challenge can be joined only when the host opened it.
     var canPlayNext: Bool {
-        guard let next = tournament.nextChallenge else { return false }
+        guard !isHost, !isUnavailable, let next = tournament.nextChallenge else { return false }
         return next.status == .waiting || next.status == .live
     }
 
-    /// "Play challenge 2".
     var playButtonTitle: String {
+        if isUnavailable { return "Tournament unavailable" }
         guard let number = tournament.nextChallengeNumber else { return "Tournament finished" }
         return "Play challenge \(number)"
     }
 
-    /// Reloads the tournament (called when the screen opens, after a challenge, and on pull to refresh).
+    /// Joins first; the returned challenge is the only one allowed to open ChallengeFlowView.
+    func joinNextChallenge() async -> Challenge? {
+        guard canPlayNext, !isJoining, let next = tournament.nextChallenge else { return nil }
+        isJoining = true
+        defer { isJoining = false }
+
+        do {
+            let joined = try await playerService.join(code: next.code, playerName: playerName)
+            errorMessage = nil
+            return joined
+        } catch let error as JoinError {
+            errorMessage = error.message
+        } catch let error as ServiceError {
+            errorMessage = error.localizedDescription
+        } catch {
+            errorMessage = "Couldn't join this tournament challenge. Please try again."
+        }
+        return nil
+    }
+
     func refresh() async {
         do {
             tournament = try await service.tournament(id: tournament.id)

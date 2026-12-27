@@ -8,6 +8,7 @@ import Observation
 private struct ResultSummary: View {
     let title: String
     let result: ChallengeResult
+    var currentStreak: Int? = nil
 
     private var timeText: String {
         String(format: "%02d:%02d", result.seconds / 60, result.seconds % 60)
@@ -42,6 +43,13 @@ private struct ResultSummary: View {
                 StatCard(value: "+\(result.xp)", label: "XP earned")
             }
             .padding(.top, AppSpacing.small)
+
+            if let currentStreak {
+                Label("\(currentStreak)-day streak", systemImage: "flame.fill")
+                    .font(.appSubheadline.weight(.semibold))
+                    .foregroundStyle(Color.brandGold)
+                    .padding(.top, AppSpacing.small)
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -52,12 +60,13 @@ private struct ResultSummary: View {
 /// "Challenge Complete" screen (Figma: ChallengeCompleted).
 struct ChallengeCompletedView: View {
     let result: ChallengeResult
+    var currentStreak: Int? = nil
     /// Called when the player taps "View leaderboard".
     var onViewLeaderboard: () -> Void
 
     var body: some View {
         ScrollView {
-            ResultSummary(title: "Brilliant work!", result: result)
+            ResultSummary(title: "Brilliant work!", result: result, currentStreak: currentStreak)
                 .padding(.horizontal, AppSpacing.large)
                 .padding(.top, AppSpacing.extraLarge)
                 .readableContentWidth()
