@@ -423,6 +423,11 @@ service cloud.firestore {
             || data.get('revealedAnswerIndex', null) == null);
     }
 
+    // Copied from the quiz. Older challenges don't have it, so missing or null is fine.
+    function isValidChallengeDifficulty(data) {
+      return data.get('difficulty', null) in [null, 'easy', 'medium', 'hard'];
+    }
+
     function isValidChallengeName(data) {
       return data.name is string && data.name.size() > 0 && data.name.size() <= 50;
     }
@@ -485,6 +490,7 @@ service cloud.firestore {
         && hasValidPlayerLimits(request.resource.data)
         && hidesAnswers(request.resource.data)
         && isValidChallengeName(request.resource.data)
+        && isValidChallengeDifficulty(request.resource.data)
         && hasReservedJoinCode(challengeId, request.resource.data)
         && canHostQuiz(request.resource.data.quizId));
 
@@ -502,6 +508,7 @@ service cloud.firestore {
           && hasValidPlayerLimits(request.resource.data)
           && hidesAnswers(request.resource.data)
           && isValidChallengeName(request.resource.data)
+          && isValidChallengeDifficulty(request.resource.data)
           // The quiz changes only in a draft, and must still be one the host may use
           // when it changes or the lobby opens.
           && (!changedKeys().hasAny(['quizId']) || resource.data.status == 'draft')
@@ -617,6 +624,75 @@ service cloud.firestore {
         && request.resource.data.hostId == request.auth.uid
         && getAfter(challengePath(request.resource.data.challengeId)).data.hostId == request.auth.uid);
       allow delete: if isActive() && (isSignedIn() && (resource.data.hostId == request.auth.uid || isAdmin()));
+    }
+
+    // ───────────── Tournaments ─────────────
+    // 2 or 3 of the host's challenges, played in the order of `challengeIds`. No scores are stored
+    // here: the overall leaderboard is added up in the app from each challenge's `results`.
+
+    // Checked when the tournament is created: the host's own, public, and not started yet.
+    function canJoinTournament(challengeId) {
+      let challenge = challengeData(challengeId);
+      return challenge.hostId == request.auth.uid
+        && challenge.visibility == 'public'
+        && challenge.status == 'waiting';
+    }
+
+    // Each challenge uses a different quiz, so no question is repeated within a tournament.
+    function haveDifferentQuizzes(ids) {
+      let first = challengeData(ids[0]).quizId;
+      let second = challengeData(ids[1]).quizId;
+      return first != second
+        && (ids.size() == 2
+            || (challengeData(ids[2]).quizId != first && challengeData(ids[2]).quizId != second));
+    }
+
+    // 2 or 3 different challenges, each with a different quiz.
+    function hasValidTournamentChallenges(ids) {
+      return ids is list
+        && ids.size() >= 2 && ids.size() <= 3
+        && ids.toSet().size() == ids.size()
+        && canJoinTournament(ids[0])
+        && canJoinTournament(ids[1])
+        && (ids.size() == 2 || canJoinTournament(ids[2]))
+        && haveDifferentQuizzes(ids);
+    }
+
+    function hasValidTournamentDetails(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 50
+        && data.hostName is string
+        && data.visibility in ['public', 'private'];
+    }
+
+    // tournaments/{id}. "private" is shown as Hidden: only the host (and admins) can see it.
+    match /tournaments/{tournamentId} {
+      // `resource == null`: a deleted tournament reads as missing, not as a permission error.
+      allow get: if isSignedIn()
+        && (resource == null
+            || resource.data.visibility == 'public'
+            || resource.data.hostId == request.auth.uid
+            || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.visibility == 'public'
+            || resource.data.hostId == request.auth.uid
+            || isAdmin());
+
+      allow create: if isActive() && isRegistered()
+        && request.resource.data.keys().hasOnly([
+             'name', 'hostId', 'hostName', 'categoryName', 'visibility', 'challengeIds', 'createdAt'])
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.categoryName is string
+        && request.resource.data.createdAt == request.time
+        && hasValidTournamentDetails(request.resource.data)
+        && hasValidTournamentChallenges(request.resource.data.challengeIds);
+
+      // Host: rename, or show and hide it. The challenges and their order never change.
+      allow update: if isActive() && isOwner(resource.data.hostId)
+        && changedKeys().hasOnly(['name', 'visibility', 'hostName'])
+        && hasValidTournamentDetails(request.resource.data);
+
+      // The challenges and their results are kept.
+      allow delete: if isActive() && (isOwner(resource.data.hostId) || isAdmin());
     }
   }
 }

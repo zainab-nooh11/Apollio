@@ -198,9 +198,6 @@ private struct ChallengeRow: View {
     let challenge: Challenge
     let action: () -> Void
 
-    @State private var sampleDifficulty =
-        ["Easy", "Medium", "Hard"].randomElement() ?? "Easy"
-
     var body: some View {
         Button {
             action()
@@ -224,8 +221,11 @@ private struct ChallengeRow: View {
                     HStack(spacing: 5) {
                         Text("\(challenge.questionCount) questions")
                         Text("·")
-                        Text(sampleDifficulty)
-                        Text("·")
+                        // Older challenges have no difficulty.
+                        if let difficulty = challenge.difficulty {
+                            Text(difficulty.title)
+                            Text("·")
+                        }
                         Text("\(challenge.players)/\(challenge.maxPlayers) players")
                     }
                     .font(.appFootnote)

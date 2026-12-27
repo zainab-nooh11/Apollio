@@ -40,6 +40,8 @@ struct Challenge: Identifiable, Hashable, Codable, Sendable {
     var questionCount: Int
     /// From the quiz. nil means no time limit: the host moves to the next question.
     var secondsPerQuestion: Int?
+    /// Copied from the quiz. nil for challenges created before this field existed: show nothing.
+    var difficulty: Quiz.Difficulty?
     var visibility: ContentVisibility = .public
     var maxPlayers = Challenge.defaultMaxPlayers
     var playerCount = 0
@@ -143,7 +145,8 @@ extension Challenge {
                   hostId: host.id, hostName: host.fullName,
                   quizId: quiz.id, quizTitle: quiz.title,
                   categoryId: quiz.categoryId, categoryName: categoryName,
-                  questionCount: quiz.questions.count, secondsPerQuestion: quiz.secondsPerQuestion)
+                  questionCount: quiz.questions.count, secondsPerQuestion: quiz.secondsPerQuestion,
+                  difficulty: quiz.difficulty)
     }
 
     /// Switches a draft to another quiz, keeping its name and settings.
@@ -154,6 +157,7 @@ extension Challenge {
         self.categoryName = categoryName
         questionCount = quiz.questions.count
         secondsPerQuestion = quiz.secondsPerQuestion
+        difficulty = quiz.difficulty
     }
 }
 
@@ -162,7 +166,7 @@ extension Challenge {
 extension Challenge {
     private enum CodingKeys: String, CodingKey {
         case id, name, hostId, hostName, quizId, quizTitle, categoryId, categoryName, questionCount,
-             secondsPerQuestion, visibility, maxPlayers, playerCount, status, joinCode,
+             secondsPerQuestion, difficulty, visibility, maxPlayers, playerCount, status, joinCode,
              currentQuestionIndex, currentQuestion, questionStartedAt, answersOpen, revealedAnswerIndex,
              standings, lastScoredQuestionIndex, results, reportCount, createdAt, startedAt, endedAt
     }
@@ -180,6 +184,7 @@ extension Challenge {
         categoryName = try c.decodeIfPresent(String.self, forKey: .categoryName) ?? ""
         questionCount = try c.decodeIfPresent(Int.self, forKey: .questionCount) ?? 0
         secondsPerQuestion = try c.decodeIfPresent(Int.self, forKey: .secondsPerQuestion)
+        difficulty = try c.decodeIfPresent(Quiz.Difficulty.self, forKey: .difficulty)
         visibility = try c.decodeIfPresent(ContentVisibility.self, forKey: .visibility) ?? .public
         maxPlayers = try c.decodeIfPresent(Int.self, forKey: .maxPlayers) ?? Self.defaultMaxPlayers
         playerCount = try c.decodeIfPresent(Int.self, forKey: .playerCount) ?? 0

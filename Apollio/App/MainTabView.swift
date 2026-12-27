@@ -43,10 +43,11 @@ struct MainTabView: View {
             if tab == .profile { profileVisit += 1 }
             selection = tab
         })
-        // At launch and after a rename: quizzes and challenges show the current name.
+        // At launch and after a rename: quizzes, challenges and tournaments show the current name.
         .task(id: session.currentUser?.fullName) {
             guard let user = session.currentUser else { return }
-            await CopiedNameSync.run(for: user, quizzes: services.quizzes, challenges: services.challenges)
+            await CopiedNameSync.run(for: user, quizzes: services.quizzes, challenges: services.challenges,
+                                     tournaments: services.tournaments)
         }
         // At launch, after a rename and after earning XP: keeps the player's Rankings entry current.
         .task(id: session.currentUser.map { "\($0.id)|\($0.fullName)|\($0.xp)" }) {

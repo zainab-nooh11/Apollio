@@ -13,6 +13,8 @@ struct StatusBadge: View {
         case live, draft, waiting, completed
         // Admin statuses reuse the four Figma styles.
         case active, open, reported, suspended, removed
+        // Tournaments with fewer than 2 challenges left.
+        case unavailable
 
         var title: String { String(describing: self).capitalized }
 
@@ -22,7 +24,7 @@ struct StatusBadge: View {
             case .live, .active: .statusLive
             case .draft, .open: .statusDraft
             case .waiting, .reported, .suspended: .statusWaiting
-            case .completed, .removed: .statusCompleted
+            case .completed, .removed, .unavailable: .statusCompleted
             }
         }
 
@@ -32,7 +34,7 @@ struct StatusBadge: View {
             case .live, .active: .statusLiveText
             case .draft, .open: .statusDraftText
             case .waiting, .reported, .suspended: .statusWaitingText
-            case .completed, .removed: .statusCompletedText
+            case .completed, .removed, .unavailable: .statusCompletedText
             }
         }
     }

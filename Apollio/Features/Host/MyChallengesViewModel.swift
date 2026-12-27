@@ -29,14 +29,21 @@ final class MyChallengesViewModel {
     /// Shown in a confirmation dialog before deleting.
     var challengeToDelete: Challenge?
     private(set) var isDeleting = false
+    /// Looking for a tournament that uses the challenge, before deleting.
+    private(set) var isCheckingTournaments = false
+    /// The tournament that stops a challenge from being deleted. Shown in an alert.
+    var blockingTournament: Tournament?
+    private(set) var blockedChallengeName = ""
     private(set) var deletedMessage: String?
     var showsDeletedToast = false
 
     private let service: any ChallengeService
+    private let tournaments: any TournamentHostService
     private let hostId: String
 
-    init(service: any ChallengeService, hostId: String, scope: Scope) {
+    init(service: any ChallengeService, tournaments: any TournamentHostService, hostId: String, scope: Scope) {
         self.service = service
+        self.tournaments = tournaments
         self.hostId = hostId
         self.scope = scope
     }
@@ -118,11 +125,45 @@ final class MyChallengesViewModel {
         }
     }
 
+    /// Asks for confirmation, or explains that the challenge is in a tournament.
+    func requestDelete(_ challenge: Challenge) async {
+        guard !isDeleting, !isCheckingTournaments else { return }
+        errorMessage = nil
+        if await isFreeToDelete(challenge) { challengeToDelete = challenge }
+    }
+
+    var blockedMessage: String {
+        "“\(blockedChallengeName)” is part of the tournament “\(blockingTournament?.name ?? "")”, and its points count towards the overall leaderboard. Delete the tournament first, then you can delete this challenge."
+    }
+
+    /// False when a tournament still uses the challenge, or when that couldn't be checked.
+    /// The rules can't check this, so it's looked up again right before deleting.
+    private func isFreeToDelete(_ challenge: Challenge) async -> Bool {
+        // Only public challenges with an open lobby can be added to a tournament.
+        guard challenge.visibility == .public, challenge.status != .draft else { return true }
+        isCheckingTournaments = true
+        defer { isCheckingTournaments = false }
+        do {
+            let hosted = try await tournaments.tournaments(hostedBy: hostId)
+            let blocking = hosted.first { tournament in
+                !tournament.isUnavailable && tournament.challenges.contains { $0.id == challenge.id }
+            }
+            guard let blocking else { return true }
+            blockedChallengeName = challenge.name
+            blockingTournament = blocking
+        } catch is CancellationError {
+        } catch {
+            errorMessage = "We couldn't check whether this challenge is in a tournament, so it wasn't deleted. \(error.localizedDescription)"
+        }
+        return false
+    }
+
     /// Deletes the challenge and everything in it. Errors show in the banner above the list.
     func delete(_ challenge: Challenge) async {
         challengeToDelete = nil
         guard !isDeleting else { return }
         errorMessage = nil
+        guard await isFreeToDelete(challenge) else { return }
         isDeleting = true
         defer { isDeleting = false }
         do {
