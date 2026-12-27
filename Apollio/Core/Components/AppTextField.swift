@@ -32,7 +32,7 @@ struct AppTextField: View {
     @State private var restoresNextSecureEdit = false
 
     private var prompt: Text {
-        Text(placeholder).foregroundStyle(Color.appPlaceholder)
+        Text(LocalizedStringKey(placeholder)).foregroundStyle(Color.appPlaceholder)
     }
 
     private var hasError: Bool { errorMessage != nil || isInvalid }
@@ -40,7 +40,7 @@ struct AppTextField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(hasError ? Color.appError : Color.appTextPrimary)
                 .accessibilityHidden(true)   // the field itself is labelled with the title

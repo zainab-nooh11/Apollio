@@ -170,7 +170,7 @@ struct AdminDashboardView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("ADMIN")
+            Text(L("ADMIN"))
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(.white)
                 .accessibilityHidden(true)
@@ -222,7 +222,7 @@ struct AdminDashboardView: View {
 
     private var manageSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            Text("Manage Apollio")
+            Text(L("Manage Apollio"))
                 .font(.appTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.top, AppSpacing.large)
@@ -278,7 +278,7 @@ private struct DashboardStatCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
 
-                Text(title)
+                Text(L(title))
                     .font(.appFootnote.weight(.medium))
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(2)
@@ -305,10 +305,10 @@ private struct DashboardRow: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(route.title)
+                Text(L(route.title))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(subtitle)
+                Text(L(subtitle))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }

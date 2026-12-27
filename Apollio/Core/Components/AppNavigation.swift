@@ -32,12 +32,12 @@ struct ScreenHeader: View {
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.brandBlueText)
             }
-            Text(title)
+            Text(LocalizedStringKey(title))
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
-                Text(subtitle)
+                Text(LocalizedStringKey(subtitle))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextPrimary)
                     .padding(.top, 4)

@@ -1,18 +1,25 @@
 import SwiftUI
 
-/// Tournament screen: its challenges, the player's progress, the overall leaderboard
-/// (scores of all challenges added together) and the winner at the end.
+/// Tournament screen: challenges, combined scores and join-first participation.
 struct TournamentDetailView: View {
     @State private var viewModel: TournamentDetailViewModel
-    /// The challenge the player is playing now. Setting it opens the challenge flow.
     @State private var playingChallenge: Challenge?
-
-    /// Used to run each challenge with the normal challenge flow.
     private let playService: any PlayService
 
-    init(tournament: Tournament, service: any TournamentService, playService: any PlayService) {
+    init(
+        tournament: Tournament,
+        service: any TournamentService,
+        playService: any PlayService,
+        playerService: any PlayerChallengeService,
+        playerName: String
+    ) {
         self.playService = playService
-        _viewModel = State(initialValue: TournamentDetailViewModel(tournament: tournament, service: service))
+        _viewModel = State(initialValue: TournamentDetailViewModel(
+            tournament: tournament,
+            service: service,
+            playerService: playerService,
+            playerName: playerName
+        ))
     }
 
     private var tournament: Tournament { viewModel.tournament }
@@ -20,27 +27,33 @@ struct TournamentDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "TOURNAMENT",
-                             title: tournament.name,
-                             subtitle: "\(tournament.challengeCount) challenges · \(tournament.questionCount) questions · Hosted by \(tournament.hostName)")
+                ScreenHeader(
+                    eyebrow: "TOURNAMENT",
+                    title: tournament.name,
+                    subtitle: "\(tournament.challengeCount) challenges · \(tournament.questionCount) questions · Hosted by \(tournament.hostName)"
+                )
 
-                progressCard
+                if tournament.isUnavailable {
+                    unavailableCard
+                } else {
+                    progressCard
 
-                if !tournament.winners.isEmpty {
-                    winnerCard
+                    if !tournament.winners.isEmpty { winnerCard }
+
+                    sectionTitle("Challenges")
+                    challengesCard
+
+                    sectionTitle("Overall leaderboard")
+                    StandingsList(
+                        results: tournament.standings,
+                        questionCount: tournament.questionCount,
+                        currentPlayerID: viewModel.playerID
+                    )
+
+                    Text("Your points from every challenge are added together. The player with the most points wins.")
+                        .font(.appFootnote)
+                        .foregroundStyle(Color.appTextSecondary)
                 }
-
-                sectionTitle("Challenges")
-                challengesCard
-
-                sectionTitle("Overall leaderboard")
-                StandingsList(results: tournament.standings,
-                              questionCount: tournament.questionCount,
-                              currentPlayerID: viewModel.playerID)
-
-                Text("Your points from every challenge are added together. The player with the most points wins.")
-                    .font(.appFootnote)
-                    .foregroundStyle(Color.appTextSecondary)
 
                 if let message = viewModel.errorMessage {
                     Text(message)
@@ -53,12 +66,19 @@ struct TournamentDetailView: View {
             .readableContentWidth()
         }
         .refreshable { await viewModel.refresh() }
-        // Play button pinned at the bottom, like the other Play screens.
         .safeAreaInset(edge: .bottom) {
-            if tournament.nextChallenge != nil {
+            if !tournament.isUnavailable && !viewModel.isHost && tournament.nextChallenge != nil {
                 VStack(spacing: AppSpacing.small) {
-                    PrimaryButton(title: viewModel.playButtonTitle, isEnabled: viewModel.canPlayNext) {
-                        playingChallenge = tournament.nextChallenge
+                    PrimaryButton(
+                        title: viewModel.playButtonTitle,
+                        isLoading: viewModel.isJoining,
+                        isEnabled: viewModel.canPlayNext && !viewModel.isJoining
+                    ) {
+                        Task {
+                            if let joined = await viewModel.joinNextChallenge() {
+                                playingChallenge = joined
+                            }
+                        }
                     }
                     if !viewModel.canPlayNext {
                         Text("Waiting for the host to open the next challenge")
@@ -73,16 +93,26 @@ struct TournamentDetailView: View {
         .appScreenBackground()
         .appNavigationBar("Tournament")
         .task { await viewModel.refresh() }
-        // The normal flow: Waiting Room -> Live Question -> Completed -> Leaderboard.
         .navigationDestination(item: $playingChallenge) { challenge in
             ChallengeFlowView(challenge: challenge, service: playService) {
-                playingChallenge = nil          // back to the tournament
+                playingChallenge = nil
                 Task { await viewModel.refresh() }
             }
         }
     }
 
-    // MARK: Sections
+    private var unavailableCard: some View {
+        AppCard {
+            VStack(alignment: .leading, spacing: AppSpacing.small) {
+                Label("Tournament unavailable", systemImage: "exclamationmark.circle.fill")
+                    .font(.appHeadline)
+                    .foregroundStyle(Color.appError)
+                Text("Fewer than two challenges remain. This tournament has no overall leaderboard or winner.")
+                    .font(.appFootnote)
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+        }
+    }
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
@@ -92,39 +122,32 @@ struct TournamentDetailView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// "2 of 3 challenges completed" with a progress bar.
     private var progressCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
                 Text("\(tournament.completedCount) of \(tournament.challengeCount) challenges completed")
                     .font(.appSubheadline.weight(.semibold))
                     .foregroundStyle(Color.appTextPrimary)
-
-                ProgressView(value: Double(tournament.completedCount),
-                             total: Double(max(tournament.challengeCount, 1)))
+                ProgressView(value: Double(tournament.completedCount), total: Double(max(tournament.challengeCount, 1)))
                     .tint(Color.appPrimaryButton)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// Shown when every challenge is completed.
     private var winnerCard: some View {
         let winners = tournament.winners
         let iWon = winners.contains { $0.id == viewModel.playerID }
-        let names = winners.map { $0.id == viewModel.playerID ? "\($0.name) (You)" : $0.name }
-            .joined(separator: ", ")
+        let names = winners.map { $0.id == viewModel.playerID ? "\($0.name) (You)" : $0.name }.joined(separator: ", ")
 
         return AppCard {
             HStack(spacing: AppSpacing.medium) {
-                // #ICON tournament winner trophy
                 Image(systemName: PlayIcon.resultTrophy)
                     .font(.system(size: 26))
                     .foregroundStyle(Color.brandGold)
                     .frame(width: 56, height: 56)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Color.brandGold.opacity(0.15)))
                     .accessibilityHidden(true)
-
                 VStack(alignment: .leading, spacing: 2) {
                     Text(winners.count > 1 ? "TOURNAMENT WINNERS" : "TOURNAMENT WINNER")
                         .font(.system(size: 11, weight: .bold))
@@ -142,7 +165,6 @@ struct TournamentDetailView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The challenges in play order, each with its status and the player's own score.
     private var challengesCard: some View {
         AppCard {
             VStack(spacing: 0) {
@@ -154,18 +176,13 @@ struct TournamentDetailView: View {
                         myScore: tournament.score(of: viewModel.playerID, in: challenge),
                         isNext: challenge.id == tournament.nextChallenge?.id
                     )
-                    if index < challenges.count - 1 {
-                        Divider().padding(.leading, 48)
-                    }
+                    if index < challenges.count - 1 { Divider().padding(.leading, 48) }
                 }
             }
         }
     }
 }
 
-// MARK: - Challenge row
-
-/// One challenge of the tournament: number, name, status and the player's score.
 private struct TournamentChallengeRow: View {
     let number: Int
     let challenge: Challenge
@@ -185,7 +202,6 @@ private struct TournamentChallengeRow: View {
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(1)
-
                 HStack(spacing: 6) {
                     StatusBadge(style: challenge.status.badgeStyle)
                     Text("\(challenge.questionCount) questions")

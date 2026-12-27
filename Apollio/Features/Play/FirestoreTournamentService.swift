@@ -84,11 +84,12 @@ final class FirestoreTournamentService: TournamentService, @unchecked Sendable {
                 .document(challengeID)
                 .getDocument()
 
-            guard let challenge = try FirestoreCoding.decode(
-                Challenge.self,
-                from: challengeDocument
-            ) else {
-                throw ServiceError.notFound
+            // A deleted/missing linked challenge must not prevent the rest of the tournament
+            // from loading. Removed challenges are skipped as well.
+            guard challengeDocument.exists,
+                  let challenge = try FirestoreCoding.decode(Challenge.self, from: challengeDocument),
+                  challenge.status != .removed else {
+                continue
             }
 
             linkedChallenges.append(challenge)
@@ -99,7 +100,9 @@ final class FirestoreTournamentService: TournamentService, @unchecked Sendable {
             name: record.name,
             hostName: record.hostName,
             categoryName: record.categoryName,
-            challenges: linkedChallenges
+            challenges: linkedChallenges,
+            hostId: record.hostId,
+            visibility: record.visibility
         )
     }
 }
@@ -111,7 +114,7 @@ private struct TournamentDocument: Decodable {
     let hostId: String
     let hostName: String
     let categoryName: String
-    let visibility: String
+    let visibility: ContentVisibility
     let challengeIds: [String]
     let createdAt: Date?
 }

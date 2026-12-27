@@ -6,6 +6,9 @@ import Observation
 final class DiscoverChallengesViewModel {
     var search = ""
     var category = "All"
+    var showJoinError = false
+    private(set) var joinErrorMessage: String?
+    private(set) var joiningChallengeID: String?
 
     private(set) var all: [Challenge] = []
     private(set) var allTournaments: [Tournament] = []
@@ -15,31 +18,33 @@ final class DiscoverChallengesViewModel {
 
     private let service: any PlayerChallengeService
     private let tournamentService: any TournamentService
+    private let playerName: String
 
-    init(service: any PlayerChallengeService,
-         tournamentService: any TournamentService) {
+    init(
+        service: any PlayerChallengeService,
+        tournamentService: any TournamentService,
+        playerName: String
+    ) {
         self.service = service
         self.tournamentService = tournamentService
+        self.playerName = playerName
     }
 
-    var categories: [String] {
-        ["All"] + serverCategories
-    }
+    var categories: [String] { ["All"] + serverCategories }
 
     var results: [Challenge] {
         all.filter { challenge in
             (category == "All" || challenge.category == category) &&
-            (search.isEmpty ||
-             challenge.title.localizedCaseInsensitiveContains(search))
+            (search.isEmpty || challenge.title.localizedCaseInsensitiveContains(search))
         }
     }
 
-    /// Tournaments use the same search text and category chip as the challenges.
+    /// Unavailable tournaments are hidden from Discover, as required by the tournament rules.
     var tournamentResults: [Tournament] {
         allTournaments.filter { tournament in
+            !tournament.isUnavailable &&
             (category == "All" || tournament.categoryName == category) &&
-            (search.isEmpty ||
-             tournament.name.localizedCaseInsensitiveContains(search))
+            (search.isEmpty || tournament.name.localizedCaseInsensitiveContains(search))
         }
     }
 
@@ -50,7 +55,6 @@ final class DiscoverChallengesViewModel {
         do {
             async let challenges = service.discoverChallenges()
             async let categories = service.categories()
-
             all = try await challenges
             serverCategories = try await categories
         } catch is CancellationError {
@@ -59,9 +63,30 @@ final class DiscoverChallengesViewModel {
             loadFailed = true
         }
 
-        // Tournaments are an extra: if they can't load, the challenges still show.
-        allTournaments = (try? await tournamentService.tournaments()) ?? []
-
+        allTournaments = ((try? await tournamentService.tournaments()) ?? [])
+            .filter { !$0.isUnavailable }
         isLoading = false
+    }
+
+    /// Discover is not allowed to open the room directly: the player must join first.
+    func join(_ challenge: Challenge) async -> Challenge? {
+        guard joiningChallengeID == nil else { return nil }
+        joiningChallengeID = challenge.id
+        defer { joiningChallengeID = nil }
+
+        do {
+            let joined = try await service.join(code: challenge.code, playerName: playerName)
+            joinErrorMessage = nil
+            return joined
+        } catch let error as JoinError {
+            joinErrorMessage = error.message
+        } catch let error as ServiceError {
+            joinErrorMessage = error.localizedDescription
+        } catch {
+            joinErrorMessage = "Couldn't join this challenge. Please try again."
+        }
+
+        showJoinError = true
+        return nil
     }
 }

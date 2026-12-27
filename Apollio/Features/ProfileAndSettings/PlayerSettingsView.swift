@@ -23,10 +23,10 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
     @AppStorage(PlayerPreferenceKey.backgroundMusic) private var backgroundMusic = false
     @AppStorage(PlayerPreferenceKey.streakReminders) private var streakReminders = false
     @AppStorage(PlayerPreferenceKey.challengeInvites) private var challengeInvites = true
-    @AppStorage(PlayerPreferenceKey.whoCanInvite) private var whoCanInvite: PlayerInvitePolicy = .everyone
     // Theme and text size are shared with the admin side (see AppAppearance.swift).
     @AppStorage(AppPreferenceKey.theme) private var theme: AppThemeChoice = .system
     @AppStorage(AppPreferenceKey.textSize) private var textSize: AppTextSizeChoice = .standard
+    @Bindable private var localizer = Localizer.shared
 
     init(
         email: String,
@@ -143,7 +143,7 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
 
     private var privacySection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            Text(L("Privacy & appearance"))
+            Text(L("Appearance"))
                 .font(.appTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.top, AppSpacing.small)
@@ -151,7 +151,7 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
 
             AppCard {
                 VStack(spacing: AppSpacing.medium) {
-                    PlayerPickerField(title: L("Who can invite me"), selection: $whoCanInvite)
+                    PlayerPickerField(title: L("Language"), selection: $localizer.language)
                     PlayerPickerField(title: L("Theme"), selection: $theme)
                     PlayerPickerField(title: L("Text size"), selection: $textSize)
                 }

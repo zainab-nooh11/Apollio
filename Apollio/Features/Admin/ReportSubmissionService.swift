@@ -15,3 +15,7 @@ protocol ReportSubmissionService: Sendable {
     /// for the same reason, the number of players goes up instead of making a second report.
     func submitReport(targetKind: ReportTargetKind, targetID: String, quizID: String?, title: String, reason: String) async throws
 }
+/// What the player screens use to send a report.
+enum PlayerReporting {
+    @MainActor static var service: any ReportSubmissionService { AdminServiceFactory.content() }
+}

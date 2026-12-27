@@ -1,28 +1,22 @@
-
 import SwiftUI
 
 /// "Join private challenge" tab (Figma: JoinChallenge and its error states).
 struct JoinChallengeView: View {
-
-    /// Called with the challenge once the code was accepted.
     var onJoined: (Challenge) -> Void
-
     @State private var viewModel: JoinChallengeViewModel
 
     init(
-        service: any PlayService,
+        service: any PlayerChallengeService,
+        playerName: String,
         onJoined: @escaping (Challenge) -> Void
     ) {
         self.onJoined = onJoined
-        _viewModel = State(
-            initialValue: JoinChallengeViewModel(service: service)
-        )
+        _viewModel = State(initialValue: JoinChallengeViewModel(service: service, playerName: playerName))
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-
                 Text("Type the code to join")
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextPrimary)
@@ -42,21 +36,14 @@ struct JoinChallengeView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(
-                title: viewModel.buttonTitle,
-                isLoading: viewModel.isLoading
-            ) {
+            PrimaryButton(title: viewModel.buttonTitle, isLoading: viewModel.isLoading) {
                 Task {
-                    if let challenge = await viewModel.submit() {
-                        onJoined(challenge)
-                    }
+                    if let challenge = await viewModel.submit() { onJoined(challenge) }
                 }
             }
             .padding(.horizontal, AppSpacing.large)
             .padding(.bottom, AppSpacing.medium)
         }
-        .onChange(of: viewModel.code) {
-            viewModel.codeChanged()
-        }
+        .onChange(of: viewModel.code) { viewModel.codeChanged() }
     }
 }
