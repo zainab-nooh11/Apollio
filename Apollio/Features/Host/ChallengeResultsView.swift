@@ -122,14 +122,7 @@ private struct LeaderboardRow: View {
     let questionCount: Int
 
     /// Gold, silver and bronze for the podium.
-    private var rankTint: Color? {
-        switch result.rank {
-        case 1: .brandGold
-        case 2: .gray
-        case 3: .brown
-        default: nil
-        }
-    }
+    private var rankTint: Color? { .medal(forRank: result.rank) }
 
     var body: some View {
         HStack(spacing: AppSpacing.small + 4) {
