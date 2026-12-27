@@ -126,7 +126,8 @@ struct ChallengeSettingsView: View {
                         .foregroundStyle(Color.appTextPrimary)
                     HStack(spacing: AppSpacing.small + 4) {
                         ForEach(ContentVisibility.allCases) { option in
-                            VisibilityOption(visibility: option, isSelected: viewModel.visibility == option) {
+                            HostVisibilityOption(title: option.title, systemImage: option == .public ? "globe" : "lock",
+                                                 isSelected: viewModel.visibility == option) {
                                 viewModel.visibility = option
                             }
                         }
@@ -202,44 +203,6 @@ struct ChallengeSettingsView: View {
         case .openLobby:
             navigator.returnToMyChallenges(then: .lobby(saved))
         }
-    }
-}
-
-/// Public / Private choice (Figma: radio cards with an icon and a radio circle).
-private struct VisibilityOption: View {
-    let visibility: ContentVisibility
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: AppSpacing.small) {
-                Image(systemName: visibility == .public ? "globe" : "lock")
-                    .font(.subheadline.weight(.medium))
-                Text(visibility.title)
-                    .font(.appHeadline)
-                Spacer(minLength: 4)
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
-                    .font(.title3)
-            }
-            .foregroundStyle(isSelected ? Color.brandBlueText : Color.appTextSecondary)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(
-                RoundedRectangle(cornerRadius: AppRadius.field)
-                    .fill(isSelected ? Color.brandBlue.opacity(0.12) : Color.appFieldFill)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AppRadius.field)
-                    .strokeBorder(isSelected ? Color.brandBlueText : Color.appBorder.opacity(0.6),
-                                  lineWidth: isSelected ? 1.5 : 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: AppRadius.field))
-        }
-        .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.15), value: isSelected)
-        .accessibilityLabel(visibility.title)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }
 

@@ -53,6 +53,11 @@ struct HostDashboardView: View {
                                 HostActionRow(systemImage: "trophy", title: "My Challenges",
                                               subtitle: "View and manage your challenges")
                             }
+                            Divider().padding(.leading, 56)
+                            Button { navigator.push(.tournaments) } label: {
+                                HostActionRow(systemImage: "flag.checkered", title: "My Tournaments",
+                                              subtitle: "Combine 2 or 3 challenges into one tournament")
+                            }
                         }
                         .buttonStyle(.plain)
                         .padding(.vertical, -AppSpacing.small)

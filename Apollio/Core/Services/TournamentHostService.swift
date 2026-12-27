@@ -50,6 +50,14 @@ extension Tournament {
         return names.count == 1 ? names.first ?? "" : "Mixed"
     }
 
+    /// Name field message, or nil when the name is valid.
+    static func nameMessage(for value: String) -> String? {
+        let name = InputValidator.trimmed(value)
+        if name.isEmpty { return "Tournament name is required" }
+        if name.count > maximumNameLength { return "Use \(maximumNameLength) characters or fewer" }
+        return nil
+    }
+
     /// 2–3 different challenges that can all be added.
     var hasValidChallenges: Bool {
         Self.challengeLimits.contains(challenges.count)
