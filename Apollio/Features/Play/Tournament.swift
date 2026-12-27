@@ -16,6 +16,10 @@ struct Tournament: Identifiable, Hashable, Sendable {
     var categoryName: String
     /// In play order (round 1 first).
     var challenges: [Challenge]
+    /// The host's UID. Set by the host side (Core/Services/TournamentHostService.swift).
+    var hostId = ""
+    /// Public (listed in Discover) or private, shown to the host as Hidden.
+    var visibility: ContentVisibility = .public
 
     // MARK: Progress
 

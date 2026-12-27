@@ -32,6 +32,7 @@ The **single source of truth** for Apollio's Firestore data. Every feature reads
 | Categories | `services.categories` (`CategoryService`) |
 | Reporting | `services.reports` (`ReportService`) |
 | Challenges (host) | `services.challenges` (`ChallengeService`): list your hosted challenges, save drafts, open the lobby, delete, follow the lobby live, start, run the live game. Live-game rules for every device: `Challenge.livePhase`, `rankedStandings` (`Core/Models/LiveGame.swift`) and `ScoreCalculator` |
+| Tournaments (host) | `services.tournaments` (`TournamentHostService`): list, create, rename, show or hide, delete. Players use `TournamentService` (Features/Play). Both share `Tournament` |
 | Errors | `ServiceError` (data) and `AuthError` (sign-in). Both have user-friendly messages |
 | Previews | `.environment(SessionManager.preview)` and `.environment(AppServices.preview)` |
 
