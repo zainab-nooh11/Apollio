@@ -1112,3 +1112,32 @@ test('tournament: the same quiz can be used in different tournaments', async () 
   await assertSucceeds(createTournament('alice', { challengeIds: ['ch1', 'ch2'] }));
   await assertSucceeds(createTournament('alice', { challengeIds: ['again', 'ch3'] }, 'cup2'));
 });
+
+// ── Challenge difficulty (copied from the quiz, optional)
+test('difficulty: host creates a challenge with each difficulty, or null', async () => {
+  for (const difficulty of ['easy', 'medium', 'hard', null]) await assertSucceeds(db('alice').doc(`challenges/new-${difficulty}`).set(challenge({ status: 'draft', difficulty })));
+});
+test('difficulty: other values rejected when creating and editing', async () => {
+  await seed('challenges/draft1', challenge({ status: 'draft' }));
+  for (const difficulty of ['Easy', 'impossible', '', 3, ['easy']]) {
+    await assertFails(db('alice').doc('challenges/new').set(challenge({ status: 'draft', difficulty })));
+    await assertFails(db('alice').doc('challenges/draft1').update({ difficulty }));
+  }
+});
+test('difficulty: a draft changes it with its quiz', async () => {
+  await seed('challenges/draft1', challenge({ status: 'draft', difficulty: 'easy' }));
+  await assertSucceeds(db('alice').doc('challenges/draft1').update({ quizId: 'privQuiz', difficulty: 'hard' }));
+});
+test('difficulty: challenges without it still work: create, join, ready, start, question, finish', async () => {
+  await assertSucceeds(db('alice').doc('challenges/new').set(challenge()));
+  await assertSucceeds(join('bob'));
+  await assertSucceeds(join('carol'));
+  for (const uid of ['bob', 'carol']) await assertSucceeds(db(uid).doc(`challenges/ch1/players/${uid}`).update({ isReady: true }));
+  const ch1 = db('alice').doc('challenges/ch1');
+  await assertSucceeds(ch1.update({ status: 'live', readyAtStart: ['bob', 'carol'], startedAt: FV.serverTimestamp() }));
+  await assertSucceeds(ch1.update({ currentQuestionIndex: 0, answersOpen: true, questionStartedAt: FV.serverTimestamp(),
+    currentQuestion: { text: 'Capital of Bahrain?', options: ['Manama', 'Riffa'], type: 'multipleChoice' } }));
+  await assertSucceeds(answer('bob', 'ch1'));
+  await assertSucceeds(ch1.update({ status: 'completed', answersOpen: false, results: {}, playerIds: [] }));
+});
+test('difficulty: players cannot change it', () => assertFails(db('bob').doc('challenges/ch1').update({ difficulty: 'hard' })));

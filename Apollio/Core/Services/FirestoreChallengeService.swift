@@ -328,6 +328,7 @@ final class FirestoreChallengeService: ChallengeService {
             "questionCount": challenge.questionCount,
             // "No time limit" is saved as null, so it also clears an earlier limit.
             "secondsPerQuestion": challenge.secondsPerQuestion ?? NSNull(),
+            "difficulty": challenge.difficulty?.rawValue ?? NSNull(),
             "visibility": challenge.visibility.rawValue,
             "maxPlayers": challenge.maxPlayers
         ]

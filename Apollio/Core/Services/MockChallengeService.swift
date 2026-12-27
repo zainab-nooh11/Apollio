@@ -214,7 +214,8 @@ extension Challenge {
             Challenge(id: id, name: name, hostId: "player-001", hostName: "Alex Kareem",
                       quizId: quiz, quizTitle: quiz == "quiz-bahrain" ? "Discover Bahrain" : "Space Basics",
                       categoryId: "bahrain-history", categoryName: "Bahrain History",
-                      questionCount: questions, secondsPerQuestion: 20, visibility: visibility,
+                      questionCount: questions, secondsPerQuestion: 20,
+                      difficulty: quiz == "quiz-bahrain" ? .easy : .medium, visibility: visibility,
                       maxPlayers: 20, playerCount: players, status: status, joinCode: code,
                       createdAt: .now.addingTimeInterval(-daysAgo * day))
         }

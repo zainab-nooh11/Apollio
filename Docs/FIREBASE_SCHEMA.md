@@ -207,6 +207,7 @@ One shared Swift model, `Challenge` (`Core/Models/Challenge.swift`), used by the
 | categoryId, categoryName | string | Copied from the quiz, for Discover filters and display |
 | questionCount | int | For display, without loading the questions |
 | secondsPerQuestion | int or null | From the quiz. `null` = no limit: the host moves to the next question |
+| difficulty | `"easy"` \| `"medium"` \| `"hard"`, or null | Copied from the quiz, like `questionCount`. Missing on challenges created before 27 Dec 2026: show nothing. Rule: only these values, or null or missing |
 | visibility | `"public"` \| `"private"` | Rule: private challenges never appear in other players' lists |
 | maxPlayers | int | **2–50**, host not counted. Rule enforced. (The Design Document says 2–30; raised to 50 by team decision) |
 | playerCount | int | Changes by ±1 only together with a `players/` document being added or removed. Rule: the host can only lower it by 1 (removing a player while `waiting`) |
