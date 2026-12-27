@@ -102,7 +102,7 @@ struct ReviewQuestionView: View {
         HStack(spacing: 12) {
             Text(letter)
                 .font(.appSubheadline.weight(.bold))
-                .foregroundStyle(isCorrect ? Color.white : Color.appTextPrimary)
+                .foregroundStyle(isCorrect ? Color.appOnAccent : Color.appTextPrimary)
                 .frame(width: 32, height: 32)
                 .background(isCorrect ? Color.brandGreen : Color.appFieldFill, in: .rect(cornerRadius: 10))
                 .accessibilityHidden(true)

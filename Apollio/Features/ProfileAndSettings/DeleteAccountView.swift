@@ -86,9 +86,9 @@ private struct DestructiveButton: View {
         Button(action: action) {
             ZStack {
                 Text(title).font(.appHeadline).opacity(isLoading ? 0 : 1)
-                if isLoading { ProgressView().tint(.white) }
+                if isLoading { ProgressView().tint(Color.appPrimaryButtonText) }
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.appPrimaryButtonText)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(Capsule().fill(Color.appError))
         }

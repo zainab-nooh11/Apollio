@@ -299,7 +299,7 @@ private struct DashboardRow: View {
         HStack(spacing: 12) {
             Image(systemName: route.systemImage)
                 .font(.system(size: 20))
-                .foregroundStyle(Color.brandBlue)
+                .foregroundStyle(Color.appPrimaryButton)
                 .frame(width: 48, height: 48)
                 .background(Color.brandBlue.opacity(0.12), in: .rect(cornerRadius: AppRadius.field))
                 .accessibilityHidden(true)

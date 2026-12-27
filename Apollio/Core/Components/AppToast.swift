@@ -16,7 +16,7 @@ struct AppToast: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title3)
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, Color.statusLive)
+                .foregroundStyle(Color.appPrimaryButtonText, Color.statusLive)
             Text(message)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.white)

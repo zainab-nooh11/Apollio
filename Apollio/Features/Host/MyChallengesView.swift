@@ -156,7 +156,7 @@ struct MyChallengesView: View {
         Button { if let route { navigator.push(route) } } label: {
             ChallengeCard(challenge: challenge, isOpenable: route != nil)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.appUnfaded)
         .disabled(route == nil)
         .contextMenu {
             if viewModel.canDelete(challenge) {

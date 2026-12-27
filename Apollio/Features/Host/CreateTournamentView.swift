@@ -164,7 +164,7 @@ private struct TournamentChoiceRow: View {
             .padding(.vertical, AppSpacing.small + 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.appUnfaded)
         .animation(.easeOut(duration: 0.15), value: position)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(challenge.name), \(challenge.quizTitle), \(challenge.questionCountText)")

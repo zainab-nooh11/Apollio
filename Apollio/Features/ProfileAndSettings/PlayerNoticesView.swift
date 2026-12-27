@@ -104,7 +104,7 @@ private struct NoticeRow: View {
 
             if !notice.isRead {
                 Circle()
-                    .fill(Color.brandBlue)
+                    .fill(Color.appPrimaryButton)
                     .frame(width: 10, height: 10)
                     .padding(.top, 6)
                     .accessibilityHidden(true)

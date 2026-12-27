@@ -163,7 +163,7 @@ private struct AchievementMedal: View {
                 // Progress so far, as a thin ring.
                 Circle()
                     .trim(from: 0, to: progress)
-                    .stroke(badge.tint.opacity(0.8), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(badge.ringTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(1.5)
             }
@@ -196,6 +196,9 @@ private struct AchievementMedal: View {
 }
 
 private extension Achievement {
+    /// Progress ring on a locked badge. The blue is lighter in dark mode so the thin line shows.
+    var ringTint: Color { tint == .brandBlue ? .appPrimaryButton : tint.opacity(0.8) }
+
     /// One brand colour per track.
     var tint: Color {
         switch self {

@@ -129,7 +129,7 @@ struct StandingRow: View, Identifiable {
         HStack(spacing: AppSpacing.small + 4) {
             Text("\(rank)")
                 .font(.appHeadline.monospacedDigit())
-                .foregroundStyle(rank <= 3 ? Color.white : Color.appTextPrimary)
+                .foregroundStyle(rank == 1 ? Color.appOnAccent : rank <= 3 ? Color.white : Color.appTextPrimary)
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(rank == 1 ? Color.brandGold : rank <= 3 ? Color.brandBlue : Color.appFieldFill))
             VStack(alignment: .leading, spacing: 2) {
@@ -162,7 +162,7 @@ struct StandingRow: View, Identifiable {
                 if gained > 0 {
                     Text("+\(gained.formatted())")
                         .font(.appFootnote.monospacedDigit())
-                        .foregroundStyle(Color.brandGreen)
+                        .foregroundStyle(Color.brandGreenText)
                 }
             }
         }

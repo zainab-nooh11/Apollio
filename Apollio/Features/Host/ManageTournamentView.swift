@@ -244,7 +244,7 @@ struct ManageTournamentView: View {
                                                 isCurrent: challenge.id == tournament.currentChallenge?.id,
                                                 isOpenable: viewModel.canOpen(challenge))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.appUnfaded)
                         .disabled(!viewModel.canOpen(challenge) || viewModel.isBusy)
                         if index < challenges.count - 1 {
                             Divider().padding(.leading, 48)

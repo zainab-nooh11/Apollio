@@ -35,7 +35,7 @@ struct AdminProfileView: View {
                                 AdminAvatarView(data: viewModel.avatarData, size: 80)
                                 Image(systemName: "camera")
                                     .font(.system(size: 12))
-                                    .foregroundStyle(Color.brandBlue)
+                                    .foregroundStyle(Color.appPrimaryButton)
                                     .padding(6)
                                     .background(Circle().fill(Color.appSurface))
                                     .overlay(Circle().stroke(Color.appBorder, lineWidth: 1))
