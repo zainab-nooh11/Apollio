@@ -88,6 +88,20 @@ final class LiveQuestionViewModel {
         String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
+    var isTimeWarning: Bool {
+        phase == .answering && hasTimeLimit && seconds > 0 && seconds <= 5
+    }
+
+    var didTimeOut: Bool {
+        phase == .submitted && selected == nil && hasSubmittedCurrentQuestion
+    }
+
+    var selectedAnswerIsCorrect: Bool? {
+        guard phase == .revealed, let selected,
+              let revealedAnswerIndex = currentChallenge.revealedAnswerIndex else { return nil }
+        return selected == revealedAnswerIndex
+    }
+
     var revealedAnswerIndex: Int? {
         currentChallenge.revealedAnswerIndex
     }

@@ -11,12 +11,16 @@ struct DiscoverChallengesView: View {
 
     init(service: any PlayerChallengeService,
          tournamentService: any TournamentService,
+         playerName: String,
          onSelect: @escaping (Challenge) -> Void,
          onSelectTournament: @escaping (Tournament) -> Void) {
         self.onSelect = onSelect
         self.onSelectTournament = onSelectTournament
-        _viewModel = State(initialValue: DiscoverChallengesViewModel(service: service,
-                                                                     tournamentService: tournamentService))
+        _viewModel = State(initialValue: DiscoverChallengesViewModel(
+            service: service,
+            tournamentService: tournamentService,
+            playerName: playerName
+        ))
     }
 
     var body: some View {
@@ -44,7 +48,13 @@ struct DiscoverChallengesView: View {
             .padding(.horizontal, AppSpacing.large)
         }
         .scrollDismissesKeyboard(.interactively)
+        .refreshable { await viewModel.load() }
         .task { await viewModel.load() }
+        .alert("Couldn't join challenge", isPresented: $viewModel.showJoinError) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(viewModel.joinErrorMessage ?? "Please try again.")
+        }
     }
 
     /// Loading, error, empty result or the list of challenges.
@@ -57,7 +67,9 @@ struct DiscoverChallengesView: View {
         } else if viewModel.loadFailed {
             EmptyStateView(systemImage: "wifi.exclamationmark",
                            title: "Couldn't load challenges",
-                           message: "Check your connection and try again.")
+                           message: "Check your connection and try again.",
+                           actionTitle: "Try again",
+                           action: { Task { await viewModel.load() } })
                 .frame(maxWidth: .infinity)
                 .padding(.top, AppSpacing.large)
         } else if viewModel.results.isEmpty && viewModel.tournamentResults.isEmpty {
@@ -124,7 +136,16 @@ struct DiscoverChallengesView: View {
             AppCard {
                 VStack(spacing: 0) {
                     ForEach(viewModel.results) { challenge in
-                        ChallengeRow(challenge: challenge) { onSelect(challenge) }
+                        ChallengeRow(
+                            challenge: challenge,
+                            isJoining: viewModel.joiningChallengeID == challenge.id
+                        ) {
+                            Task {
+                                if let joined = await viewModel.join(challenge) {
+                                    onSelect(joined)
+                                }
+                            }
+                        }
                             .reportOnLongPress(ReportTarget(kind: .challenge, id: challenge.id, title: challenge.name),
                                                service: PlayerReporting.service)
                         if challenge.id != viewModel.results.last?.id {
@@ -196,6 +217,7 @@ private struct TournamentRow: View {
 private struct ChallengeRow: View {
 
     let challenge: Challenge
+    var isJoining = false
     let action: () -> Void
 
     var body: some View {
@@ -234,13 +256,18 @@ private struct ChallengeRow: View {
 
                 Spacer()
 
-                Image(systemName: "chevron.right")
-                    .font(.footnote)
-                    .foregroundStyle(Color.appTextSecondary)
+                if isJoining {
+                    ProgressView()
+                } else {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote)
+                        .foregroundStyle(Color.appTextSecondary)
+                }
             }
             .padding(.vertical, AppSpacing.small)
         }
         .buttonStyle(.plain)
+        .disabled(isJoining)
         .accessibilityElement(children: .combine)
     }
 }

@@ -1,8 +1,6 @@
-
 import SwiftUI
 
 struct ChallengeFlowView: View {
-
     private enum Stage {
         case waiting
         case live
@@ -14,16 +12,16 @@ struct ChallengeFlowView: View {
     let service: any PlayService
     var onExit: () -> Void
 
+    @Environment(SessionManager.self) private var session
+    @Environment(AppServices.self) private var services
+
     @State private var stage: Stage = .waiting
     @State private var latestChallenge: Challenge
+    @State private var currentStreak: Int?
 
     private let playerService: any PlayerChallengeService
 
-    init(
-        challenge: Challenge,
-        service: any PlayService,
-        onExit: @escaping () -> Void
-    ) {
+    init(challenge: Challenge, service: any PlayService, onExit: @escaping () -> Void) {
         self.challenge = challenge
         self.service = service
         self.onExit = onExit
@@ -37,10 +35,10 @@ struct ChallengeFlowView: View {
             case .waiting:
                 WaitingRoomView(
                     challenge: challenge,
-                    service: playerService
-                ) {
-                    stage = .live
-                }
+                    service: playerService,
+                    onStart: { stage = .live },
+                    onReturnToPlay: onExit
+                )
 
             case .live:
                 LiveQuestionView(
@@ -48,12 +46,12 @@ struct ChallengeFlowView: View {
                     service: playerService,
                     onLeave: onExit,
                     onFinish: { result in
-                        stage = .completed(result)
+                        Task { await finishChallenge(with: result) }
                     }
                 )
 
             case .completed(let result):
-                ChallengeCompletedView(result: result) {
+                ChallengeCompletedView(result: result, currentStreak: currentStreak) {
                     stage = .leaderboard
                 }
 
@@ -61,55 +59,48 @@ struct ChallengeFlowView: View {
                 finalLeaderboard
             }
         }
-        .task {
-            await listenForChallengeUpdates()
+        .task { await listenForChallengeUpdates() }
+    }
+
+    /// Claim the host-saved result once, refresh SessionManager, then show the new streak.
+    private func finishChallenge(with result: ChallengeResult) async {
+        if let user = session.currentUser {
+            do {
+                if let updated = try await services.progress.claimResults(for: user) {
+                    session.showProgress(from: updated)
+                }
+            } catch {
+                // The result screen still shows the server-calculated XP from the challenge.
+            }
+            currentStreak = session.currentUser?.currentStreak() ?? user.currentStreak()
         }
+        stage = .completed(result)
     }
 
     private var finalLeaderboard: some View {
-        VStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: AppSpacing.medium) {
             Text("Leaderboard")
-                .font(.largeTitle.bold())
+                .font(.appTitle)
+                .foregroundStyle(Color.appTextPrimary)
 
-            if latestChallenge.leaderboard.isEmpty {
-                Text("No results available yet.")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(latestChallenge.leaderboard) { player in
-                    HStack {
-                        Text("#\(player.rank)")
-                            .fontWeight(.bold)
+            StandingsList(
+                results: latestChallenge.leaderboard,
+                questionCount: latestChallenge.questionCount,
+                currentPlayerID: playerService.playerID
+            )
 
-                        Text(player.name)
-
-                        Spacer()
-
-                        Text("\(player.score) pts")
-                            .fontWeight(.semibold)
-
-                        if player.playerId == playerService.playerID {
-                            Text("You")
-                                .font(.caption.bold())
-                                .foregroundStyle(.blue)
-                        }
-                    }
-                    .padding()
-                    .background(.secondary.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                }
-            }
-
-            Button("Leave Challenge", action: onExit)
-                .padding(.top)
+            PrimaryButton(title: "Leave Challenge", action: onExit)
+                .padding(.top, AppSpacing.small)
         }
-        .padding()
+        .padding(AppSpacing.large)
+        .appScreenBackground()
+        .appNavigationBar("Final Leaderboard")
+        .navigationBarBackButtonHidden(true)
     }
 
     private func listenForChallengeUpdates() async {
         do {
-            for try await updated in playerService.challengeUpdates(
-                for: challenge.id
-            ) {
+            for try await updated in playerService.challengeUpdates(for: challenge.id) {
                 latestChallenge = updated
             }
         } catch {

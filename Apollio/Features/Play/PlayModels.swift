@@ -87,17 +87,21 @@ enum JoinError: Error, Equatable {
     case expired
     case full
     case started
+    case hostCannotJoin
+    case alreadyLeft
     /// Network or unknown error.
     case unavailable
 
     var message: String {
         switch self {
-        case .required:    "Challenge code is required"
-        case .notFound:    "We couldn't find a challenge with this code"
-        case .expired:     "This code has expired"
-        case .full:        "This challenge is full"
-        case .started:     "This challenge has already started"
-        case .unavailable: "Couldn't reach the server. Try again"
+        case .required:       "Challenge code is required"
+        case .notFound:       "We couldn't find a challenge with this code"
+        case .expired:        "This challenge is no longer available"
+        case .full:           "This challenge is full"
+        case .started:        "This challenge has already started. Only players who joined earlier can return"
+        case .hostCannotJoin: "You cannot join a challenge that you are hosting"
+        case .alreadyLeft:    "You left this live challenge and cannot rejoin"
+        case .unavailable:    "Couldn't reach the server. Try again"
         }
     }
 }

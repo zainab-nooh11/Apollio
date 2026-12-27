@@ -7,6 +7,9 @@
     "·" : {
 
     },
+    "“%@” and its overall leaderboard will be gone for everyone. The challenges and their own results stay." : {
+
+    },
     "(You)" : {
 
     },
@@ -23,9 +26,6 @@
         }
       }
     },
-    "#%lld" : {
-
-    },
     "#%lld of %lld" : {
       "localizations" : {
         "ar" : {
@@ -35,6 +35,9 @@
           }
         }
       }
+    },
+    "%@\n\nThe challenges and their order can't be changed later." : {
+
     },
     "%@ · %@" : {
       "localizations" : {
@@ -103,6 +106,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ نقطة خبرة"
+          }
+        }
+      }
+    },
+    "%@, %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@, %3$@"
           }
         }
       }
@@ -222,6 +235,7 @@
       }
     },
     "%lld pts" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -270,6 +284,9 @@
           }
         }
       }
+    },
+    "%lld-day streak" : {
+
     },
     "%lld/%lld correct" : {
       "localizations" : {
@@ -642,6 +659,9 @@
         }
       }
     },
+    "An administrator removed a challenge. It isn't counted in the progress or the leaderboard." : {
+
+    },
     "An administrator removed this quiz. You can still delete it." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -664,6 +684,7 @@
       }
     },
     "Answer revealed!" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -806,6 +827,9 @@
           }
         }
       }
+    },
+    "Back to Play" : {
+
     },
     "Background music" : {
       "extractionState" : "stale",
@@ -1033,6 +1057,9 @@
         }
       }
     },
+    "Challenge finished" : {
+
+    },
     "Challenge History" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1099,6 +1126,9 @@
         }
       }
     },
+    "Challenge unavailable" : {
+
+    },
     "Challenges" : {
       "localizations" : {
         "ar" : {
@@ -1127,6 +1157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "التحديات التي أنشأها"
+          }
+        }
+      }
+    },
+    "Challenges were removed by an administrator and fewer than %lld are left, so it can't continue and has no winner.%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Challenges were removed by an administrator and fewer than %1$lld are left, so it can't continue and has no winner.%2$@"
           }
         }
       }
@@ -1578,6 +1618,9 @@
     "Correct answer · %@" : {
 
     },
+    "Correct answer!" : {
+
+    },
     "Correct answers" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1588,6 +1631,9 @@
           }
         }
       }
+    },
+    "Couldn't join challenge" : {
+
     },
     "Couldn't load" : {
       "extractionState" : "stale",
@@ -1675,6 +1721,9 @@
           }
         }
       }
+    },
+    "Couldn't load the players" : {
+
     },
     "Couldn't load the questions" : {
       "extractionState" : "stale",
@@ -1849,6 +1898,9 @@
         }
       }
     },
+    "Create" : {
+
+    },
     "Create a quiz" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1957,6 +2009,9 @@
           }
         }
       }
+    },
+    "Create this tournament?" : {
+
     },
     "Create with AI assist" : {
       "extractionState" : "stale",
@@ -2252,6 +2307,9 @@
           }
         }
       }
+    },
+    "Delete this tournament?" : {
+
     },
     "Deleting…" : {
       "extractionState" : "stale",
@@ -2877,6 +2935,9 @@
         }
       }
     },
+    "Fewer than two challenges remain. This tournament has no overall leaderboard or winner." : {
+
+    },
     "Filter" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3213,7 +3274,16 @@
         }
       }
     },
+    "Hidden from players" : {
+
+    },
+    "Hide" : {
+
+    },
     "Hide password" : {
+
+    },
+    "Hide this tournament?" : {
 
     },
     "Hold a card for 1 second" : {
@@ -3300,6 +3370,9 @@
           }
         }
       }
+    },
+    "Incorrect answer." : {
+
     },
     "It files reports like a player" : {
       "extractionState" : "stale",
@@ -3451,6 +3524,7 @@
       }
     },
     "Leave Challenge" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -3459,6 +3533,9 @@
           }
         }
       }
+    },
+    "Leave this waiting room?" : {
+
     },
     "Let the word filter report offensive words" : {
       "extractionState" : "stale",
@@ -3570,6 +3647,9 @@
         }
       }
     },
+    "Loading players..." : {
+
+    },
     "Loading questions…" : {
       "localizations" : {
         "ar" : {
@@ -3581,6 +3661,7 @@
       }
     },
     "Loading results..." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -4074,6 +4155,9 @@
         }
       }
     },
+    "No players have joined yet." : {
+
+    },
     "No players yet" : {
       "localizations" : {
         "ar" : {
@@ -4193,6 +4277,7 @@
       }
     },
     "No results available yet." : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -4233,6 +4318,9 @@
           }
         }
       }
+    },
+    "Nobody scored any points." : {
+
     },
     "None" : {
       "extractionState" : "stale",
@@ -4353,7 +4441,13 @@
         }
       }
     },
+    "Only a few seconds left!" : {
+
+    },
     "Only players with the challenge code can join." : {
+
+    },
+    "Only you can see it. Its challenges stay public." : {
 
     },
     "Open" : {
@@ -4392,6 +4486,9 @@
         }
       }
     },
+    "Open Tournament" : {
+
+    },
     "Opens an email to Apollio Support" : {
       "localizations" : {
         "ar" : {
@@ -4411,6 +4508,9 @@
           }
         }
       }
+    },
+    "Opens the tournament" : {
+
     },
     "Opens your challenge history" : {
       "localizations" : {
@@ -4632,6 +4732,9 @@
         }
       }
     },
+    "Players can find it in Discover." : {
+
+    },
     "Players will be taken directly to results." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4642,6 +4745,9 @@
           }
         }
       }
+    },
+    "Players won't see it or its leaderboard in Discover until you publish it again. Its challenges stay public." : {
+
     },
     "Please enter your current password" : {
       "extractionState" : "stale",
@@ -4673,6 +4779,9 @@
           }
         }
       }
+    },
+    "Points from every completed challenge are added up. Ties go to the most correct answers, then the fastest time." : {
+
     },
     "Preferences and account" : {
       "extractionState" : "stale",
@@ -4792,6 +4901,9 @@
           }
         }
       }
+    },
+    "Publish it to show it in Discover." : {
+
     },
     "Publish one of your drafts in Create Quiz, or pick a public quiz." : {
       "extractionState" : "stale",
@@ -5973,6 +6085,9 @@
         }
       }
     },
+    "Stay" : {
+
+    },
     "Step %lld of %lld" : {
       "localizations" : {
         "ar" : {
@@ -6128,6 +6243,9 @@
           }
         }
       }
+    },
+    "Tap them in the order you want to play them. Each one needs a different quiz." : {
+
     },
     "Test your knowledge, challenge others, and climb the leaderboard!" : {
       "localizations" : {
@@ -6386,6 +6504,9 @@
         }
       }
     },
+    "This challenge can't be deleted" : {
+
+    },
     "This question no longer exists. Go back and try again." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6441,6 +6562,9 @@
           }
         }
       }
+    },
+    "Time's up! No answer was submitted." : {
+
     },
     "Title (A–Z)" : {
       "extractionState" : "stale",
@@ -6540,6 +6664,12 @@
           }
         }
       }
+    },
+    "Tournament options" : {
+
+    },
+    "Tournament unavailable" : {
+
     },
     "TOURNAMENT WINNER" : {
       "localizations" : {
@@ -7315,6 +7445,7 @@
       }
     },
     "You" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -7334,6 +7465,9 @@
           }
         }
       }
+    },
+    "You will be removed from the player list." : {
+
     },
     "You won the tournament!" : {
       "extractionState" : "stale",
