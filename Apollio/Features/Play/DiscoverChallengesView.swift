@@ -266,7 +266,7 @@ private struct ChallengeRow: View {
             }
             .padding(.vertical, AppSpacing.small)
         }
-        .buttonStyle(.plain)
+        // The plain style comes from reportOnLongPress, so a hold doesn't also open the row.
         .disabled(isJoining)
         .accessibilityElement(children: .combine)
     }

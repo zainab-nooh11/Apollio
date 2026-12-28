@@ -78,21 +78,26 @@ struct ChallengeFlowView: View {
     }
 
     private var finalLeaderboard: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            Text("Leaderboard")
-                .font(.appTitle)
-                .foregroundStyle(Color.appTextPrimary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: AppSpacing.medium) {
+                Text("Leaderboard")
+                    .font(.appTitle)
+                    .foregroundStyle(Color.appTextPrimary)
 
-            StandingsList(
-                results: latestChallenge.leaderboard,
-                questionCount: latestChallenge.questionCount,
-                currentPlayerID: playerService.playerID
-            )
-
-            PrimaryButton(title: "Leave Challenge", action: onExit)
-                .padding(.top, AppSpacing.small)
+                StandingsList(
+                    results: latestChallenge.leaderboard,
+                    questionCount: latestChallenge.questionCount,
+                    currentPlayerID: playerService.playerID
+                )
+            }
+            .padding(AppSpacing.large)
         }
-        .padding(AppSpacing.large)
+        // Always reachable, however many players are listed.
+        .safeAreaBar(edge: .bottom) {
+            PrimaryButton(title: "Leave Challenge", action: onExit)
+                .padding(.horizontal, AppSpacing.large)
+                .padding(.vertical, AppSpacing.small)
+        }
         .appScreenBackground()
         .appNavigationBar("Final Leaderboard")
         .navigationBarBackButtonHidden(true)

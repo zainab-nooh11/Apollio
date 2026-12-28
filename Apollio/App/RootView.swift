@@ -56,7 +56,8 @@ struct RootView: View {
                     showsAdminFlow = false
                 })
             case .main:
-                MainTabView()
+                // New for every sign-in, so no screen or data is left from the previous account.
+                MainTabView().id(session.sessionID)
             }
         }
         // Cross-fade whenever the flow changes (splash, auth, admin, main tabs).

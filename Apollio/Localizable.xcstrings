@@ -4970,6 +4970,16 @@
         }
       }
     },
+    "Question closed. No answer was submitted." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أُغلق السؤال. لم يتم إرسال أي إجابة."
+          }
+        }
+      }
+    },
     "Question type" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5547,6 +5557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "جارٍ حفظ مسودتك…"
+          }
+        }
+      }
+    },
+    "Saving your result…" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جارٍ حفظ نتيجتك…"
           }
         }
       }
@@ -7498,6 +7518,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تم حذف حسابك"
+          }
+        }
+      }
+    },
+    "Your answer wasn't accepted." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتم قبول إجابتك."
           }
         }
       }

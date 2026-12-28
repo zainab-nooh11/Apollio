@@ -16,6 +16,8 @@ import Observation
 @Observable
 final class SessionManager {
     private(set) var currentUser: AppUser?
+    /// Changes at every sign-in, so RootView can start the main tabs again.
+    private(set) var sessionID = UUID()
     /// True until `restoreSession()` has finished (used by the splash screen).
     private(set) var isRestoring = true
     /// Why the app signed the user out by itself (suspended or removed), shown once by RootView.
@@ -134,6 +136,7 @@ final class SessionManager {
 
     private func start(_ user: AppUser) {
         forcedSignOut = nil
+        sessionID = UUID()
         currentUser = user
         watchStatus(of: user.id)
     }
