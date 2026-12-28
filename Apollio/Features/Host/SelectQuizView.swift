@@ -115,8 +115,6 @@ struct SelectQuizView: View {
                             HostActionRow(systemImage: "book", title: quiz.title,
                                           subtitle: viewModel.subtitle(for: quiz))
                         }
-                        .buttonStyle(.plain)
-                        .buttonStyle(.plain)
                         .reportOnLongPress(ReportTarget(kind: .quiz, id: quiz.id, title: quiz.title),
                                            service: PlayerReporting.service)
                         .accessibilityHint("Selects this quiz")

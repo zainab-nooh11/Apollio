@@ -38,8 +38,11 @@ struct CategoryChip: View {
 
     var body: some View {
         Button(action: action) {
-            Text(LocalizedStringKey(title))
+            // Trimmed: a space or line break saved with a category name would make its chip taller.
+            Text(LocalizedStringKey(InputValidator.trimmed(title)))
                 .font(.appSubheadline.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(isSelected ? Color.appPrimaryButtonText : Color.appTextPrimary)
                 .padding(.horizontal, AppSpacing.medium)
                 .padding(.vertical, 8)

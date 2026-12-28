@@ -20,6 +20,7 @@ struct ReportTarget {
 
 extension View {
     /// Hold for 1 second → choose a reason → the report is sent to the admins.
+    /// On a Button, don't set a `buttonStyle`: this sets a plain one that ignores the release after a hold.
     func reportOnLongPress(_ target: ReportTarget, service: any ReportSubmissionService, isEnabled: Bool = true) -> some View {
         modifier(ReportOnLongPressModifier(target: target, service: service, isEnabled: isEnabled))
     }
@@ -31,6 +32,7 @@ private struct ReportOnLongPressModifier: ViewModifier {
     let isEnabled: Bool
 
     @State private var isHolding = false
+    @State private var hold = HoldState()
     @State private var isAskingFirst = false
     @State private var isChoosingReason = false
     @State private var isShowingThanks = false
@@ -43,7 +45,11 @@ private struct ReportOnLongPressModifier: ViewModifier {
                 // Shrinks a little while the finger is held, so the player sees that something is happening.
                 .scaleEffect(isHolding ? 0.97 : 1)
                 .animation(.easeOut(duration: 0.2), value: isHolding)
-                .gesture(HoldGesture(isHolding: $isHolding) { isAskingFirst = true })
+                .buttonStyle(IgnoresTapAfterHoldStyle(hold: hold))
+                .gesture(HoldGesture(isHolding: $isHolding, hold: hold) { isAskingFirst = true })
+                .onChange(of: isAskingFirst) { _, isOpen in
+                    if !isOpen { hold.didHold = false }
+                }
                 // A small tap on the phone when the sheet opens.
                 .sensoryFeedback(.impact, trigger: isAskingFirst) { _, isOpen in isOpen }
                 .accessibilityAction(named: "Report") { isAskingFirst = true }
@@ -73,7 +79,7 @@ private struct ReportOnLongPressModifier: ViewModifier {
                     Text(errorMessage ?? "")
                 }
         } else {
-            content
+            content.buttonStyle(.plain)
         }
     }
 
@@ -96,10 +102,30 @@ private struct ReportOnLongPressModifier: ViewModifier {
     }
 }
 
+/// Remembers that the current touch became a hold. A class, so the button reads the latest value on release.
+private final class HoldState {
+    var didHold = false
+}
+
+/// A plain button whose action is skipped when the finger is released after a hold.
+private struct IgnoresTapAfterHoldStyle: PrimitiveButtonStyle {
+    let hold: HoldState
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role) {
+            if !hold.didHold { configuration.trigger() }
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// A 1-second hold that works together with the row's own tap and the list's scrolling.
 /// SwiftUI's LongPressGesture blocks one or the other when it is added to a button in a ScrollView.
 private struct HoldGesture: UIGestureRecognizerRepresentable {
     @Binding var isHolding: Bool
+    let hold: HoldState
     let onHold: () -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
@@ -108,12 +134,18 @@ private struct HoldGesture: UIGestureRecognizerRepresentable {
         let recognizer = HoldRecognizer()
         recognizer.minimumPressDuration = 1
         recognizer.delegate = context.coordinator
-        recognizer.onTouch = { isHolding = $0 }
+        recognizer.onTouch = { isDown in
+            isHolding = isDown
+            if isDown { hold.didHold = false }   // A new touch
+        }
         return recognizer
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: HoldRecognizer, context: Context) {
-        if recognizer.state == .began { onHold() }
+        if recognizer.state == .began {
+            hold.didHold = true
+            onHold()
+        }
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
