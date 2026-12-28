@@ -169,6 +169,9 @@ struct LiveQuestionView: View {
                 .padding(.vertical, AppSpacing.medium)
                 .readableContentWidth()
             }
+        } else if viewModel.isSavingResult {
+            savingResult
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.phase == .finished {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
                 Text("Challenge finished")
@@ -314,8 +317,13 @@ struct LiveQuestionView: View {
                     Text(isCorrect ? "Correct answer!" : "Incorrect answer.")
                         .font(.appHeadline)
                         .foregroundStyle(isCorrect ? Color.brandGreen : Color.appError)
+                } else if viewModel.answerWasRejected {
+                    Text("Your answer wasn't accepted.")
+                        .font(.appHeadline)
+                        .foregroundStyle(Color.appError)
                 } else {
-                    Text("Time's up! No answer was submitted.")
+                    // Without a time limit, the host closed the question.
+                    Text(viewModel.hasTimeLimit ? "Time's up! No answer was submitted." : "Question closed. No answer was submitted.")
                         .font(.appHeadline)
                         .foregroundStyle(Color.appError)
                 }
@@ -324,6 +332,9 @@ struct LiveQuestionView: View {
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
+
+        case .finished where viewModel.isSavingResult:
+            savingResult
 
         case .finished:
             VStack(alignment: .leading, spacing: AppSpacing.small) {
@@ -335,6 +346,17 @@ struct LiveQuestionView: View {
                     .foregroundStyle(Color.appError)
             }
         }
+    }
+
+    /// Shown while the player's XP is being claimed (ChallengeFlowView.finishChallenge).
+    private var savingResult: some View {
+        HStack(spacing: AppSpacing.small) {
+            ProgressView()
+            Text("Saving your result…")
+                .font(.appSubheadline)
+                .foregroundStyle(Color.appTextSecondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Waiting

@@ -96,10 +96,30 @@ final class LiveQuestionViewModel {
         phase == .submitted && selected == nil && hasSubmittedCurrentQuestion
     }
 
+    /// How the host scored this player's answer, saved together with the revealed answer.
+    /// Not worked out from `selected`: a tapped answer may not have been accepted.
+    private var scoredOutcome: PlayerStanding.Outcome? {
+        guard phase == .revealed else { return nil }
+        return currentChallenge.standings?[playerID]?.lastOutcome
+    }
+
+    /// nil when no answer was counted.
     var selectedAnswerIsCorrect: Bool? {
-        guard phase == .revealed, let selected,
-              let revealedAnswerIndex = currentChallenge.revealedAnswerIndex else { return nil }
-        return selected == revealedAnswerIndex
+        switch scoredOutcome {
+        case .correct: true
+        case .wrong: false
+        case .noAnswer, nil: nil
+        }
+    }
+
+    /// The player chose an answer, but it wasn't accepted (for example, it was sent too late).
+    var answerWasRejected: Bool {
+        phase == .revealed && selected != nil && selectedAnswerIsCorrect == nil
+    }
+
+    /// The result is ready and the player's XP is being added, before the result screen opens.
+    var isSavingResult: Bool {
+        phase == .finished && finalResult != nil
     }
 
     var revealedAnswerIndex: Int? {
@@ -220,12 +240,15 @@ final class LiveQuestionViewModel {
         }
 
         if updated.currentQuestionIndex != previousQuestionIndex {
+            // Leave the last question's feedback and errors behind before loading the saved answer.
+            phase = .waiting
+            errorMessage = nil
             selected = nil
             hasSubmittedCurrentQuestion = false
             submittedQuestionIndex = nil
             checkedAnswerQuestionIndex = nil
             submitFailed = false
-            seconds = 0
+            seconds = remainingSeconds
         }
 
         await restoreSavedAnswer()
@@ -235,6 +258,7 @@ final class LiveQuestionViewModel {
                 phase = .submitted
                 stopTimer()
             } else {
+                seconds = remainingSeconds
                 phase = .answering
                 startTimer()
             }
@@ -318,24 +342,24 @@ final class LiveQuestionViewModel {
             return
         }
 
-        guard let limit = currentChallenge.secondsPerQuestion else {
+        guard currentChallenge.secondsPerQuestion != nil else {
             stopTimer()
             return
         }
 
-        guard let startedAt = currentChallenge.questionStartedAt else {
-            seconds = limit
-            return
-        }
+        seconds = remainingSeconds
 
-        let elapsed = Int(Date().timeIntervalSince(startedAt))
-        let remaining = max(limit - elapsed, 0)
-
-        seconds = remaining
-
-        if remaining == 0 && !hasSubmittedCurrentQuestion {
+        if seconds == 0 && !hasSubmittedCurrentQuestion {
             await submitAnswer(nil)
         }
+    }
+
+    /// Seconds left for the current question, from the server start time. 0 without a time limit.
+    private var remainingSeconds: Int {
+        guard let limit = currentChallenge.secondsPerQuestion else { return 0 }
+        guard let startedAt = currentChallenge.questionStartedAt else { return limit }
+        let elapsed = Int(Date().timeIntervalSince(startedAt))
+        return min(max(limit - elapsed, 0), limit)
     }
 
     private func stopTimer() {
@@ -375,6 +399,7 @@ final class LiveQuestionViewModel {
         }
 
         isSubmitting = true
+        defer { isSubmitting = false }
         submitFailed = false
 
         let questionIndex = currentChallenge.currentQuestionIndex
@@ -385,19 +410,23 @@ final class LiveQuestionViewModel {
                 for: currentChallenge
             )
 
+            // The reply can arrive after the host has moved on: it isn't about the new question.
+            guard currentChallenge.currentQuestionIndex == questionIndex else { return }
+
+            errorMessage = nil
             hasSubmittedCurrentQuestion = true
             submittedQuestionIndex = questionIndex
             checkedAnswerQuestionIndex = questionIndex
             selected = option
-            phase = .submitted
+            // The host may already have revealed the answer or finished: don't go back.
+            if phase == .answering || phase == .waiting { phase = .submitted }
             stopTimer()
 
         } catch {
+            guard currentChallenge.currentQuestionIndex == questionIndex else { return }
             submitFailed = true
             errorMessage = "Couldn't submit your answer. Please try again."
         }
-
-        isSubmitting = false
     }
 
     // MARK: - Retry

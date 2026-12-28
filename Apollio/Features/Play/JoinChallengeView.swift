@@ -31,19 +31,18 @@ struct JoinChallengeView: View {
                         autocapitalization: .characters
                     )
                 }
-            }
-            .padding(.horizontal, AppSpacing.large)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: viewModel.buttonTitle, isLoading: viewModel.isLoading) {
-                Task {
-                    if let challenge = await viewModel.submit() { onJoined(challenge) }
+
+                // In the scroll content, so the keyboard never covers it.
+                PrimaryButton(title: viewModel.buttonTitle, isLoading: viewModel.isLoading) {
+                    Task {
+                        if let challenge = await viewModel.submit() { onJoined(challenge) }
+                    }
                 }
             }
             .padding(.horizontal, AppSpacing.large)
             .padding(.bottom, AppSpacing.medium)
         }
+        .scrollDismissesKeyboard(.interactively)
         .onChange(of: viewModel.code) { viewModel.codeChanged() }
     }
 }

@@ -21,8 +21,10 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
 
     func discoverChallenges() async throws -> [Challenge] {
         try await ServiceError.wrap {
+            // Both filters are required: the rules reject the list without the status one.
             let snapshot = try await challenges
                 .whereField("visibility", isEqualTo: "public")
+                .whereField("status", in: [Challenge.Status.waiting.rawValue, Challenge.Status.live.rawValue])
                 .getDocuments()
 
             return FirestoreCoding.decodeAll(Challenge.self, from: snapshot)
