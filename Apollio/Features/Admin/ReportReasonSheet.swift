@@ -49,7 +49,7 @@ struct ReportReasonSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Choose the reason")
+            Text(L("Choose the reason"))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.vertical, AppSpacing.medium)

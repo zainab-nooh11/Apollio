@@ -48,12 +48,12 @@ struct ShareQuizView: View {
         }
         .appToast("Code copied", isPresented: $viewModel.showsCopiedToast)
         .appScreenBackground()
-        .appNavigationBar("Share Your Quiz")
+        .appNavigationBar(L("Share Your Quiz"))
         .task { await viewModel.load() }
-        .alert("Coming soon", isPresented: $showsHostComingSoon) {
-            Button("OK") { }
+        .alert(L("Coming soon"), isPresented: $showsHostComingSoon) {
+            Button(L("OK")) { }
         } message: {
-            Text("Hosting a challenge from here will be added soon.")
+            Text(L("Hosting a challenge from here will be added soon."))
         }
     }
 
@@ -62,7 +62,7 @@ struct ShareQuizView: View {
     private var codeCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Quiz code")
+                Text(L("Quiz code"))
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Color.appTextPrimary)
 
@@ -84,7 +84,7 @@ struct ShareQuizView: View {
                             Image(systemName: "doc.on.doc")
                                 .foregroundStyle(Color.brandBlueText)
                         }
-                        .accessibilityLabel("Copy code")
+                        .accessibilityLabel(L("Copy code"))
                     }
                 }
                 .padding(.horizontal, 14)
@@ -95,7 +95,7 @@ struct ShareQuizView: View {
                         .strokeBorder(Color.appBorder.opacity(0.6), lineWidth: 1)
                 )
 
-                Text("Friends can enter this code to open your quiz.")
+                Text(L("Friends can enter this code to open your quiz."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -114,7 +114,7 @@ struct ShareQuizView: View {
         VStack(spacing: AppSpacing.small) {
             // The system share sheet (Messages, WhatsApp, Mail…).
             ShareLink(item: viewModel.shareMessage) {
-                Text("Share via…")
+                Text(L("Share via…"))
                     .font(.appHeadline)
                     .foregroundStyle(viewModel.code == nil ? Color.appDisabledButtonText : Color.appPrimaryButtonText)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -124,7 +124,7 @@ struct ShareQuizView: View {
             .buttonStyle(.appUnfaded)
             .disabled(viewModel.code == nil)
 
-            SecondaryButton(title: "Host a challenge", isEnabled: viewModel.code != nil) {
+            SecondaryButton(title: L("Host a challenge"), isEnabled: viewModel.code != nil) {
                 if let onHostChallenge {
                     onHostChallenge(viewModel.quiz)
                 } else {

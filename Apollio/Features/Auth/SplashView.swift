@@ -26,10 +26,10 @@ struct SplashView: View {
                 .accessibilityHidden(true)
                 .overlay(alignment: .bottom) {
                     VStack(spacing: AppSpacing.small) {
-                        Text("Apollio")
+                        Text(L("Apollio"))
                             .font(.appLargeTitle)
                             .foregroundStyle(Color.appTextPrimary)
-                        Text("Learn. Play. Challenge.")
+                        Text(L("Learn. Play. Challenge."))
                             .font(.appSubheadline.weight(.medium))
                             .foregroundStyle(Color.brandBlueText)
                     }
@@ -43,7 +43,7 @@ struct SplashView: View {
         // The launch screen centres its logo on the full screen, not the safe area.
         .ignoresSafeArea()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Apollio. Learn. Play. Challenge.")
+        .accessibilityLabel(L("Apollio. Learn. Play. Challenge."))
         .onAppear {
             withAnimation(.easeOut(duration: 0.4).delay(0.15)) { showsTitle = true }
         }

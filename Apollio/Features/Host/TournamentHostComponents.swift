@@ -26,12 +26,12 @@ struct TournamentDetailsCard: View {
     var body: some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium + 4) {
-                AppTextField(title: "Tournament name", placeholder: "Enter tournament name",
+                AppTextField(title: L("Tournament name"), placeholder: L("Enter tournament name"),
                              text: $name, errorMessage: nameError,
                              autocapitalization: .words, isFocused: $isNameFocused)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Visibility")
+                    Text(L("Visibility"))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color.appTextPrimary)
                     optionsLayout {

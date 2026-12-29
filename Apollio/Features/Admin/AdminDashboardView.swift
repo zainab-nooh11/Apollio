@@ -44,7 +44,7 @@ struct AdminDashboardView: View {
             }
             .scrollEdgeEffectHidden(true, for: .top)
             .appScreenBackground()
-            .appNavigationBar("Dashboard")
+            .appNavigationBar(L("Dashboard"))
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -102,7 +102,7 @@ struct AdminDashboardView: View {
                 isPresented: $isConfirmingSignOut,
                 titleVisibility: .visible
             ) {
-                Button("Log Out", role: .destructive, action: onSignOut)
+                Button(L("Log Out"), role: .destructive, action: onSignOut)
             }
             .refreshable { await refresh() }
             .task { await keepRefreshing() }
@@ -175,13 +175,13 @@ struct AdminDashboardView: View {
                 .foregroundStyle(.white)
                 .accessibilityHidden(true)
 
-            Text(viewModel.greeting)
+            Text(L(viewModel.greeting))
                 .font(.appLargeTitle)
                 .foregroundStyle(.white)
                 .padding(.top, 2)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(viewModel.dateText)
+            Text(L(viewModel.dateText))
                 .font(.appFootnote)
                 .foregroundStyle(.white)
                 .padding(.top, 4)
@@ -210,9 +210,9 @@ struct AdminDashboardView: View {
         let stats = viewModel.stats ?? .placeholder
 
         return HStack(spacing: AppSpacing.small) {
-            DashboardStatCard(value: stats.users, title: "Users")
-            DashboardStatCard(value: stats.openReports, title: "Open reports")
-            DashboardStatCard(value: stats.liveChallenges, title: "Live challenges")
+            DashboardStatCard(value: stats.users, title: L("Users"))
+            DashboardStatCard(value: stats.openReports, title: L("Open reports"))
+            DashboardStatCard(value: stats.liveChallenges, title: L("Live challenges"))
         }
         .fixedSize(horizontal: false, vertical: true)   // all three cards get the same height
         .redacted(reason: viewModel.stats == nil ? .placeholder : [])
@@ -251,7 +251,7 @@ struct AdminDashboardView: View {
             .appCardShadow()
 
             if viewModel.loadFailed {
-                ErrorBanner(message: "Couldn't load the latest numbers. Pull down to try again.")
+                ErrorBanner(message: L("Couldn't load the latest numbers. Pull down to try again."))
                     .padding(.top, AppSpacing.small)
             }
         }

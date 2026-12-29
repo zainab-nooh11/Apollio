@@ -24,7 +24,7 @@ struct PlayerSettingsScreen: View {
             reportProblem: {
                 ReportProblemView(
                     viewModel: ReportProblemViewModel(fromEmail: email, service: DemoProblemReportService()),
-                    eyebrow: "PLAYER"
+                    eyebrow: L("PLAYER")
                 )
             },
             deleteAccount: {

@@ -25,8 +25,8 @@ struct SettingsPublishView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: "Settings & publish",
-                    subtitle: "Final review · Step 4 of 4"
+                    title: L("Settings & publish"),
+                    subtitle: L("Final review · Step 4 of 4")
                 )
 
                 QuizStepProgress(step: 4)
@@ -60,8 +60,8 @@ struct SettingsPublishView: View {
             draft.saveError = nil
         }
         .alert(savedChangesOnly ? "Changes saved" : "Quiz published", isPresented: $showPublished) {
-            Button("Share quiz") { goToShare = true }
-            Button("Done", role: .cancel) { }
+            Button(L("Share quiz")) { goToShare = true }
+            Button(L("Done"), role: .cancel) { }
         } message: {
             Text(publishedMessage)
         }
@@ -88,8 +88,8 @@ struct SettingsPublishView: View {
     private var summaryCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                SummaryField(title: "Visibility", value: draft.visibility.title)
-                SummaryField(title: "Time per question", value: draft.timeText)
+                SummaryField(title: L("Visibility"), value: draft.visibility.title)
+                SummaryField(title: L("Time per question"), value: draft.timeText)
             }
         }
     }
@@ -98,11 +98,11 @@ struct SettingsPublishView: View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 Toggle(isOn: $draft.shuffleQuestions) {
-                    toggleLabel(title: "Shuffle questions", subtitle: "Change order each play")
+                    toggleLabel(title: L("Shuffle questions"), subtitle: L("Change order each play"))
                 }
 
                 Toggle(isOn: $draft.shuffleAnswers) {
-                    toggleLabel(title: "Shuffle answers", subtitle: "Change answer order")
+                    toggleLabel(title: L("Shuffle answers"), subtitle: L("Change answer order"))
                 }
             }
         }
@@ -110,10 +110,10 @@ struct SettingsPublishView: View {
 
     private func toggleLabel(title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title)
+            Text(L(title))
                 .font(.appSubheadline.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
-            Text(subtitle)
+            Text(L(subtitle))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
         }
@@ -128,7 +128,7 @@ struct SettingsPublishView: View {
                 save(publish: true)
             }
 
-            SecondaryButton(title: "Save as draft", isEnabled: !draft.isSaving) {
+            SecondaryButton(title: L("Save as draft"), isEnabled: !draft.isSaving) {
                 save(publish: false)
             }
         }
@@ -157,7 +157,7 @@ private struct SummaryField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(L(title))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
 

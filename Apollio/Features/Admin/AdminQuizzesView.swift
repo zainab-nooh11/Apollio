@@ -19,19 +19,19 @@ struct AdminQuizzesView: View {
 
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "ADMIN", title: "Search Quizzes")
+                ScreenHeader(eyebrow: L("ADMIN"), title: L("Search Quizzes"))
 
-                AppSearchBar(text: $viewModel.searchText, placeholder: "Search quizzes")
+                AppSearchBar(text: $viewModel.searchText, placeholder: L("Search quizzes"))
 
-                Picker("Show", selection: $viewModel.filter) {
+                Picker(L("Show"), selection: $viewModel.filter) {
                     ForEach(QuizFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+                        Text(L(filter.title)).tag(filter)
                     }
                 }
                 .pickerStyle(.segmented)
 
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load the quizzes. Pull down to try again.")
+                    ErrorBanner(message: L("Couldn't load the quizzes. Pull down to try again."))
                 }
 
                 if viewModel.isLoading {
@@ -40,8 +40,8 @@ struct AdminQuizzesView: View {
                 } else if viewModel.visibleQuizzes.isEmpty {
                     EmptyStateView(
                         systemImage: "book.closed",
-                        title: "No quizzes found",
-                        message: "Try a different search or filter."
+                        title: L("No quizzes found"),
+                        message: L("Try a different search or filter.")
                     )
                 } else {
                     AdminListCard {
@@ -56,7 +56,7 @@ struct AdminQuizzesView: View {
                         }
                     }
 
-                    Text("Tap a quiz to view questions")
+                    Text(L("Tap a quiz to view questions"))
                         .font(.appBody)
                         .foregroundStyle(Color.appTextSecondary)
                         .padding(.top, AppSpacing.small)
@@ -68,7 +68,7 @@ struct AdminQuizzesView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await viewModel.load() }
         .appScreenBackground()
-        .appNavigationBar("Quizzes")
+        .appNavigationBar(L("Quizzes"))
         .task { await viewModel.load() }
     }
 }

@@ -36,9 +36,9 @@ final class QuizSummaryViewModel {
 
     var statusTitle: String {
         switch quiz.status {
-        case .draft:     "Draft"
-        case .published: "Published"
-        case .removed:   "Removed"
+        case .draft:     L("Draft")
+        case .published: L("Published")
+        case .removed:   L("Removed")
         }
     }
 

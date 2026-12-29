@@ -88,7 +88,7 @@ struct ChallengeFlowView: View {
     private var finalLeaderboard: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                Text("Leaderboard")
+                Text(L("Leaderboard"))
                     .font(.appTitle)
                     .foregroundStyle(Color.appTextPrimary)
 
@@ -107,7 +107,7 @@ struct ChallengeFlowView: View {
                 .padding(.vertical, AppSpacing.small)
         }
         .appScreenBackground()
-        .appNavigationBar("Final Leaderboard")
+        .appNavigationBar(L("Final Leaderboard"))
         .navigationBarBackButtonHidden(true)
     }
 

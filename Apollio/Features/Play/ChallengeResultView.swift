@@ -26,7 +26,7 @@ private struct ResultSummary: View {
                 .background(RoundedRectangle(cornerRadius: 20).fill(Color.brandGold.opacity(0.15)))
                 .accessibilityHidden(true)
 
-            Text(title)
+            Text(L(title))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.top, AppSpacing.small)
@@ -35,7 +35,7 @@ private struct ResultSummary: View {
                 .font(.system(size: 40, weight: .bold))
                 .foregroundStyle(Color.brandBlueText)
 
-            Text("POINTS")
+            Text(L("POINTS"))
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color.appTextSecondary)
 
@@ -77,18 +77,18 @@ struct ChallengeCompletedView: View {
 
     var body: some View {
         ScrollView {
-            ResultSummary(title: "Brilliant work!", result: result, currentStreak: currentStreak)
+            ResultSummary(title: L("Brilliant work!"), result: result, currentStreak: currentStreak)
                 .padding(.horizontal, AppSpacing.large)
                 .padding(.top, AppSpacing.extraLarge)
                 .readableContentWidth()
         }
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: "View leaderboard", action: onViewLeaderboard)
+            PrimaryButton(title: L("View leaderboard"), action: onViewLeaderboard)
                 .padding(.horizontal, AppSpacing.large)
                 .padding(.bottom, AppSpacing.medium)
         }
         .appScreenBackground()
-        .appNavigationBar("Challenge Complete")
+        .appNavigationBar(L("Challenge Complete"))
         .navigationBarBackButtonHidden(true)   // The challenge is over, no going back.
         .toolbar(.hidden, for: .tabBar)
     }
@@ -161,7 +161,7 @@ struct FinalLeaderboardView: View {
             VStack(alignment: .leading, spacing: AppSpacing.large) {
                 ResultSummary(title: viewModel.title, result: viewModel.result)
 
-                Text("Final leaderboard")
+                Text(L("Final leaderboard"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
 
@@ -172,12 +172,12 @@ struct FinalLeaderboardView: View {
             .readableContentWidth()
         }
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: "Continue home", action: onHome)
+            PrimaryButton(title: L("Continue home"), action: onHome)
                 .padding(.horizontal, AppSpacing.large)
                 .padding(.bottom, AppSpacing.medium)
         }
         .appScreenBackground()
-        .appNavigationBar("Final Leaderboard")
+        .appNavigationBar(L("Final Leaderboard"))
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .tabBar)
         .task { await viewModel.load() }
@@ -189,7 +189,7 @@ struct FinalLeaderboardView: View {
         if viewModel.isLoading {
             ProgressView().frame(maxWidth: .infinity)
         } else if viewModel.loadFailed {
-            Text("Couldn't load the leaderboard.")
+            Text(L("Couldn't load the leaderboard."))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appError)
         } else {

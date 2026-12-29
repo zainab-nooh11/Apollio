@@ -26,8 +26,8 @@ struct ManageTournamentView: View {
             VStack(alignment: .leading, spacing: AppSpacing.large) {
                 if viewModel.isMissing {
                     EmptyStateView(systemImage: "flag.checkered", title: "Tournament deleted",
-                                   message: "This tournament no longer exists. Its challenges are still in My Challenges.",
-                                   actionTitle: "Back to My Tournaments") {
+                                   message: L("This tournament no longer exists. Its challenges are still in My Challenges."),
+                                   actionTitle: L("Back to My Tournaments")) {
                         navigator.returnToMyTournaments()
                     }
                     .frame(maxWidth: .infinity)
@@ -41,7 +41,7 @@ struct ManageTournamentView: View {
             .animation(.easeOut(duration: 0.2), value: viewModel.errorMessage)
         }
         .appScreenBackground()
-        .appNavigationBar("Tournament")
+        .appNavigationBar(L("Tournament"))
         .navigationBarBackButtonHidden(viewModel.isBusy)
         .toolbar {
             if !viewModel.isMissing {
@@ -58,16 +58,16 @@ struct ManageTournamentView: View {
         // Runs again when returning from a lobby or results, so the next challenge is current.
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
-        .alert("Delete this tournament?", isPresented: $viewModel.confirmsDelete) {
-            Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) { Task { await delete() } }
+        .alert(L("Delete this tournament?"), isPresented: $viewModel.confirmsDelete) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Delete"), role: .destructive) { Task { await delete() } }
         } message: {
             Text("“\(tournament.name)” and its overall leaderboard will be gone for everyone. The challenges and their own results stay.")
         }
         .sheet(isPresented: $viewModel.showsEdit) {
             EditTournamentSheet(viewModel: viewModel) { toastCenter?.show("Tournament updated") }
         }
-        .loadingOverlay(viewModel.isDeleting, message: "Deleting…")
+        .loadingOverlay(viewModel.isDeleting, message: L("Deleting…"))
     }
 
     @ViewBuilder
@@ -92,10 +92,10 @@ struct ManageTournamentView: View {
         }
 
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
-            HostSectionTitle(title: "Challenges")
+            HostSectionTitle(title: L("Challenges"))
             challengesCard
             if viewModel.hasRemovedChallenge {
-                Text("An administrator removed a challenge. It isn't counted in the progress or the leaderboard.")
+                Text(L("An administrator removed a challenge. It isn't counted in the progress or the leaderboard."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .padding(.leading, 4)
@@ -117,7 +117,7 @@ struct ManageTournamentView: View {
             } else {
                 StandingsList(results: tournament.standings, questionCount: tournament.questionCount)
             }
-            Text("Points from every completed challenge are added up. Ties go to the most correct answers, then the fastest time.")
+            Text(L("Points from every completed challenge are added up. Ties go to the most correct answers, then the fastest time."))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .padding(.leading, 4)
@@ -150,7 +150,7 @@ struct ManageTournamentView: View {
             HStack(alignment: .top, spacing: AppSpacing.small + 4) {
                 HostIconTile(systemImage: "exclamationmark.triangle")
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Tournament unavailable")
+                    Text(L("Tournament unavailable"))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
                     Text("Challenges were removed by an administrator and fewer than \(Tournament.challengeLimits.lowerBound) are left, so it can't continue and has no winner.\(tournament.challengeCount > 0 ? " The challenge that's left still works as a normal challenge." : "")")
@@ -169,10 +169,10 @@ struct ManageTournamentView: View {
                 HStack(spacing: AppSpacing.small + 4) {
                     HostIconTile(systemImage: "eye.slash")
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Hidden from players")
+                        Text(L("Hidden from players"))
                             .font(.appHeadline)
                             .foregroundStyle(Color.appTextPrimary)
-                        Text("Publish it to show it in Discover.")
+                        Text(L("Publish it to show it in Discover."))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }
@@ -191,13 +191,13 @@ struct ManageTournamentView: View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(step.eyebrow)
+                    Text(L(step.eyebrow))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Color.brandBlueText)
                     Text(step.challenge.name)
                         .font(.appTitle)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text(step.hint)
+                    Text(L(step.hint))
                         .font(.appSubheadline)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -258,7 +258,7 @@ struct ManageTournamentView: View {
 
     private func messageCard(_ message: String) -> some View {
         AppCard {
-            Text(message)
+            Text(L(message))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.center)
@@ -299,7 +299,7 @@ private struct ManagedChallengeRow: View {
                 HStack(spacing: 6) {
                     StatusBadge(style: challenge.status.badgeStyle)
                     if let hint {
-                        Text(hint)
+                        Text(L(hint))
                             .font(.appFootnote.weight(isCurrent ? .semibold : .regular))
                             .foregroundStyle(isCurrent ? Color.brandBlueText : Color.appTextSecondary)
                     }
@@ -337,7 +337,7 @@ private struct EditTournamentSheet: View {
                     if let message = viewModel.editError {
                         ErrorBanner(message: message)
                     }
-                    PrimaryButton(title: "Save Changes", isLoading: viewModel.isSaving) {
+                    PrimaryButton(title: L("Save Changes"), isLoading: viewModel.isSaving) {
                         isNameFocused = false
                         Task {
                             if await viewModel.requestSave() { onSaved() }
@@ -351,7 +351,7 @@ private struct EditTournamentSheet: View {
             }
             .scrollDismissesKeyboard(.immediately)
             .appScreenBackground()
-            .appNavigationBar("Edit Tournament")
+            .appNavigationBar(L("Edit Tournament"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark") { dismiss() }
@@ -359,11 +359,11 @@ private struct EditTournamentSheet: View {
                 }
             }
             .interactiveDismissDisabled(viewModel.isSaving)
-            .alert("Hide this tournament?", isPresented: $viewModel.confirmsHide) {
-                Button("Cancel", role: .cancel) {}
-                Button("Hide") { Task { if await viewModel.saveEdits() { onSaved() } } }
+            .alert(L("Hide this tournament?"), isPresented: $viewModel.confirmsHide) {
+                Button(L("Cancel"), role: .cancel) {}
+                Button(L("Hide")) { Task { if await viewModel.saveEdits() { onSaved() } } }
             } message: {
-                Text("Players won't see it or its leaderboard in Discover until you publish it again. Its challenges stay public.")
+                Text(L("Players won't see it or its leaderboard in Discover until you publish it again. Its challenges stay public."))
             }
         }
     }

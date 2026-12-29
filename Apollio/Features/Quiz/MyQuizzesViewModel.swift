@@ -27,9 +27,9 @@ final class MyQuizzesViewModel {
 
         var title: String {
             switch self {
-            case .newest: "Newest first"
-            case .oldest: "Oldest first"
-            case .title:  "Title (A–Z)"
+            case .newest: L("Newest first")
+            case .oldest: L("Oldest first")
+            case .title:  L("Title (A–Z)")
             }
         }
     }

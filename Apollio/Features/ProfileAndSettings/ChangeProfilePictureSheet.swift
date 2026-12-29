@@ -111,7 +111,7 @@ struct ChangeProfilePictureSheet: View {
                 .foregroundStyle(Color.appPrimaryButton)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(L(title))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                 if let note {

@@ -27,7 +27,7 @@ struct ChallengeSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.large) {
                 ScreenHeader(title: viewModel.isEditingDraft ? "Edit your draft" : "Set up your challenge",
-                             subtitle: "Name it, choose who can join, and open the lobby when you're ready.")
+                             subtitle: L("Name it, choose who can join, and open the lobby when you're ready."))
 
                 quizCard
                 settingsCard
@@ -56,7 +56,7 @@ struct ChallengeSettingsView: View {
         // floats over the tab bar.
         .scrollDismissesKeyboard(.immediately)
         .appScreenBackground()
-        .appNavigationBar("Challenge Settings")
+        .appNavigationBar(L("Challenge Settings"))
         .interactiveDismissDisabled(viewModel.isBusy)
         .navigationBarBackButtonHidden(viewModel.isBusy)
         .sheet(isPresented: $showsQuizPicker) {
@@ -76,7 +76,7 @@ struct ChallengeSettingsView: View {
     /// form's other labels, so the card holds just the quiz: title, category, then the counts.
     private var quizCard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Selected quiz")
+            Text(L("Selected quiz"))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.leading, 4)
@@ -93,21 +93,21 @@ struct ChallengeSettingsView: View {
                                 .font(.appFootnote)
                                 .foregroundStyle(Color.appTextSecondary)
                         }
-                        Text(viewModel.quizDetails)
+                        Text(L(viewModel.quizDetails))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Selected quiz: \(viewModel.challenge.quizTitle), \(viewModel.challenge.categoryName), \(viewModel.quizDetails)")
                     Spacer(minLength: AppSpacing.small)
-                    Button("Change") { showsQuizPicker = true }
+                    Button(L("Change")) { showsQuizPicker = true }
                         .font(.appSubheadline.weight(.semibold))
                         .foregroundStyle(Color.brandBlueText)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
                         .background(Capsule().fill(Color.appFieldFill))
                         .disabled(viewModel.isBusy)
-                        .accessibilityLabel("Change quiz")
+                        .accessibilityLabel(L("Change quiz"))
                 }
             }
         }
@@ -116,12 +116,12 @@ struct ChallengeSettingsView: View {
     private var settingsCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium + 4) {
-                AppTextField(title: "Challenge name", placeholder: "Enter challenge name",
+                AppTextField(title: L("Challenge name"), placeholder: L("Enter challenge name"),
                              text: $viewModel.name, errorMessage: viewModel.nameError,
                              autocapitalization: .words, isFocused: $isNameFocused)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Visibility")
+                    Text(L("Visibility"))
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color.appTextPrimary)
                     HStack(spacing: AppSpacing.small + 4) {
@@ -153,7 +153,7 @@ struct ChallengeSettingsView: View {
     /// holding a button repeats it.
     private var playersStepper: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Maximum players")
+            Text(L("Maximum players"))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityHidden(true)
@@ -164,9 +164,9 @@ struct ChallengeSettingsView: View {
                     .contentTransition(.numericText(value: Double(viewModel.maxPlayers)))
                     .animation(.snappy, value: viewModel.maxPlayers)
             }
-            .accessibilityLabel("Maximum players")
+            .accessibilityLabel(L("Maximum players"))
             .accessibilityValue("\(viewModel.maxPlayers)")
-            Text(viewModel.playerRangeText)
+            Text(L(viewModel.playerRangeText))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .padding(.leading, 4)
@@ -175,7 +175,7 @@ struct ChallengeSettingsView: View {
 
     private var actions: some View {
         VStack(spacing: AppSpacing.small + 4) {
-            PrimaryButton(title: "Continue to Lobby", isLoading: viewModel.activeAction == .openLobby,
+            PrimaryButton(title: L("Continue to Lobby"), isLoading: viewModel.activeAction == .openLobby,
                           isEnabled: !viewModel.isBusy) {
                 Task { await perform(.openLobby) }
             }

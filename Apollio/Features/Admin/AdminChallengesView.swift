@@ -19,19 +19,19 @@ struct AdminChallengesView: View {
 
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "ADMIN", title: "Search Challenges")
+                ScreenHeader(eyebrow: L("ADMIN"), title: L("Search Challenges"))
 
-                AppSearchBar(text: $viewModel.searchText, placeholder: "Search challenges")
+                AppSearchBar(text: $viewModel.searchText, placeholder: L("Search challenges"))
 
-                Picker("Show", selection: $viewModel.filter) {
+                Picker(L("Show"), selection: $viewModel.filter) {
                     ForEach(ChallengeFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+                        Text(L(filter.title)).tag(filter)
                     }
                 }
                 .pickerStyle(.segmented)
 
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load the challenges. Pull down to try again.")
+                    ErrorBanner(message: L("Couldn't load the challenges. Pull down to try again."))
                 }
 
                 if viewModel.isLoading {
@@ -40,8 +40,8 @@ struct AdminChallengesView: View {
                 } else if viewModel.visibleChallenges.isEmpty {
                     EmptyStateView(
                         systemImage: "trophy",
-                        title: "No challenges found",
-                        message: "Try a different search or filter."
+                        title: L("No challenges found"),
+                        message: L("Try a different search or filter.")
                     )
                 } else {
                     AdminListCard {
@@ -56,7 +56,7 @@ struct AdminChallengesView: View {
                         }
                     }
 
-                    Text("Tap a challenge to view its details")
+                    Text(L("Tap a challenge to view its details"))
                         .font(.appBody)
                         .foregroundStyle(Color.appTextSecondary)
                         .padding(.top, AppSpacing.small)
@@ -68,7 +68,7 @@ struct AdminChallengesView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await viewModel.load() }
         .appScreenBackground()
-        .appNavigationBar("Challenges")
+        .appNavigationBar(L("Challenges"))
         .task { await viewModel.load() }
     }
 }
@@ -101,7 +101,7 @@ private struct ChallengeRow: View {
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)
-                Text("Quiz: \(challenge.quizTitle) · \(challenge.hostName)")
+                Text("\(L("Quiz")): \(challenge.quizTitle) · \(challenge.hostName)")
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)

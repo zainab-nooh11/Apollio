@@ -36,7 +36,7 @@ struct AdminStatusText: View {
     let color: Color
 
     var body: some View {
-        Text(title)
+        Text(L(title))
             .font(.appFootnote)
             .foregroundStyle(color)
     }
@@ -111,7 +111,7 @@ struct AdminStatTile: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
 
-                Text(title)
+                Text(L(title))
                     .font(.appFootnote.weight(.medium))
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(2)
@@ -134,7 +134,7 @@ struct AdminDangerButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Text(title).font(.appHeadline).opacity(isLoading ? 0 : 1)
+                Text(L(title)).font(.appHeadline).opacity(isLoading ? 0 : 1)
                 if isLoading { ProgressView().tint(Color.appError) }
             }
             .foregroundStyle(Color.appError)
@@ -151,7 +151,7 @@ struct AdminPrimaryLabel: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(L(title))
             .font(.appHeadline)
             .foregroundStyle(Color.appPrimaryButtonText)
             .frame(maxWidth: .infinity, minHeight: 50)
@@ -165,7 +165,7 @@ struct AdminSecondaryLabel: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(L(title))
             .font(.appHeadline)
             .foregroundStyle(Color.brandBlueText)
             .frame(maxWidth: .infinity, minHeight: 50)

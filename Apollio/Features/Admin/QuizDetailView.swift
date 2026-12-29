@@ -27,7 +27,7 @@ struct QuizDetailView: View {
                         QuizOverviewSection(viewModel: viewModel, quiz: quiz)
                     }
                 } else if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load this quiz. Go back and try again.")
+                    ErrorBanner(message: L("Couldn't load this quiz. Go back and try again."))
                 } else {
                     ProgressView().padding(.top, AppSpacing.extraLarge)
                 }
@@ -42,7 +42,7 @@ struct QuizDetailView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             if viewModel.isEditing {
-                PrimaryButton(title: "Save Changes", isLoading: viewModel.isWorking) {
+                PrimaryButton(title: L("Save Changes"), isLoading: viewModel.isWorking) {
                     Task { await viewModel.saveChanges() }
                 }
                 .padding(.horizontal, AppSpacing.medium)
@@ -51,14 +51,14 @@ struct QuizDetailView: View {
             }
         }
         .appScreenBackground()
-        .appNavigationBar("Quiz Details")
+        .appNavigationBar(L("Quiz Details"))
         .task { await viewModel.load() }
-        .confirmationDialog("Delete this quiz?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete Quiz", role: .destructive) {
+        .confirmationDialog(L("Delete this quiz?"), isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
+            Button(L("Delete Quiz"), role: .destructive) {
                 Task { await viewModel.deleteQuiz() }
             }
         } message: {
-            Text("The quiz will be marked as removed and players won't see it any more.")
+            Text(L("The quiz will be marked as removed and players won't see it any more."))
         }
         .onChange(of: viewModel.didDelete) { _, deleted in
             if deleted { dismiss() }
@@ -85,7 +85,7 @@ private struct QuizOverviewSection: View {
                     Text(masked(quiz.title))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text("Created By \(quiz.creatorName)")
+                    Text("\(L("Created By")) \(quiz.creatorName)")
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextPrimary)
                 }
@@ -97,9 +97,9 @@ private struct QuizOverviewSection: View {
         }
 
         HStack(spacing: AppSpacing.small) {
-            AdminStatTile(value: quiz.questions.count, title: "Questions")
-            AdminStatTile(value: quiz.challenges, title: "Challenges")
-            AdminStatTile(value: quiz.reports, title: "Reports")
+            AdminStatTile(value: quiz.questions.count, title: L("Questions"))
+            AdminStatTile(value: quiz.challenges, title: L("Challenges"))
+            AdminStatTile(value: quiz.reports, title: L("Reports"))
         }
         .fixedSize(horizontal: false, vertical: true)
 
@@ -109,10 +109,10 @@ private struct QuizOverviewSection: View {
         QuestionList(quiz: quiz)
 
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Edit Quiz") { viewModel.startEditing() }
+            PrimaryButton(title: L("Edit Quiz")) { viewModel.startEditing() }
 
             if quiz.status != .removed {
-                AdminDangerButton(title: "Delete Quiz", isLoading: viewModel.isWorking) {
+                AdminDangerButton(title: L("Delete Quiz"), isLoading: viewModel.isWorking) {
                     viewModel.isConfirmingDelete = true
                 }
             }
@@ -131,8 +131,8 @@ private struct QuizEditSection: View {
         AppCard {
             VStack(spacing: AppSpacing.medium) {
                 AppTextField(
-                    title: "Quiz Name",
-                    placeholder: "Enter quiz name",
+                    title: L("Quiz Name"),
+                    placeholder: L("Enter quiz name"),
                     text: $viewModel.nameDraft,
                     errorMessage: viewModel.nameError,
                     autocapitalization: .words
@@ -140,8 +140,8 @@ private struct QuizEditSection: View {
                 .onChange(of: viewModel.nameDraft) { viewModel.nameError = nil }
 
                 AppTextField(
-                    title: "Category",
-                    placeholder: "Enter category",
+                    title: L("Category"),
+                    placeholder: L("Enter category"),
                     text: $viewModel.categoryDraft,
                     errorMessage: viewModel.categoryError,
                     autocapitalization: .words
@@ -156,7 +156,7 @@ private struct QuizEditSection: View {
         QuestionList(quiz: quiz)
 
         NavigationLink(value: QuestionFormRoute(quizID: quiz.id, questionID: nil)) {
-            AdminSecondaryLabel(title: "Add Question")
+            AdminSecondaryLabel(title: L("Add Question"))
         }
         .buttonStyle(.plain)
     }
@@ -170,7 +170,7 @@ private struct QuestionList: View {
     var body: some View {
         if quiz.questions.isEmpty {
             AppCard {
-                Text("This quiz has no questions yet.")
+                Text(L("This quiz has no questions yet."))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextSecondary)
             }

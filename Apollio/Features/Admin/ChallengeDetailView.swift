@@ -23,7 +23,7 @@ struct ChallengeDetailView: View {
                 if let challenge = viewModel.challenge {
                     details(for: challenge)
                 } else if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load this challenge. Go back and try again.")
+                    ErrorBanner(message: L("Couldn't load this challenge. Go back and try again."))
                 } else {
                     ProgressView().padding(.top, AppSpacing.extraLarge)
                 }
@@ -36,14 +36,14 @@ struct ChallengeDetailView: View {
             .readableContentWidth()
         }
         .appScreenBackground()
-        .appNavigationBar("Challenge Details")
+        .appNavigationBar(L("Challenge Details"))
         .task { await viewModel.load() }
-        .confirmationDialog("Delete this challenge?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete Challenge", role: .destructive) {
+        .confirmationDialog(L("Delete this challenge?"), isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
+            Button(L("Delete Challenge"), role: .destructive) {
                 Task { await viewModel.deleteChallenge() }
             }
         } message: {
-            Text("The challenge is deleted for all its players. The quiz stays in the library.")
+            Text(L("The challenge is deleted for all its players. The quiz stays in the library."))
         }
         .onChange(of: viewModel.didDelete) { _, deleted in
             if deleted { dismiss() }
@@ -63,7 +63,7 @@ struct ChallengeDetailView: View {
                     Text(challenge.name)
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text("Hosted by \(challenge.hostName)")
+                    Text("\(L("Hosted by")) \(challenge.hostName)")
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextPrimary)
                 }
@@ -81,28 +81,28 @@ struct ChallengeDetailView: View {
         AdminListCard {
             // "Quiz used" opens that quiz's details.
             NavigationLink(value: QuizDetailRoute(quizID: challenge.quizID)) {
-                AdminInfoRow(title: "Quiz used", subtitle: challenge.quizTitle, showsChevron: true)
+                AdminInfoRow(title: L("Quiz used"), subtitle: challenge.quizTitle, showsChevron: true)
             }
             .buttonStyle(.plain)
 
             AdminRowDivider()
             AdminInfoRow(
-                title: "Visibility",
+                title: L("Visibility"),
                 value: challenge.visibility.title,
                 valueColor: challenge.visibility == .publicChallenge ? Color.brandGreen : Color.brandGold
             )
             AdminRowDivider()
-            AdminInfoRow(title: "Join code", value: challenge.joinCode)
+            AdminInfoRow(title: L("Join code"), value: challenge.joinCode)
             AdminRowDivider()
-            AdminInfoRow(title: "Players", value: challenge.players.formatted())
+            AdminInfoRow(title: L("Players"), value: challenge.players.formatted())
         }
 
         VStack(spacing: AppSpacing.small) {
-            AdminDangerButton(title: "Delete Challenge", isLoading: viewModel.isWorking) {
+            AdminDangerButton(title: L("Delete Challenge"), isLoading: viewModel.isWorking) {
                 viewModel.isConfirmingDelete = true
             }
 
-            Text("The quiz stays in the library")
+            Text(L("The quiz stays in the library"))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
         }

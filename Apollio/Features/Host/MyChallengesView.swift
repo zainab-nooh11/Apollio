@@ -23,7 +23,7 @@ struct MyChallengesView: View {
                 header
 
                 if viewModel.scope == .all {
-                    Picker("Show", selection: $viewModel.filter) {
+                    Picker(L("Show"), selection: $viewModel.filter) {
                         ForEach(MyChallengesViewModel.Filter.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
@@ -50,25 +50,25 @@ struct MyChallengesView: View {
         }
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
-        .confirmationDialog("Delete this challenge?",
+        .confirmationDialog(L("Delete this challenge?"),
                             isPresented: Binding(get: { viewModel.challengeToDelete != nil },
                                                  set: { if !$0 { viewModel.challengeToDelete = nil } }),
                             titleVisibility: .visible,
                             presenting: viewModel.challengeToDelete) { challenge in
             // Pass the challenge itself: closing the dialog clears `challengeToDelete`
             // before the task runs.
-            Button("Delete Challenge", role: .destructive) { Task { await viewModel.delete(challenge) } }
+            Button(L("Delete Challenge"), role: .destructive) { Task { await viewModel.delete(challenge) } }
         } message: { challenge in
             Text(viewModel.deleteWarning(for: challenge))
         }
-        .alert("This challenge can't be deleted",
+        .alert(L("This challenge can't be deleted"),
                isPresented: Binding(get: { viewModel.blockingTournament != nil },
                                     set: { if !$0 { viewModel.blockingTournament = nil } }),
                presenting: viewModel.blockingTournament) { tournament in
-            Button("Open Tournament") { navigator.push(.tournament(tournament)) }
-            Button("OK", role: .cancel) {}
+            Button(L("Open Tournament")) { navigator.push(.tournament(tournament)) }
+            Button(L("OK"), role: .cancel) {}
         } message: { _ in
-            Text(viewModel.blockedMessage)
+            Text(L(viewModel.blockedMessage))
         }
         .loadingOverlay(viewModel.isDeleting || viewModel.isCheckingTournaments,
                         message: viewModel.isDeleting ? "Deleting…" : "Checking…")
@@ -82,7 +82,7 @@ struct MyChallengesView: View {
                 draftsLink
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            Text(viewModel.title)
+            Text(L(viewModel.title))
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -98,7 +98,7 @@ struct MyChallengesView: View {
     private var draftsLink: some View {
         Button { navigator.push(.drafts) } label: {
             HStack(spacing: 4) {
-                Text("Drafts")
+                Text(L("Drafts"))
                 if viewModel.hasLoaded {
                     Text("\(viewModel.drafts.count)")
                         .font(.caption.weight(.semibold))
@@ -129,7 +129,7 @@ struct MyChallengesView: View {
                 .padding(.top, AppSpacing.extraLarge)
         } else if let message = viewModel.errorMessage, !viewModel.hasLoaded {
             EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load challenges",
-                           message: message, actionTitle: "Try Again") {
+                           message: message, actionTitle: L("Try Again")) {
                 Task { await viewModel.load() }
             }
             .frame(maxWidth: .infinity)
@@ -212,7 +212,7 @@ private struct ChallengeCard: View {
                 Divider()
 
                 HStack {
-                    Text(actionTitle)
+                    Text(L(actionTitle))
                     Spacer()
                     if isOpenable {
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold))

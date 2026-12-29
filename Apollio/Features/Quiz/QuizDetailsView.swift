@@ -24,8 +24,8 @@ struct QuizDetailsView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: "Quiz details",
-                    subtitle: "Set the foundation for your quiz."
+                    title: L("Quiz details"),
+                    subtitle: L("Set the foundation for your quiz.")
                 )
 
                 QuizStepProgress(step: 1)
@@ -49,7 +49,7 @@ struct QuizDetailsView: View {
                 .frame(maxWidth: AppLayout.maxFormWidth)
                 .frame(maxWidth: .infinity)
         }
-        .loadingOverlay(draft.isSaving, message: "Saving your draft…")
+        .loadingOverlay(draft.isSaving, message: L("Saving your draft…"))
         .appToast("Draft saved", isPresented: $showDraftSaved)
         .appScreenBackground()
         .appNavigationBar(draft.isEditing ? "Edit Quiz" : "Create Custom Quiz")
@@ -70,15 +70,15 @@ struct QuizDetailsView: View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
                 AppTextField(
-                    title: "Quiz title",
-                    placeholder: "Enter a title",
+                    title: L("Quiz title"),
+                    placeholder: L("Enter a title"),
                     text: $draft.title,
                     autocapitalization: .sentences
                 )
 
                 AppTextField(
-                    title: "Description",
-                    placeholder: "Optional",
+                    title: L("Description"),
+                    placeholder: L("Optional"),
                     text: $draft.details,
                     autocapitalization: .sentences
                 )
@@ -86,13 +86,13 @@ struct QuizDetailsView: View {
                 categoryPicker
 
                 QuizSegmentedControl(
-                    title: "Difficulty",
+                    title: L("Difficulty"),
                     options: Quiz.Difficulty.allCases,
                     selection: $draft.difficulty
                 ) { $0.title }
 
                 QuizSegmentedControl(
-                    title: "Time per question",
+                    title: L("Time per question"),
                     options: Quiz.timeOptions,
                     selection: $draft.secondsPerQuestion
                 ) { seconds in
@@ -100,7 +100,7 @@ struct QuizDetailsView: View {
                 }
 
                 QuizSegmentedControl(
-                    title: "Visibility",
+                    title: L("Visibility"),
                     options: ContentVisibility.allCases,
                     selection: $draft.visibility
                 ) { $0.title }
@@ -110,7 +110,7 @@ struct QuizDetailsView: View {
 
     private var categoryPicker: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Category")
+            Text(L("Category"))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
 
@@ -157,7 +157,7 @@ struct QuizDetailsView: View {
     private func categoriesErrorView(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
             ErrorBanner(message: message)
-            Button("Try again") {
+            Button(L("Try again")) {
                 Task { await draft.loadCategories(from: services.categories) }
             }
             .font(.appSubheadline.weight(.semibold))
@@ -174,7 +174,7 @@ struct QuizDetailsView: View {
                 goToQuestions = true
             }
 
-            SecondaryButton(title: "Save as draft", isEnabled: !draft.isSaving) {
+            SecondaryButton(title: L("Save as draft"), isEnabled: !draft.isSaving) {
                 saveDraft()
             }
         }

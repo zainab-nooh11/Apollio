@@ -19,7 +19,7 @@ struct MyTournamentsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                ScreenHeader(title: "Your tournaments", subtitle: viewModel.subtitle ?? " ")
+                ScreenHeader(title: L("Your tournaments"), subtitle: viewModel.subtitle ?? " ")
 
                 if let message = viewModel.errorMessage, viewModel.hasLoaded {
                     ErrorBanner(message: message)
@@ -32,7 +32,7 @@ struct MyTournamentsView: View {
             .readableContentWidth()
         }
         .appScreenBackground()
-        .appNavigationBar("My Tournaments")
+        .appNavigationBar(L("My Tournaments"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ToolbarIconButton(systemImage: "plus", label: "Create tournament") { navigator.push(.createTournament) }
@@ -52,14 +52,14 @@ struct MyTournamentsView: View {
                 .padding(.top, AppSpacing.extraLarge)
         } else if let message = viewModel.errorMessage, !viewModel.hasLoaded {
             EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load tournaments",
-                           message: message, actionTitle: "Try Again") {
+                           message: message, actionTitle: L("Try Again")) {
                 Task { await viewModel.load() }
             }
             .frame(maxWidth: .infinity)
         } else if viewModel.hasLoaded, viewModel.tournaments.isEmpty {
             EmptyStateView(systemImage: "flag.checkered", title: "No tournaments yet",
-                           message: "Combine 2 or 3 of your challenges. The points are added up to find the winner.",
-                           actionTitle: "Create Tournament") {
+                           message: L("Combine 2 or 3 of your challenges. The points are added up to find the winner."),
+                           actionTitle: L("Create Tournament")) {
                 navigator.push(.createTournament)
             }
             .frame(maxWidth: .infinity)
@@ -116,7 +116,7 @@ private struct TournamentCard: View {
         }
         .contentShape(RoundedRectangle(cornerRadius: AppRadius.card))
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens the tournament")
+        .accessibilityHint(L("Opens the tournament"))
     }
 }
 

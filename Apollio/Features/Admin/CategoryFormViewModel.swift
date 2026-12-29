@@ -43,7 +43,7 @@ final class CategoryFormViewModel {
     /// "9 quizzes use it. Move them to another category first or they will get deleted."
     var deleteNote: String {
         guard let quizCount = category?.quizCount, quizCount > 0 else {
-            return "No quizzes use this category."
+            return L("No quizzes use this category.")
         }
         let quizzes = "\(quizCount) quiz\(quizCount == 1 ? "" : "zes")"
         return "\(quizzes) use\(quizCount == 1 ? "s" : "") it. Move \(quizCount == 1 ? "it" : "them") to another category first or \(quizCount == 1 ? "it" : "they") will get deleted."

@@ -19,9 +19,9 @@ struct AdminReportsView: View {
 
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "ADMIN", title: "View Reports")
+                ScreenHeader(eyebrow: L("ADMIN"), title: L("View Reports"))
 
-                Picker("Show", selection: $viewModel.tab) {
+                Picker(L("Show"), selection: $viewModel.tab) {
                     ForEach(ReportTab.allCases) { tab in
                         Text(viewModel.title(for: tab)).tag(tab)
                     }
@@ -29,7 +29,7 @@ struct AdminReportsView: View {
                 .pickerStyle(.segmented)
 
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load the reports. Pull down to try again.")
+                    ErrorBanner(message: L("Couldn't load the reports. Pull down to try again."))
                 }
 
                 if viewModel.isLoading {
@@ -50,7 +50,7 @@ struct AdminReportsView: View {
                         }
                     }
 
-                    Text("Tap a report to review it")
+                    Text(L("Tap a report to review it"))
                         .font(.appBody)
                         .foregroundStyle(Color.appTextSecondary)
                         .padding(.top, AppSpacing.small)
@@ -61,7 +61,7 @@ struct AdminReportsView: View {
         }
         .refreshable { await viewModel.load() }
         .appScreenBackground()
-        .appNavigationBar("Reports")
+        .appNavigationBar(L("Reports"))
         .task { await viewModel.load() }
     }
 
@@ -69,7 +69,7 @@ struct AdminReportsView: View {
     private var emptyState: some View {
         VStack(spacing: AppSpacing.medium) {
             AdminIconTile(systemImage: "magnifyingglass", size: 72)
-            Text(viewModel.emptyTitle)
+            Text(L(viewModel.emptyTitle))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
         }

@@ -17,14 +17,14 @@ struct JoinChallengeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                Text("Type the code to join")
+                Text(L("Type the code to join"))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextPrimary)
 
                 AppCard {
                     AppTextField(
                         title: viewModel.fieldTitle,
-                        placeholder: "Enter challenge code",
+                        placeholder: L("Enter challenge code"),
                         text: $viewModel.code,
                         errorMessage: viewModel.error?.message,
                         keyboard: .asciiCapable,

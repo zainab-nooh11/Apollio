@@ -40,14 +40,14 @@ struct ChallengeLobbyView: View {
             .animation(.easeOut(duration: 0.2), value: viewModel.errorMessage)
         }
         .appScreenBackground()
-        .appNavigationBar("Lobby")
+        .appNavigationBar(L("Lobby"))
         .navigationBarBackButtonHidden(viewModel.isStarting)
         .task { await viewModel.listen() }
         .onChange(of: viewModel.startedChallenge) { _, started in
             if let started { navigator.replaceTop(with: .live(started)) }
         }
-        .confirmationDialog("Start the challenge?", isPresented: $viewModel.confirmsStart, titleVisibility: .visible) {
-            Button("Start Challenge") {
+        .confirmationDialog(L("Start the challenge?"), isPresented: $viewModel.confirmsStart, titleVisibility: .visible) {
+            Button(L("Start Challenge")) {
                 Task {
                     await viewModel.start()
                 }
@@ -66,7 +66,7 @@ struct ChallengeLobbyView: View {
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text(viewModel.quizSummary)
+            Text(L(viewModel.quizSummary))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
         }
@@ -79,7 +79,7 @@ struct ChallengeLobbyView: View {
             VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
                 HStack(alignment: .center, spacing: AppSpacing.small) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("CHALLENGE CODE")
+                        Text(L("CHALLENGE CODE"))
                             .font(.appCaption)
                             .foregroundStyle(Color.brandBlueText)
                         Text(viewModel.challenge.displayCode)
@@ -97,20 +97,20 @@ struct ChallengeLobbyView: View {
                             .frame(width: 44, height: 44)
                             .background(Circle().fill(Color.appFieldFill))
                     }
-                    .accessibilityLabel("Copy code")
+                    .accessibilityLabel(L("Copy code"))
 
                     ShareLink(item: viewModel.shareMessage) {
                         Image(systemName: "square.and.arrow.up")
                             .frame(width: 44, height: 44)
                             .background(Circle().fill(Color.appFieldFill))
                     }
-                    .accessibilityLabel("Share code")
+                    .accessibilityLabel(L("Share code"))
                 }
                 .font(.body.weight(.medium))
                 .foregroundStyle(Color.brandBlueText)
                 .buttonStyle(.plain)
 
-                Text(viewModel.visibilityText)
+                Text(L(viewModel.visibilityText))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -121,7 +121,7 @@ struct ChallengeLobbyView: View {
     private var playersSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Players")
+                Text(L("Players"))
                     .font(.appTitle)
                     .foregroundStyle(Color.appTextPrimary)
                     .accessibilityAddTraits(.isHeader)
@@ -142,10 +142,10 @@ struct ChallengeLobbyView: View {
                     HStack(spacing: AppSpacing.small + 4) {
                         HostIconTile(systemImage: "person.2", size: 48)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("No players yet")
+                            Text(L("No players yet"))
                                 .font(.appHeadline)
                                 .foregroundStyle(Color.appTextPrimary)
-                            Text("Share the code. Players appear here as they join.")
+                            Text(L("Share the code. Players appear here as they join."))
                                 .font(.appFootnote)
                                 .foregroundStyle(Color.appTextSecondary)
                         }
@@ -175,10 +175,10 @@ struct ChallengeLobbyView: View {
     /// In the scroll content, so it never covers the list (CLAUDE.md layout rule).
     private var startSection: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Start Challenge", isLoading: viewModel.isStarting, isEnabled: viewModel.canStart) {
+            PrimaryButton(title: L("Start Challenge"), isLoading: viewModel.isStarting, isEnabled: viewModel.canStart) {
                 Task { await viewModel.requestStart() }
             }
-            Text(viewModel.startHint)
+            Text(L(viewModel.startHint))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.center)

@@ -32,7 +32,7 @@ struct WaitingRoomView: View {
                 AppCard {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("CHALLENGE CODE")
+                            Text(L("CHALLENGE CODE"))
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(Color.brandBlueText)
                             Text(viewModel.challenge.displayCode)
@@ -53,11 +53,11 @@ struct WaitingRoomView: View {
 
                 if let message = viewModel.errorMessage {
                     VStack(alignment: .leading, spacing: AppSpacing.small) {
-                        Text(message)
+                        Text(L(message))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appError)
                         if !viewModel.shouldReturnToPlay {
-                            Button("Try again") { viewModel.retry() }
+                            Button(L("Try again")) { viewModel.retry() }
                                 .font(.appFootnote.weight(.semibold))
                         }
                     }
@@ -78,7 +78,7 @@ struct WaitingRoomView: View {
                         await viewModel.imReady()
                     }
                 }
-                Text("Waiting for the host to start the challenge")
+                Text(L("Waiting for the host to start the challenge"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
             }
@@ -86,7 +86,7 @@ struct WaitingRoomView: View {
             .padding(.bottom, AppSpacing.medium)
         }
         .appScreenBackground()
-        .appNavigationBar("Waiting Room")
+        .appNavigationBar(L("Waiting Room"))
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
@@ -96,19 +96,19 @@ struct WaitingRoomView: View {
                 }
             }
         }
-        .confirmationDialog("Leave this waiting room?", isPresented: $showLeaveAlert, titleVisibility: .visible) {
-            Button("Stay", role: .cancel) { }
-            Button("Leave", role: .destructive) {
+        .confirmationDialog(L("Leave this waiting room?"), isPresented: $showLeaveAlert, titleVisibility: .visible) {
+            Button(L("Stay"), role: .cancel) { }
+            Button(L("Leave"), role: .destructive) {
                 Task {
                     await viewModel.leaveRoom()
                     onReturnToPlay()
                 }
             }
         } message: {
-            Text("You will be removed from the player list.")
+            Text(L("You will be removed from the player list."))
         }
-        .alert("Challenge unavailable", isPresented: $showDeletedAlert) {
-            Button("Back to Play", role: .cancel) { onReturnToPlay() }
+        .alert(L("Challenge unavailable"), isPresented: $showDeletedAlert) {
+            Button(L("Back to Play"), role: .cancel) { onReturnToPlay() }
         } message: {
             Text(viewModel.errorMessage ?? "The host deleted this challenge.")
         }
@@ -131,7 +131,7 @@ struct WaitingRoomView: View {
             AppCard {
                 HStack(spacing: AppSpacing.small) {
                     ProgressView()
-                    Text("Loading players...")
+                    Text(L("Loading players..."))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -141,10 +141,10 @@ struct WaitingRoomView: View {
         } else if viewModel.errorMessage != nil && viewModel.participants.isEmpty {
             AppCard {
                 VStack(spacing: AppSpacing.small) {
-                    Text("Couldn't load the players")
+                    Text(L("Couldn't load the players"))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Button("Try again") { viewModel.retry() }
+                    Button(L("Try again")) { viewModel.retry() }
                         .font(.appSubheadline.weight(.semibold))
                 }
                 .frame(maxWidth: .infinity)
@@ -152,7 +152,7 @@ struct WaitingRoomView: View {
             }
         } else if viewModel.participants.isEmpty {
             AppCard {
-                Text("No players have joined yet.")
+                Text(L("No players have joined yet."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .frame(maxWidth: .infinity)

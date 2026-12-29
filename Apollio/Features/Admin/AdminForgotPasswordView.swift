@@ -20,13 +20,13 @@ struct AdminForgotPasswordView: View {
             sendReset: sendReset,
             onEmailSent: { sentTo = $0 }
         )
-        .alert("Check your email", isPresented: Binding(
+        .alert(L("Check your email"), isPresented: Binding(
             get: { sentTo != nil },
             set: { if !$0 { sentTo = nil } }
         )) {
-            Button("OK") { dismiss() }
+            Button(L("OK")) { dismiss() }
         } message: {
-            Text("We sent a password reset link to \(sentTo ?? "your email").")
+            Text("\(L("We sent a password reset link to")) \(sentTo ?? L("your email")).")
         }
     }
 }

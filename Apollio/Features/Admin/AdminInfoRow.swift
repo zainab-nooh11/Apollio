@@ -19,11 +19,11 @@ struct AdminInfoRow: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(L(title))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                 if let subtitle {
-                    Text(subtitle)
+                    Text(L(subtitle))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextPrimary)
                 }
@@ -60,10 +60,10 @@ struct AdminToggleRow: View {
     var body: some View {
         Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(L(title))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(subtitle)
+                Text(L(subtitle))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -79,7 +79,7 @@ struct AdminDangerLabel: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(L(title))
             .font(.appHeadline)
             .foregroundStyle(Color.appError)
             .frame(maxWidth: .infinity, minHeight: 50)

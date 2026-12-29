@@ -25,13 +25,13 @@ struct MyQuizzesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                ScreenHeader(title: "Manage Your Quizzes")
+                ScreenHeader(title: L("Manage Your Quizzes"))
 
-                AppSearchBar(text: $viewModel.searchText, placeholder: "Search quizzes")
+                AppSearchBar(text: $viewModel.searchText, placeholder: L("Search quizzes"))
 
-                Picker("Show", selection: $viewModel.filter) {
+                Picker(L("Show"), selection: $viewModel.filter) {
                     ForEach(MyQuizzesViewModel.Filter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+                        Text(L(filter.title)).tag(filter)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -50,7 +50,7 @@ struct MyQuizzesView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .appScreenBackground()
-        .appNavigationBar("My Quizzes")
+        .appNavigationBar(L("My Quizzes"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 sortMenu
@@ -74,16 +74,16 @@ struct MyQuizzesView: View {
 
     private var sortMenu: some View {
         Menu {
-            Picker("Sort by", selection: $viewModel.sort) {
+            Picker(L("Sort by"), selection: $viewModel.sort) {
                 ForEach(MyQuizzesViewModel.Sort.allCases) { sort in
-                    Text(sort.title).tag(sort)
+                    Text(L(sort.title)).tag(sort)
                 }
             }
         } label: {
             Image(systemName: "arrow.up.arrow.down")
         }
         .tint(Color.primary)
-        .accessibilityLabel("Sort quizzes")
+        .accessibilityLabel(L("Sort quizzes"))
     }
 
     // MARK: List
@@ -97,7 +97,7 @@ struct MyQuizzesView: View {
                 .padding(.top, AppSpacing.extraLarge)
         } else if let message = viewModel.errorMessage, !viewModel.hasLoaded {
             EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load quizzes",
-                           message: message, actionTitle: "Try Again") {
+                           message: message, actionTitle: L("Try Again")) {
                 Task { await viewModel.load() }
             }
             .frame(maxWidth: .infinity)
@@ -210,7 +210,7 @@ struct QuizStatusLabel: View {
     }
 
     var body: some View {
-        Text(title)
+        Text(L(title))
             .font(.appFootnote.weight(.medium))
             .foregroundStyle(color)
     }

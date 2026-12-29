@@ -23,8 +23,8 @@ struct GenerateWithAIView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: "Create with AI assist",
-                    subtitle: "Use a topic or paste your own notes."
+                    title: L("Create with AI assist"),
+                    subtitle: L("Use a topic or paste your own notes.")
                 )
 
                 if let message = viewModel.errorMessage {
@@ -35,7 +35,7 @@ struct GenerateWithAIView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: "Generate questions", isEnabled: !viewModel.isGenerating) {
+            PrimaryButton(title: L("Generate questions"), isEnabled: !viewModel.isGenerating) {
                 Task { await viewModel.generate() }
             }
             .padding(.horizontal, AppSpacing.large)
@@ -44,10 +44,10 @@ struct GenerateWithAIView: View {
             .frame(maxWidth: AppLayout.maxFormWidth)
             .frame(maxWidth: .infinity)
         }
-        .loadingOverlay(viewModel.isGenerating, message: "Generating questions…")
+        .loadingOverlay(viewModel.isGenerating, message: L("Generating questions…"))
         .scrollDismissesKeyboard(.interactively)
         .appScreenBackground()
-        .appNavigationBar("Generate with AI")
+        .appNavigationBar(L("Generate with AI"))
         .navigationDestination(isPresented: $viewModel.goToReview) {
             ReviewGeneratedQuestionsView(viewModel: viewModel, onDone: onDone)
         }
@@ -57,40 +57,40 @@ struct GenerateWithAIView: View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
                 AppTextField(
-                    title: "Topic or prompt",
-                    placeholder: "Enter a topic",
+                    title: L("Topic or prompt"),
+                    placeholder: L("Enter a topic"),
                     text: $viewModel.topic,
                     errorMessage: viewModel.topicError,
                     autocapitalization: .sentences
                 )
 
                 AppTextField(
-                    title: "Paste notes",
-                    placeholder: "Paste notes",
+                    title: L("Paste notes"),
+                    placeholder: L("Paste notes"),
                     text: $viewModel.notes,
                     autocapitalization: .sentences
                 )
 
                 QuizSegmentedControl(
-                    title: "Number of questions",
+                    title: L("Number of questions"),
                     options: GenerateWithAIViewModel.countOptions,
                     selection: $viewModel.count
                 ) { "\($0)" }
 
                 QuizSegmentedControl(
-                    title: "Language",
+                    title: L("Language"),
                     options: GenerateWithAIViewModel.languageOptions,
                     selection: $viewModel.language
                 ) { GenerateWithAIViewModel.languageTitle($0) }
 
                 QuizSegmentedControl(
-                    title: "Difficulty",
+                    title: L("Difficulty"),
                     options: Quiz.Difficulty.allCases,
                     selection: $viewModel.difficulty
                 ) { $0.title }
 
                 QuizSegmentedControl(
-                    title: "Question type",
+                    title: L("Question type"),
                     options: GeneratedQuestionType.allCases,
                     selection: $viewModel.type
                 ) { $0.title }

@@ -32,7 +32,7 @@ struct QuizSummaryView: View {
                 ScreenHeader(title: quiz.title)
 
                 if viewModel.isRemoved {
-                    ErrorBanner(message: "An administrator removed this quiz. You can still delete it.")
+                    ErrorBanner(message: L("An administrator removed this quiz. You can still delete it."))
                 }
 
                 if let message = viewModel.errorMessage {
@@ -53,12 +53,12 @@ struct QuizSummaryView: View {
         .loadingOverlay(viewModel.isWorking, message: viewModel.workingMessage)
         .appToast("Quiz duplicated", isPresented: $viewModel.showsDuplicatedToast)
         .appScreenBackground()
-        .appNavigationBar("Quiz Summary")
+        .appNavigationBar(L("Quiz Summary"))
         // Runs every time the screen appears, so it shows your edits when you come back.
         .task { await viewModel.refresh() }
-        .alert("Delete quiz?", isPresented: $viewModel.showsDeleteConfirm) {
-            Button("Cancel", role: .cancel) { }
-            Button("Delete quiz", role: .destructive) {
+        .alert(L("Delete quiz?"), isPresented: $viewModel.showsDeleteConfirm) {
+            Button(L("Cancel"), role: .cancel) { }
+            Button(L("Delete quiz"), role: .destructive) {
                 Task {
                     if await viewModel.delete() {
                         onDeleted()
@@ -86,7 +86,7 @@ struct QuizSummaryView: View {
                 Text(quiz.title)
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(viewModel.detailsText)
+                Text(L(viewModel.detailsText))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -103,14 +103,14 @@ struct QuizSummaryView: View {
 
     private var statsList: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            StatRow(title: "Total plays", value: "\(quiz.playCount)")
-            StatRow(title: "Questions", value: "\(quiz.questions.count)")
+            StatRow(title: L("Total plays"), value: "\(quiz.playCount)")
+            StatRow(title: L("Questions"), value: "\(quiz.questions.count)")
             // These need challenge results (Feature 4) or a rating feature, which don't exist yet.
-            StatRow(title: "Average score", value: "—")
-            StatRow(title: "Rating", value: "—")
-            StatRow(title: "Hardest question", value: "—")
+            StatRow(title: L("Average score"), value: "—")
+            StatRow(title: L("Rating"), value: "—")
+            StatRow(title: L("Hardest question"), value: "—")
 
-            Text("Average score, rating and hardest question will appear once players finish challenges with this quiz.")
+            Text(L("Average score, rating and hardest question will appear once players finish challenges with this quiz."))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
         }
@@ -125,14 +125,14 @@ struct QuizSummaryView: View {
                     // Opens the creator screens filled with this quiz. Saving updates it.
                     QuizDetailsView(draft: QuizDraft(quiz: quiz))
                 } label: {
-                    buttonLabel("Edit quiz")
+                    buttonLabel(L("Edit quiz"))
                 }
                 .buttonStyle(.plain)
 
                 NavigationLink {
                     ShareQuizView(quiz: quiz, quizService: services.quizzes)
                 } label: {
-                    Text("Share quiz")
+                    Text(L("Share quiz"))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appPrimaryButtonText)
                         .frame(maxWidth: .infinity, minHeight: 50)
@@ -141,7 +141,7 @@ struct QuizSummaryView: View {
                 }
                 .buttonStyle(.plain)
 
-                SecondaryButton(title: "Duplicate", isEnabled: !viewModel.isWorking) {
+                SecondaryButton(title: L("Duplicate"), isEnabled: !viewModel.isWorking) {
                     Task { await viewModel.duplicate() }
                 }
             }
@@ -149,7 +149,7 @@ struct QuizSummaryView: View {
             Button {
                 viewModel.showsDeleteConfirm = true
             } label: {
-                Text("Delete quiz")
+                Text(L("Delete quiz"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appError)
                     .frame(maxWidth: .infinity, minHeight: 50)
@@ -162,7 +162,7 @@ struct QuizSummaryView: View {
 
     /// Same look as SecondaryButton, for links that open another screen.
     private func buttonLabel(_ title: String) -> some View {
-        Text(title)
+        Text(L(title))
             .font(.appHeadline)
             .foregroundStyle(Color.brandBlueText)
             .frame(maxWidth: .infinity, minHeight: 50)
@@ -178,7 +178,7 @@ private struct StatRow: View {
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(L(title))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextPrimary)
             Spacer()

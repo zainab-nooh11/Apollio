@@ -210,7 +210,7 @@ private struct PlayerPickerField<Choice: SettingsChoice>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(L(title))
                 .font(.appSubheadline.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
 

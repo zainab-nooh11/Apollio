@@ -36,9 +36,9 @@ struct LiveQuestionView: View {
             case .failed:
                 EmptyStateView(
                     systemImage: "wifi.exclamationmark",
-                    title: "Couldn't load the questions",
-                    message: "Check your connection and try again.",
-                    actionTitle: "Try again",
+                    title: L("Couldn't load the questions"),
+                    message: L("Check your connection and try again."),
+                    actionTitle: L("Try again"),
                     action: {
                         Task { await viewModel.retry() }
                     }
@@ -56,7 +56,7 @@ struct LiveQuestionView: View {
             ToolbarItem(placement: .topBarLeading) {
                 ToolbarIconButton(
                     systemImage: "chevron.left",
-                    label: "Leave challenge"
+                    label: L("Leave challenge")
                 ) {
                     showLeaveAlert = true
                 }
@@ -67,16 +67,16 @@ struct LiveQuestionView: View {
             "Are you sure you want to leave the challenge?",
             isPresented: $showLeaveAlert
         ) {
-            Button("Cancel", role: .cancel) {}
+            Button(L("Cancel"), role: .cancel) {}
 
-            Button("Leave", role: .destructive) {
+            Button(L("Leave"), role: .destructive) {
                 Task {
                     await viewModel.leave()
                     onLeave()
                 }
             }
         } message: {
-            Text("Your progress will be saved.")
+            Text(L("Your progress will be saved."))
         }
         .task {
             await viewModel.load()
@@ -118,11 +118,11 @@ struct LiveQuestionView: View {
                         Spacer()
 
                         if viewModel.hasTimeLimit {
-                            Text(viewModel.timerText)
+                            Text(L(viewModel.timerText))
                                 .font(.appSubheadline.weight(.semibold).monospacedDigit())
                                 .foregroundStyle(viewModel.isTimeWarning ? Color.appError : Color.appTextPrimary)
                         } else {
-                            Text("No time limit")
+                            Text(L("No time limit"))
                                 .font(.appFootnote)
                                 .foregroundStyle(Color.appTextSecondary)
                         }
@@ -150,7 +150,7 @@ struct LiveQuestionView: View {
                     }
 
                     if viewModel.isTimeWarning {
-                        Label("Only a few seconds left!", systemImage: "timer")
+                        Label(L("Only a few seconds left!"), systemImage: "timer")
                             .font(.appFootnote.weight(.semibold))
                             .foregroundStyle(Color.appError)
                     }
@@ -170,7 +170,7 @@ struct LiveQuestionView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if viewModel.phase == .finished {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                Text("Challenge finished")
+                Text(L("Challenge finished"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
                 Text(viewModel.errorMessage ?? "Your final result isn't available yet.")
@@ -189,7 +189,7 @@ struct LiveQuestionView: View {
     /// The shared standings (Core/Components/StandingsList.swift), with the player's row highlighted.
     private var standingsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
-            Text(viewModel.standingsTitle)
+            Text(L(viewModel.standingsTitle))
                 .font(.appTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -230,7 +230,7 @@ struct LiveQuestionView: View {
                         .fill(Color.appFieldFill)
                 )
 
-                Text(text)
+                Text(L(text))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
 
@@ -281,12 +281,12 @@ struct LiveQuestionView: View {
         switch viewModel.phase {
 
         case .waiting:
-            Text("Waiting for the host...")
+            Text(L("Waiting for the host..."))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
 
         case .answering:
-            Text("Choose your answer")
+            Text(L("Choose your answer"))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
 
@@ -296,12 +296,12 @@ struct LiveQuestionView: View {
                     .font(.appHeadline)
                     .foregroundStyle(viewModel.didTimeOut ? Color.appError : Color.brandGreen)
 
-                Text("Waiting for the host to reveal the answer.")
+                Text(L("Waiting for the host to reveal the answer."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
 
                 if viewModel.submitFailed {
-                    Button("Try again") {
+                    Button(L("Try again")) {
                         viewModel.retrySubmit()
                     }
                     .foregroundStyle(Color.appError)
@@ -317,7 +317,7 @@ struct LiveQuestionView: View {
                         .font(.appHeadline)
                         .foregroundStyle(isCorrect ? Color.brandGreen : Color.appError)
                 } else if viewModel.answerWasRejected {
-                    Text("Your answer wasn't accepted.")
+                    Text(L("Your answer wasn't accepted."))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appError)
                 } else {
@@ -327,7 +327,7 @@ struct LiveQuestionView: View {
                         .foregroundStyle(Color.appError)
                 }
 
-                Text(viewModel.isSavingResult ? "Saving your result…" : "Waiting for the host to continue.")
+                Text(viewModel.isSavingResult ? L("Saving your result…") : L("Waiting for the host to continue."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -337,7 +337,7 @@ struct LiveQuestionView: View {
 
         case .finished:
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                Text("Challenge finished")
+                Text(L("Challenge finished"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
                 Text(viewModel.errorMessage ?? "Your final result isn't available yet. Please contact the host if this continues.")
@@ -351,7 +351,7 @@ struct LiveQuestionView: View {
     private var savingResult: some View {
         HStack(spacing: AppSpacing.small) {
             ProgressView()
-            Text("Saving your result…")
+            Text(L("Saving your result…"))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
         }
@@ -364,7 +364,7 @@ struct LiveQuestionView: View {
         VStack(spacing: AppSpacing.medium) {
             ProgressView()
 
-            Text("Waiting for the host to open the question...")
+            Text(L("Waiting for the host to open the question..."))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
         }

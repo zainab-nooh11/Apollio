@@ -23,7 +23,7 @@ struct UserDetailView: View {
                 if let user = viewModel.user {
                     profile(for: user)
                 } else if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load this user. Go back and try again.")
+                    ErrorBanner(message: L("Couldn't load this user. Go back and try again."))
                 } else {
                     ProgressView().padding(.top, AppSpacing.extraLarge)
                 }
@@ -36,40 +36,40 @@ struct UserDetailView: View {
             .readableContentWidth()
         }
         .appScreenBackground()
-        .appNavigationBar("User Details")
+        .appNavigationBar(L("User Details"))
         .task { await viewModel.load() }
         // Warning message alert (Figma: WarnUserAlert)
-        .alert("Warning Message", isPresented: $viewModel.isShowingWarnAlert) {
-            TextField("Message", text: $viewModel.warningMessage)
-            Button("Cancel", role: .cancel) { viewModel.cancelWarning() }
-            Button("Send") { Task { await viewModel.sendWarning() } }
+        .alert(L("Warning Message"), isPresented: $viewModel.isShowingWarnAlert) {
+            TextField(L("Message"), text: $viewModel.warningMessage)
+            Button(L("Cancel"), role: .cancel) { viewModel.cancelWarning() }
+            Button(L("Send")) { Task { await viewModel.sendWarning() } }
         } message: {
             Text(viewModel.warnError ?? "Write a warning message for the user")
         }
         // "Warning sent", "User suspended"...
-        .alert("Done", isPresented: Binding(
+        .alert(L("Done"), isPresented: Binding(
             get: { viewModel.infoMessage != nil },
             set: { if !$0 { viewModel.infoMessage = nil } }
         )) {
-            Button("OK") {}
+            Button(L("OK")) {}
         } message: {
             Text(viewModel.infoMessage ?? "")
         }
         // Suspend: the player gets a message and can't play or create quizzes until unsuspended.
-        .alert("Suspend this player?", isPresented: $viewModel.isShowingSuspendAlert) {
-            TextField("Reason (optional)", text: $viewModel.suspendReason)
-            Button("Cancel", role: .cancel) {}
-            Button("Suspend") { Task { await viewModel.suspend() } }
+        .alert(L("Suspend this player?"), isPresented: $viewModel.isShowingSuspendAlert) {
+            TextField(L("Reason (optional)"), text: $viewModel.suspendReason)
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Suspend")) { Task { await viewModel.suspend() } }
         } message: {
-            Text("They get a message. They can't play or create quizzes until you unsuspend them.")
+            Text(L("They get a message. They can't play or create quizzes until you unsuspend them."))
         }
         // Remove: the player gets an email, because the account is gone.
-        .alert("Remove this account?", isPresented: $viewModel.isShowingRemoveAlert) {
-            TextField("Reason (optional)", text: $viewModel.removeReason)
-            Button("Cancel", role: .cancel) {}
-            Button("Remove Account", role: .destructive) { Task { await viewModel.removeAccount() } }
+        .alert(L("Remove this account?"), isPresented: $viewModel.isShowingRemoveAlert) {
+            TextField(L("Reason (optional)"), text: $viewModel.removeReason)
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Remove Account"), role: .destructive) { Task { await viewModel.removeAccount() } }
         } message: {
-            Text("The account is removed for good and the player gets an email. This can't be undone.")
+            Text(L("The account is removed for good and the player gets an email. This can't be undone."))
         }
         .onChange(of: viewModel.didRemove) { _, removed in
             if removed { dismiss() }
@@ -96,9 +96,9 @@ struct UserDetailView: View {
         }
 
         HStack(spacing: AppSpacing.small) {
-            AdminStatTile(value: user.level, title: "Level")
-            AdminStatTile(value: user.challengesMade, title: "Challenges made")
-            AdminStatTile(value: user.reports, title: "Reports")
+            AdminStatTile(value: user.level, title: L("Level"))
+            AdminStatTile(value: user.challengesMade, title: L("Challenges made"))
+            AdminStatTile(value: user.reports, title: L("Reports"))
         }
         .fixedSize(horizontal: false, vertical: true)
 
@@ -106,25 +106,25 @@ struct UserDetailView: View {
             .padding(.top, AppSpacing.small)
 
         AdminListCard {
-            InfoRow(title: "Username", value: masked("@\(user.username)"))
+            InfoRow(title: L("Username"), value: masked("@\(user.username)"))
             AdminRowDivider()
-            InfoRow(title: "Joined", value: user.joined.formatted(.dateTime.day().month(.abbreviated).year()))
+            InfoRow(title: L("Joined"), value: user.joined.formatted(.dateTime.day().month(.abbreviated).year()))
         }
 
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Warn User") { viewModel.beginWarning() }
+            PrimaryButton(title: L("Warn User")) { viewModel.beginWarning() }
 
             if user.status == .suspended {
-                SecondaryButton(title: "Unsuspend User") {
+                SecondaryButton(title: L("Unsuspend User")) {
                     Task { await viewModel.unsuspend() }
                 }
             } else {
-                SecondaryButton(title: "Suspend User") {
+                SecondaryButton(title: L("Suspend User")) {
                     viewModel.beginSuspend()
                 }
             }
 
-            AdminDangerButton(title: "Remove Account", isLoading: viewModel.isWorking) {
+            AdminDangerButton(title: L("Remove Account"), isLoading: viewModel.isWorking) {
                 viewModel.beginRemove()
             }
         }
@@ -137,7 +137,7 @@ private struct InfoRow: View {
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(L(title))
                 .font(.appBody)
                 .foregroundStyle(Color.appTextPrimary)
             Spacer()

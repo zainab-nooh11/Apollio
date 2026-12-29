@@ -25,7 +25,7 @@ struct HostLiveView: View {
             VStack(alignment: .leading, spacing: AppSpacing.large) {
                 switch viewModel.loadState {
                 case .loading:
-                    ProgressView("Loading questions…")
+                    ProgressView(L("Loading questions…"))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, AppSpacing.extraLarge)
                 case .failed(let message):
@@ -48,22 +48,22 @@ struct HostLiveView: View {
             if viewModel.loadState == .ready, viewModel.isRevealed { nextBar }
         }
         .appScreenBackground()
-        .appNavigationBar("Live Challenge")
+        .appNavigationBar(L("Live Challenge"))
         // The game keeps running without the host's screen, so leaving is done with End Challenge.
         .navigationBarBackButtonHidden(true)
         .task { await viewModel.run() }
         .onChange(of: viewModel.finishedChallenge) { _, finished in
             if let finished { navigator.replaceTop(with: .results(finished)) }
         }
-        .confirmationDialog("End this challenge?", isPresented: $viewModel.confirmsEnd, titleVisibility: .visible) {
-            Button("End Challenge", role: .destructive) { Task { await viewModel.end() } }
+        .confirmationDialog(L("End this challenge?"), isPresented: $viewModel.confirmsEnd, titleVisibility: .visible) {
+            Button(L("End Challenge"), role: .destructive) { Task { await viewModel.end() } }
         } message: {
-            Text(viewModel.endSummary)
+            Text(L(viewModel.endSummary))
         }
-        .confirmationDialog("Close this question?", isPresented: $viewModel.confirmsClose, titleVisibility: .visible) {
-            Button("Close Question", role: .destructive) { Task { await viewModel.closeNow() } }
+        .confirmationDialog(L("Close this question?"), isPresented: $viewModel.confirmsClose, titleVisibility: .visible) {
+            Button(L("Close Question"), role: .destructive) { Task { await viewModel.closeNow() } }
         } message: {
-            Text(viewModel.closeSummary)
+            Text(L(viewModel.closeSummary))
         }
     }
 
@@ -76,7 +76,7 @@ struct HostLiveView: View {
         if let message = viewModel.errorMessage {
             VStack(spacing: AppSpacing.small) {
                 ErrorBanner(message: message)
-                SecondaryButton(title: "Try Again") { viewModel.retry() }
+                SecondaryButton(title: L("Try Again")) { viewModel.retry() }
             }
             .transition(.opacity)
         }
@@ -84,7 +84,7 @@ struct HostLiveView: View {
         if let question = viewModel.currentQuestion, viewModel.phase != .notStarted {
             questionSection(question)
         } else {
-            ProgressView("Starting the first question…")
+            ProgressView(L("Starting the first question…"))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, AppSpacing.large)
         }
@@ -109,7 +109,7 @@ struct HostLiveView: View {
                 .lineLimit(2)
                 .accessibilityAddTraits(.isHeader)
             HStack(alignment: .firstTextBaseline) {
-                Text(viewModel.progressText)
+                Text(L(viewModel.progressText))
                     .font(.appCaption)
                     .foregroundStyle(Color.brandBlueText)
                 Spacer(minLength: AppSpacing.small)
@@ -120,7 +120,7 @@ struct HostLiveView: View {
                         .contentTransition(.numericText(countsDown: true))
                         .accessibilityLabel("\(viewModel.secondsLeft ?? 0) seconds left")
                 } else {
-                    Text("No time limit")
+                    Text(L("No time limit"))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -157,7 +157,7 @@ struct HostLiveView: View {
             }
 
             VStack(spacing: 2) {
-                Text(viewModel.answeredText)
+                Text(L(viewModel.answeredText))
                     .font(.appSubheadline.monospacedDigit())
                     .foregroundStyle(Color.appTextPrimary)
                     .contentTransition(.numericText())
@@ -177,13 +177,13 @@ struct HostLiveView: View {
         switch viewModel.phase {
         case .answering:
             if viewModel.canCloseManually {
-                SecondaryButton(title: "Close Question", isEnabled: !viewModel.isWorking) {
+                SecondaryButton(title: L("Close Question"), isEnabled: !viewModel.isWorking) {
                     Task { await viewModel.requestClose() }
                 }
             }
         case .closed:
             if viewModel.errorMessage == nil {
-                ProgressView("Scoring answers…")
+                ProgressView(L("Scoring answers…"))
                     .frame(maxWidth: .infinity)
             }
         case .revealed, .notStarted, .finished:
@@ -217,7 +217,7 @@ struct HostLiveView: View {
             viewModel.confirmsEnd = true
         } label: {
             ZStack {
-                Text("End Challenge").opacity(viewModel.isEnding ? 0 : 1)
+                Text(L("End Challenge")).opacity(viewModel.isEnding ? 0 : 1)
                 if viewModel.isEnding { ProgressView() }
             }
             .font(.appHeadline)
@@ -235,10 +235,10 @@ struct HostLiveView: View {
         VStack(spacing: AppSpacing.medium) {
             EmptyStateView(systemImage: "exclamationmark.triangle", title: "Can't continue", message: message)
             if viewModel.challenge.status == .live, !viewModel.isDeleted {
-                SecondaryButton(title: "Try Again") { viewModel.retry() }
+                SecondaryButton(title: L("Try Again")) { viewModel.retry() }
                 endButton
             }
-            SecondaryButton(title: "Back to My Challenges") { navigator.returnToMyChallenges() }
+            SecondaryButton(title: L("Back to My Challenges")) { navigator.returnToMyChallenges() }
         }
         .frame(maxWidth: .infinity)
     }
@@ -259,7 +259,7 @@ private struct HostOptionRow: View {
                 .foregroundStyle(isCorrect ? Color.appOnAccent : Color.appTextPrimary)
                 .frame(width: 28, height: 28)
                 .background(RoundedRectangle(cornerRadius: 8).fill(isCorrect ? Color.brandGreen : Color.appFieldFill))
-            Text(text)
+            Text(L(text))
                 .font(.appBody)
                 .foregroundStyle(Color.appTextPrimary)
                 .fixedSize(horizontal: false, vertical: true)

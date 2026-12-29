@@ -19,7 +19,7 @@ struct ReviewGeneratedQuestionsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: "Review generated questions",
+                    title: L("Review generated questions"),
                     subtitle: "\(questions.count) generated · Add, edit, delete or redo each one."
                 )
 
@@ -27,13 +27,13 @@ struct ReviewGeneratedQuestionsView: View {
                     ErrorBanner(message: message)
                 }
 
-                Text("AI can make mistakes. Check each question and answer before adding it.")
+                Text(L("AI can make mistakes. Check each question and answer before adding it."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
 
                 if questions.isEmpty {
                     EmptyStateView(systemImage: "sparkles", title: "No questions left",
-                                   message: "Go back and generate a new set.")
+                                   message: L("Go back and generate a new set."))
                         .frame(maxWidth: .infinity)
                 } else {
                     ForEach(Array(questions.enumerated()), id: \.element.id) { index, question in
@@ -66,7 +66,7 @@ struct ReviewGeneratedQuestionsView: View {
             .frame(maxWidth: .infinity)
         }
         .appScreenBackground()
-        .appNavigationBar("AI Assist")
+        .appNavigationBar(L("AI Assist"))
     }
 
     private var continueTitle: String {
@@ -110,7 +110,7 @@ private struct GeneratedQuestionCard<EditDestination: View>: View {
                     if isRedoing {
                         ProgressView()
                     } else {
-                        Text("Ready")
+                        Text(L("Ready"))
                             .font(.caption.weight(.medium))
                             .foregroundStyle(Color.appTextSecondary)
                             .padding(.horizontal, 8)
@@ -150,7 +150,7 @@ private struct GeneratedQuestionCard<EditDestination: View>: View {
     }
 
     private func chip(_ title: String, text: Color, fill: Color, bordered: Bool) -> some View {
-        Text(title)
+        Text(L(title))
             .font(.appFootnote.weight(.semibold))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity, minHeight: 34)

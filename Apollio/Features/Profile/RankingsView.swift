@@ -25,14 +25,14 @@ struct RankingsView: View {
                             ErrorBanner(message: message)
                         }
                         if let mine = viewModel.myPosition {
-                            HostSectionTitle(title: "Your position")
+                            HostSectionTitle(title: L("Your position"))
                             StandingsList(rankings: [mine], currentPlayerID: mine.id)
                         } else if session.currentUser?.xp == 0 {
-                            Text("Finish a challenge to earn XP and join the rankings.")
+                            Text(L("Finish a challenge to earn XP and join the rankings."))
                                 .font(.appSubheadline)
                                 .foregroundStyle(Color.appTextSecondary)
                         }
-                        HostSectionTitle(title: "Top players")
+                        HostSectionTitle(title: L("Top players"))
                         StandingsList(rankings: players, currentPlayerID: session.currentUser?.id)
                     }
                     .padding(.horizontal, AppSpacing.large)
@@ -46,18 +46,18 @@ struct RankingsView: View {
             if let players = viewModel.players {
                 if players.isEmpty {
                     EmptyStateView(systemImage: "trophy", title: "No rankings yet",
-                                   message: "Finish a challenge to earn XP and be the first on the list.")
+                                   message: L("Finish a challenge to earn XP and be the first on the list."))
                 }
             } else if let message = viewModel.errorMessage {
                 EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load", message: message,
-                               actionTitle: "Try Again") { Task { await load() } }
+                               actionTitle: L("Try Again")) { Task { await load() } }
             } else {
                 ProgressView()
             }
         }
         .refreshable { await load() }
         .appScreenBackground()
-        .appNavigationBar("Rankings")
+        .appNavigationBar(L("Rankings"))
         .task { await load() }
     }
 

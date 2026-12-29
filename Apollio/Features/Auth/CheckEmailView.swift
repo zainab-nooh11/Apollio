@@ -36,7 +36,7 @@ struct CheckEmailView: View {
 
                     resendButton
 
-                    AppLinkButton(title: "Back to login", action: onBackToLogin)
+                    AppLinkButton(title: L("Back to login"), action: onBackToLogin)
                 }
 
                 Spacer(minLength: 0)
@@ -44,7 +44,7 @@ struct CheckEmailView: View {
             .animation(.easeOut(duration: 0.2), value: viewModel.resendError)
         }
         .appScreenBackground()
-        .appNavigationBar("Check Email")
+        .appNavigationBar(L("Check Email"))
         .appToast("Email resent", isPresented: $viewModel.showsResentToast)
     }
 
@@ -58,7 +58,7 @@ struct CheckEmailView: View {
                 .appCardShadow()
                 .accessibilityHidden(true)
 
-            Text("Check your email")
+            Text(L("Check your email"))
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -67,7 +67,7 @@ struct CheckEmailView: View {
                 .font(.appBody)
                 .foregroundStyle(Color.appTextPrimary)
 
-            Text("Didn't get it? Check your spam folder or resend the email.")
+            Text(L("Didn't get it? Check your spam folder or resend the email."))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
         }

@@ -21,14 +21,14 @@ struct CategoryFormView: View {
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load this category. Go back and try again.")
+                    ErrorBanner(message: L("Couldn't load this category. Go back and try again."))
                 }
 
                 AppCard {
                     VStack(spacing: AppSpacing.medium) {
                         AppTextField(
-                            title: "Name",
-                            placeholder: "Enter name of category",
+                            title: L("Name"),
+                            placeholder: L("Enter name of category"),
                             text: $viewModel.name,
                             errorMessage: viewModel.nameError,
                             autocapitalization: .words
@@ -36,8 +36,8 @@ struct CategoryFormView: View {
                         .onChange(of: viewModel.name) { viewModel.nameError = nil }
 
                         AppTextField(
-                            title: "Description",
-                            placeholder: "Enter description",
+                            title: L("Description"),
+                            placeholder: L("Enter description"),
                             text: $viewModel.descriptionText,
                             autocapitalization: .sentences
                         )
@@ -45,7 +45,7 @@ struct CategoryFormView: View {
                 }
 
                 AppCard {
-                    Toggle("Visible to creators", isOn: $viewModel.isVisibleToCreators)
+                    Toggle(L("Visible to creators"), isOn: $viewModel.isVisibleToCreators)
                         .font(.appBody)
                         .foregroundStyle(Color.appTextPrimary)
                         .tint(Color.brandGreen)
@@ -74,12 +74,12 @@ struct CategoryFormView: View {
         .appScreenBackground()
         .appNavigationBar(viewModel.screenTitle)
         .task { await viewModel.load() }
-        .confirmationDialog("Delete this category?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete Category", role: .destructive) {
+        .confirmationDialog(L("Delete this category?"), isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
+            Button(L("Delete Category"), role: .destructive) {
                 Task { await viewModel.deleteCategory() }
             }
         } message: {
-            Text(viewModel.deleteNote)
+            Text(L(viewModel.deleteNote))
         }
         .onChange(of: viewModel.didFinish) { _, finished in
             if finished { dismiss() }
@@ -89,7 +89,7 @@ struct CategoryFormView: View {
     // MARK: Pieces
 
     private var saveButton: some View {
-        PrimaryButton(title: "Save Changes", isLoading: viewModel.isWorking) {
+        PrimaryButton(title: L("Save Changes"), isLoading: viewModel.isWorking) {
             Task { await viewModel.save() }
         }
     }
@@ -101,19 +101,19 @@ struct CategoryFormView: View {
             .padding(.top, AppSpacing.small)
 
         AdminListCard {
-            AdminInfoRow(title: "Quizzes", value: category.quizCount.formatted())
+            AdminInfoRow(title: L("Quizzes"), value: category.quizCount.formatted())
             AdminRowDivider()
-            AdminInfoRow(title: "Live Challenges", value: category.liveChallengeCount.formatted())
+            AdminInfoRow(title: L("Live Challenges"), value: category.liveChallengeCount.formatted())
         }
 
         VStack(spacing: AppSpacing.small) {
             saveButton
 
-            AdminDangerButton(title: "Delete Category") {
+            AdminDangerButton(title: L("Delete Category")) {
                 viewModel.isConfirmingDelete = true
             }
 
-            Text(viewModel.deleteNote)
+            Text(L(viewModel.deleteNote))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.center)

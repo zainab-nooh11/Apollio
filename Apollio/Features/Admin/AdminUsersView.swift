@@ -19,19 +19,19 @@ struct AdminUsersView: View {
 
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "ADMIN", title: "Search Users")
+                ScreenHeader(eyebrow: L("ADMIN"), title: L("Search Users"))
 
-                AppSearchBar(text: $viewModel.searchText, placeholder: "Search by name or email")
+                AppSearchBar(text: $viewModel.searchText, placeholder: L("Search by name or email"))
 
-                Picker("Show", selection: $viewModel.filter) {
+                Picker(L("Show"), selection: $viewModel.filter) {
                     ForEach(UserFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+                        Text(L(filter.title)).tag(filter)
                     }
                 }
                 .pickerStyle(.segmented)
 
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load the users. Pull down to try again.")
+                    ErrorBanner(message: L("Couldn't load the users. Pull down to try again."))
                 }
 
                 if viewModel.isLoading {
@@ -40,8 +40,8 @@ struct AdminUsersView: View {
                 } else if viewModel.visibleUsers.isEmpty {
                     EmptyStateView(
                         systemImage: "person.crop.circle.badge.questionmark",
-                        title: "No users found",
-                        message: "Try a different search or filter."
+                        title: L("No users found"),
+                        message: L("Try a different search or filter.")
                     )
                 } else {
                     AdminListCard {
@@ -56,7 +56,7 @@ struct AdminUsersView: View {
                         }
                     }
 
-                    Text("Tap a user to view details")
+                    Text(L("Tap a user to view details"))
                         .font(.appBody)
                         .foregroundStyle(Color.appTextSecondary)
                         .padding(.top, AppSpacing.small)
@@ -68,7 +68,7 @@ struct AdminUsersView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await viewModel.load() }
         .appScreenBackground()
-        .appNavigationBar("Users")
+        .appNavigationBar(L("Users"))
         .task { await viewModel.load() }
     }
 }

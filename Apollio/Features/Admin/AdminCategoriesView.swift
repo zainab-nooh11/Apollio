@@ -17,10 +17,10 @@ struct AdminCategoriesView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: "ADMIN", title: "View Categories")
+                ScreenHeader(eyebrow: L("ADMIN"), title: L("View Categories"))
 
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load the categories. Pull down to try again.")
+                    ErrorBanner(message: L("Couldn't load the categories. Pull down to try again."))
                 }
 
                 if viewModel.isLoading {
@@ -29,8 +29,8 @@ struct AdminCategoriesView: View {
                 } else if viewModel.categories.isEmpty {
                     EmptyStateView(
                         systemImage: "tray",
-                        title: "No categories yet",
-                        message: "Add the first category for quiz creators."
+                        title: L("No categories yet"),
+                        message: L("Add the first category for quiz creators.")
                     )
                 } else {
                     AdminListCard {
@@ -52,7 +52,7 @@ struct AdminCategoriesView: View {
         .refreshable { await viewModel.load() }
         .safeAreaInset(edge: .bottom) {
             NavigationLink(value: CategoryFormRoute(categoryID: nil)) {
-                AdminPrimaryLabel(title: "Add Category")
+                AdminPrimaryLabel(title: L("Add Category"))
             }
             .buttonStyle(.plain)
             .padding(.horizontal, AppSpacing.medium)
@@ -60,7 +60,7 @@ struct AdminCategoriesView: View {
             .readableContentWidth()
         }
         .appScreenBackground()
-        .appNavigationBar("Categories")
+        .appNavigationBar(L("Categories"))
         .task { await viewModel.load() }
     }
 }
@@ -85,7 +85,7 @@ private struct CategoryRow: View {
 
             Spacer(minLength: AppSpacing.small)
 
-            Text("Edit")
+            Text(L("Edit"))
                 .font(.appFootnote.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
 
@@ -99,7 +99,7 @@ private struct CategoryRow: View {
         .frame(minHeight: 68)
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Edit this category")
+        .accessibilityHint(L("Edit this category"))
     }
 }
 
