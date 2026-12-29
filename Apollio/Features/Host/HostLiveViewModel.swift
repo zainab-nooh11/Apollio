@@ -130,11 +130,17 @@ final class HostLiveViewModel {
 
     var nextButtonTitle: String { challenge.isOnLastQuestion ? "Finish Challenge" : "Next Question" }
 
+    /// The answer and standings are showing. They stay on screen after the challenge completes, until
+    /// the results open; otherwise the last question would flash up again without them.
+    var isRevealed: Bool {
+        phase == .revealed || (phase == .finished && challenge.revealedAnswerIndex != nil)
+    }
+
     /// Only questions without a time limit can be closed by the host. Timed ones close by themselves.
     var canCloseManually: Bool { phase == .answering && challenge.secondsPerQuestion == nil }
 
     /// The last question's results are showing: Finish Challenge ends the game, so End Challenge is hidden.
-    var isReadyToFinish: Bool { phase == .revealed && challenge.isOnLastQuestion }
+    var isReadyToFinish: Bool { isRevealed && challenge.isOnLastQuestion }
 
     /// Shown in the end confirmation.
     var endSummary: String {

@@ -6427,16 +6427,6 @@
         }
       }
     },
-    "The correct answer is highlighted above." : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الإجابة الصحيحة موضّحة بالأعلى."
-          }
-        }
-      }
-    },
     "The email or password is incorrect." : {
       "extractionState" : "stale",
       "localizations" : {

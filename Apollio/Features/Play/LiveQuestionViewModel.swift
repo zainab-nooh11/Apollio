@@ -99,7 +99,7 @@ final class LiveQuestionViewModel {
     /// How the host scored this player's answer, saved together with the revealed answer.
     /// Not worked out from `selected`: a tapped answer may not have been accepted.
     private var scoredOutcome: PlayerStanding.Outcome? {
-        guard phase == .revealed else { return nil }
+        guard isRevealed else { return nil }
         return currentChallenge.standings?[playerID]?.lastOutcome
     }
 
@@ -114,12 +114,18 @@ final class LiveQuestionViewModel {
 
     /// The player chose an answer, but it wasn't accepted (for example, it was sent too late).
     var answerWasRejected: Bool {
-        phase == .revealed && selected != nil && selectedAnswerIsCorrect == nil
+        isRevealed && selected != nil && selectedAnswerIsCorrect == nil
     }
 
     /// The result is ready and the player's XP is being added, before the result screen opens.
     var isSavingResult: Bool {
         phase == .finished && finalResult != nil
+    }
+
+    /// The answer and standings are showing. They stay on screen after the host finishes, until
+    /// the result screen opens; otherwise the last question would flash up again without them.
+    var isRevealed: Bool {
+        phase == .revealed || (phase == .finished && revealedAnswerIndex != nil)
     }
 
     var revealedAnswerIndex: Int? {

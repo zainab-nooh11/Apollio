@@ -550,7 +550,6 @@ enum ArabicStrings {
         "Players will be taken directly to results.": "سيتم نقل اللاعبين مباشرة إلى النتائج.",
         "Close this question?": "هل تريد إغلاق هذا السؤال؟",
         "correct answer": "إجابة صحيحة",
-        "The correct answer is highlighted above.": "الإجابة الصحيحة موضّحة بالأعلى.",
         "Your progress will be saved.": "سيتم حفظ تقدمك.",
         "My Quizzes": "اختباراتي",
         "My quizzes": "اختباراتي",

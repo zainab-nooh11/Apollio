@@ -45,7 +45,7 @@ struct HostLiveView: View {
         .onChange(of: viewModel.questionIndex) { scrollPosition.scrollTo(edge: .top) }
         // A bar, so it's always in reach below the standings without covering them.
         .safeAreaBar(edge: .bottom) {
-            if viewModel.loadState == .ready, viewModel.phase == .revealed { nextBar }
+            if viewModel.loadState == .ready, viewModel.isRevealed { nextBar }
         }
         .appScreenBackground()
         .appNavigationBar("Live Challenge")
@@ -91,7 +91,7 @@ struct HostLiveView: View {
 
         controls
 
-        if viewModel.phase == .revealed {
+        if viewModel.isRevealed {
             standingsSection
         }
 
@@ -151,7 +151,7 @@ struct HostLiveView: View {
                         letter: String(UnicodeScalar(UInt8(65 + index))),
                         text: option,
                         isCorrect: index == question.correctIndex,
-                        pickCount: viewModel.phase == .revealed ? viewModel.pickCount(for: index) : nil
+                        pickCount: viewModel.isRevealed ? viewModel.pickCount(for: index) : nil
                     )
                 }
             }
@@ -193,7 +193,8 @@ struct HostLiveView: View {
 
     /// "Next Question" or "Finish Challenge", when the host is ready.
     private var nextBar: some View {
-        PrimaryButton(title: viewModel.nextButtonTitle, isLoading: viewModel.isWorking) {
+        PrimaryButton(title: viewModel.nextButtonTitle,
+                      isLoading: viewModel.isWorking || viewModel.phase == .finished) {
             Task { await viewModel.next() }
         }
         .padding(.horizontal, AppSpacing.large)
