@@ -72,7 +72,6 @@ enum ArabicStrings {
         "your email": "بريدك الإلكتروني",
         "An administrator removed a challenge. It isn't counted in the progress or the leaderboard.": "حذف أحد المشرفين تحديًا. لا يُحتسب في التقدم أو لوحة المتصدرين.",
         "Back to My Tournaments": "العودة إلى بطولاتي",
-        "Back to Play": "العودة إلى اللعب",
         "Challenge finished": "انتهى التحدي",
         "Challenge unavailable": "التحدي غير متاح",
         "Choose 2 or 3 challenges": "اختر تحديين أو 3 تحديات",
