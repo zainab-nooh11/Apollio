@@ -94,11 +94,19 @@ struct TournamentDetailView: View {
         .appNavigationBar("Tournament")
         .task { await viewModel.refresh() }
         .navigationDestination(item: $playingChallenge) { challenge in
-            ChallengeFlowView(challenge: challenge, service: playService) {
-                playingChallenge = nil
-                Task { await viewModel.refresh() }
-            }
+            ChallengeFlowView(
+                challenge: challenge,
+                service: playService,
+                finishedButtonTitle: "Back to Tournament",
+                onExit: returnToTournament,
+                onFinished: returnToTournament
+            )
         }
+    }
+
+    private func returnToTournament() {
+        playingChallenge = nil
+        Task { await viewModel.refresh() }
     }
 
     private var unavailableCard: some View {

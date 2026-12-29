@@ -10,7 +10,12 @@ struct ChallengeFlowView: View {
 
     let challenge: Challenge
     let service: any PlayService
+    /// The button on the final leaderboard. A tournament goes back to its own page instead.
+    let finishedButtonTitle: String
+    /// Leaving a challenge that hasn't ended (or was removed).
     var onExit: () -> Void
+    /// Leaving the final leaderboard, after the challenge ended.
+    var onFinished: () -> Void
 
     @Environment(SessionManager.self) private var session
     @Environment(AppServices.self) private var services
@@ -21,10 +26,13 @@ struct ChallengeFlowView: View {
 
     private let playerService: any PlayerChallengeService
 
-    init(challenge: Challenge, service: any PlayService, onExit: @escaping () -> Void) {
+    init(challenge: Challenge, service: any PlayService, finishedButtonTitle: String = "Back to Play",
+         onExit: @escaping () -> Void, onFinished: @escaping () -> Void) {
         self.challenge = challenge
         self.service = service
+        self.finishedButtonTitle = finishedButtonTitle
         self.onExit = onExit
+        self.onFinished = onFinished
         self.playerService = PlayDependencies.playerService
         _latestChallenge = State(initialValue: challenge)
     }
@@ -94,7 +102,7 @@ struct ChallengeFlowView: View {
         }
         // Always reachable, however many players are listed.
         .safeAreaBar(edge: .bottom) {
-            PrimaryButton(title: "Leave Challenge", action: onExit)
+            PrimaryButton(title: finishedButtonTitle, action: onFinished)
                 .padding(.horizontal, AppSpacing.large)
                 .padding(.vertical, AppSpacing.small)
         }

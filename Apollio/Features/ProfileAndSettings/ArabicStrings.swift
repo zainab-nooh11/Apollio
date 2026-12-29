@@ -477,6 +477,8 @@ enum ArabicStrings {
         "Scoring answers…": "جارٍ تصحيح الإجابات…",
         "Starting the first question…": "جارٍ بدء السؤال الأول…",
         "Back to My Challenges": "العودة إلى تحدياتي",
+        "Back to Play": "العودة إلى اللعب",
+        "Back to Tournament": "العودة إلى البطولة",
         "You": "أنت",
         "No results available yet.": "لا توجد نتائج بعد.",
         "No player results were recorded for this challenge.": "لم تُسجَّل نتائج للاعبين في هذا التحدي.",
