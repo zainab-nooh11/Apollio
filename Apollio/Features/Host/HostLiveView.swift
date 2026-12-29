@@ -133,17 +133,10 @@ struct HostLiveView: View {
 
     private func questionSection(_ question: Question) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.medium) {
-            VStack(alignment: .leading, spacing: 4) {
-                if !viewModel.challenge.categoryName.isEmpty {
-                    Text(viewModel.challenge.categoryName.uppercased())
-                        .font(.appCaption)
-                        .foregroundStyle(Color.brandBlueText)
-                }
-                Text(question.text)
-                    .font(.title2.bold())
-                    .foregroundStyle(Color.appTextPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(question.text)
+                .font(.title2.bold())
+                .foregroundStyle(Color.appTextPrimary)
+                .fixedSize(horizontal: false, vertical: true)
 
             VStack(spacing: AppSpacing.small + 4) {
                 ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in

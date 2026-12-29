@@ -253,12 +253,12 @@ private struct PlayerPickerField<Choice: SettingsChoice>: View {
             email: "player@apollio.app",
             onLogOut: {},
             changePassword: {
-                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()))
+                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()), eyebrow: nil)
             },
             reportProblem: {
                 ReportProblemView(
                     viewModel: .init(fromEmail: "player@apollio.app", service: MockAdminSettingsService()),
-                    eyebrow: L("PLAYER")
+                    eyebrow: nil
                 )
             },
             deleteAccount: {
@@ -274,12 +274,12 @@ private struct PlayerPickerField<Choice: SettingsChoice>: View {
             email: "player@apollio.app",
             onLogOut: {},
             changePassword: {
-                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()))
+                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()), eyebrow: nil)
             },
             reportProblem: {
                 ReportProblemView(
                     viewModel: .init(fromEmail: "player@apollio.app", service: MockAdminSettingsService()),
-                    eyebrow: L("PLAYER")
+                    eyebrow: nil
                 )
             },
             deleteAccount: {

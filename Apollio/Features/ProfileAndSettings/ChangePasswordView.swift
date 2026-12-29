@@ -13,8 +13,11 @@ struct ChangePasswordView: View {
     @Environment(\.dismiss) private var dismiss
 
     private let onForgotPassword: () -> Void
+    /// Shown on the admin side; the player side passes nil.
+    private let eyebrow: String?
 
-    init(viewModel: ChangePasswordViewModel, onForgotPassword: @escaping () -> Void = {}) {
+    init(viewModel: ChangePasswordViewModel, eyebrow: String? = "SHARED", onForgotPassword: @escaping () -> Void = {}) {
+        self.eyebrow = eyebrow
         _viewModel = State(initialValue: viewModel)
         self.onForgotPassword = onForgotPassword
     }
@@ -24,7 +27,7 @@ struct ChangePasswordView: View {
 
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
-                ScreenHeader(eyebrow: L("SHARED"), title: L("Choose a new password"))
+                ScreenHeader(eyebrow: eyebrow.map(L), title: L("Choose a new password"))
 
                 AppCard {
                     VStack(spacing: AppSpacing.medium) {

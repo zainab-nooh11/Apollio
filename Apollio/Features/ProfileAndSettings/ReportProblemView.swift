@@ -14,10 +14,10 @@ struct ReportProblemView: View {
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var isShowingCamera = false
     @Environment(\.dismiss) private var dismiss
-    /// "ADMIN" on the admin side, "PLAYER" on the player side.
-    private let eyebrow: String
+    /// "ADMIN" on the admin side, nothing on the player side.
+    private let eyebrow: String?
 
-    init(viewModel: ReportProblemViewModel, eyebrow: String = "ADMIN") {
+    init(viewModel: ReportProblemViewModel, eyebrow: String? = "ADMIN") {
         _viewModel = State(initialValue: viewModel)
         self.eyebrow = eyebrow
     }

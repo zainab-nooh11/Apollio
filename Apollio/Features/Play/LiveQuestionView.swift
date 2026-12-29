@@ -131,10 +131,6 @@ struct LiveQuestionView: View {
                     ProgressView(value: viewModel.progress)
                         .tint(Color.appPrimaryButton)
 
-                    Text(viewModel.challenge.category)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.brandBlueText)
-
                     Text(question.text)
                         .font(.appLargeTitle)
                         .foregroundStyle(Color.appTextPrimary)

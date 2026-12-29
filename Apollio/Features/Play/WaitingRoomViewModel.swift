@@ -75,8 +75,10 @@ final class WaitingRoomViewModel {
         meReady ? "Ready!" : "I'm Ready"
     }
 
+    /// "Public · Bahrain History". The ready count is shown above the player list.
     var subtitle: String {
-        "\(readyCount) / \(participants.count) players ready"
+        [L(challenge.isPublic ? "Public" : "Private"), challenge.category]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     // MARK: - Listening
