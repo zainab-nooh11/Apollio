@@ -10,6 +10,8 @@ private struct ResultSummary: View {
     let result: ChallengeResult
     var currentStreak: Int? = nil
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var timeText: String {
         String(format: "%02d:%02d", result.seconds / 60, result.seconds % 60)
     }
@@ -37,12 +39,8 @@ private struct ResultSummary: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color.appTextSecondary)
 
-            HStack(spacing: AppSpacing.small + 2) {
-                StatCard(value: "\(result.correct) / \(result.total)", label: L("Correct answers"))
-                StatCard(value: timeText, label: L("Time taken"))
-                StatCard(value: "+\(result.xp)", label: L("XP earned"))
-            }
-            .padding(.top, AppSpacing.small)
+            statCards
+                .padding(.top, AppSpacing.small)
 
             if let currentStreak {
                 Label("\(currentStreak)-day streak", systemImage: "flame.fill")
@@ -52,6 +50,19 @@ private struct ResultSummary: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Three equal cards, as tall as the tallest one. Stacked at accessibility text sizes.
+    private var statCards: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: AppSpacing.small + 2))
+            : AnyLayout(HStackLayout(spacing: AppSpacing.small + 2))
+        return layout {
+            StatCard(value: "\(result.correct) / \(result.total)", label: "Correct answers")
+            StatCard(value: timeText, label: "Time taken")
+            StatCard(value: "+\(result.xp)", label: "XP earned")
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -157,11 +157,7 @@ struct LiveQuestionView: View {
 
                     feedbackSection
 
-                    if viewModel.phase == .revealed {
-                        Text(L("The correct answer is highlighted above."))
-                            .font(.appFootnote)
-                            .foregroundStyle(Color.brandGreen)
-
+                    if viewModel.isRevealed {
                         standingsSection
                     }
                 }
@@ -240,9 +236,10 @@ struct LiveQuestionView: View {
 
                 Spacer()
 
-                if viewModel.phase == .revealed && isCorrect {
+                if viewModel.isRevealed && isCorrect {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.brandGreen)
+                        .accessibilityLabel("correct answer")
                 } else if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(Color.brandBlueText)
@@ -253,7 +250,7 @@ struct LiveQuestionView: View {
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.field)
                     .fill(
-                        isCorrect && viewModel.phase == .revealed
+                        isCorrect && viewModel.isRevealed
                             ? Color.brandGreen.opacity(0.15)
                             : Color.appSurface
                     )
@@ -261,7 +258,7 @@ struct LiveQuestionView: View {
             .overlay(
                 RoundedRectangle(cornerRadius: AppRadius.field)
                     .stroke(
-                        isCorrect && viewModel.phase == .revealed
+                        isCorrect && viewModel.isRevealed
                             ? Color.brandGreen
                             : isSelected
                                 ? Color.appPrimaryButton
@@ -311,7 +308,9 @@ struct LiveQuestionView: View {
                 }
             }
 
-        case .revealed:
+        // Finished: keep the last question's feedback until the result screen opens.
+        case .revealed,
+             .finished where viewModel.isRevealed && viewModel.isSavingResult:
             VStack(alignment: .leading, spacing: 4) {
                 if let isCorrect = viewModel.selectedAnswerIsCorrect {
                     Text(isCorrect ? "Correct answer!" : "Incorrect answer.")
@@ -328,7 +327,7 @@ struct LiveQuestionView: View {
                         .foregroundStyle(Color.appError)
                 }
 
-                Text(L("Waiting for the host to continue."))
+                Text(viewModel.isSavingResult ? L("Saving your result…") : L("Waiting for the host to continue."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }

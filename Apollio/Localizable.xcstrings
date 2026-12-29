@@ -880,12 +880,22 @@
       }
     },
     "Back to Play" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "العودة إلى اللعب"
+          }
+        }
+      }
+    },
+    "Back to Tournament" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "العودة إلى البطولة"
           }
         }
       }
@@ -6944,17 +6954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا يمكن ترك الإجابة الصحيحة فارغة"
-          }
-        }
-      }
-    },
-    "The correct answer is highlighted above." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الإجابة الصحيحة موضّحة بالأعلى."
           }
         }
       }
