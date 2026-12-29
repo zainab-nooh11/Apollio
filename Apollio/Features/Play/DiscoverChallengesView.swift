@@ -26,7 +26,7 @@ struct DiscoverChallengesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                Text("Search for challenges, explore categories, and find available challenges to join!")
+                Text(L("Search for challenges, explore categories, and find available challenges to join!"))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextPrimary)
 
@@ -50,8 +50,8 @@ struct DiscoverChallengesView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await viewModel.load() }
         .task { await viewModel.load() }
-        .alert("Couldn't join challenge", isPresented: $viewModel.showJoinError) {
-            Button("OK", role: .cancel) { }
+        .alert(L("Couldn't join challenge"), isPresented: $viewModel.showJoinError) {
+            Button(L("OK"), role: .cancel) { }
         } message: {
             Text(viewModel.joinErrorMessage ?? "Please try again.")
         }
@@ -66,9 +66,9 @@ struct DiscoverChallengesView: View {
                 .padding(.top, AppSpacing.large)
         } else if viewModel.loadFailed {
             EmptyStateView(systemImage: "wifi.exclamationmark",
-                           title: "Couldn't load challenges",
-                           message: "Check your connection and try again.",
-                           actionTitle: "Try again",
+                           title: L("Couldn't load challenges"),
+                           message: L("Check your connection and try again."),
+                           actionTitle: L("Try again"),
                            action: { Task { await viewModel.load() } })
                 .frame(maxWidth: .infinity)
                 .padding(.top, AppSpacing.large)
@@ -82,11 +82,11 @@ struct DiscoverChallengesView: View {
                     .frame(width: 48, height: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color.appSurface))
 
-                Text("No challenges found")
+                Text(L("No challenges found"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
 
-                Text("We couldn't find any challenges matching your search. Try a different keyword.")
+                Text(L("We couldn't find any challenges matching your search. Try a different keyword."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.center)
@@ -108,7 +108,7 @@ struct DiscoverChallengesView: View {
     /// Tournaments: 2-3 challenges, the scores are added together.
     private var tournamentsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            Text("Tournaments")
+            Text(L("Tournaments"))
                 .font(.appTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -128,7 +128,7 @@ struct DiscoverChallengesView: View {
 
     private var challengesSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            Text("Challenges")
+            Text(L("Challenges"))
                 .font(.appTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -245,7 +245,7 @@ private struct ChallengeRow: View {
                         Text("·")
                         // Older challenges have no difficulty.
                         if let difficulty = challenge.difficulty {
-                            Text(difficulty.title)
+                            Text(L(difficulty.title))
                             Text("·")
                         }
                         Text("\(challenge.players)/\(challenge.maxPlayers) players")

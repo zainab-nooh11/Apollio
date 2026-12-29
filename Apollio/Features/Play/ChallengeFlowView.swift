@@ -80,7 +80,7 @@ struct ChallengeFlowView: View {
     private var finalLeaderboard: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                Text("Leaderboard")
+                Text(L("Leaderboard"))
                     .font(.appTitle)
                     .foregroundStyle(Color.appTextPrimary)
 
@@ -94,12 +94,12 @@ struct ChallengeFlowView: View {
         }
         // Always reachable, however many players are listed.
         .safeAreaBar(edge: .bottom) {
-            PrimaryButton(title: "Leave Challenge", action: onExit)
+            PrimaryButton(title: L("Leave Challenge"), action: onExit)
                 .padding(.horizontal, AppSpacing.large)
                 .padding(.vertical, AppSpacing.small)
         }
         .appScreenBackground()
-        .appNavigationBar("Final Leaderboard")
+        .appNavigationBar(L("Final Leaderboard"))
         .navigationBarBackButtonHidden(true)
     }
 

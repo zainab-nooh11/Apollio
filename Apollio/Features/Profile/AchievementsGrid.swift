@@ -74,7 +74,7 @@ private struct AchievementTile: View {
                 AchievementMedal(badge: badge, isEarned: isEarned,
                                  progress: Double(stepsDone) / Double(badge.goal))
                 // Two lines are always reserved, so every row lines up whatever the name length.
-                Text(badge.title)
+                Text(L(badge.title))
                     .font(.appFootnote.weight(.semibold))
                     .foregroundStyle(isEarned ? Color.appTextPrimary : Color.appTextSecondary)
                     .multilineTextAlignment(.center)
@@ -91,13 +91,13 @@ private struct AchievementTile: View {
         .accessibilityLabel("\(badge.title) badge")
         .accessibilityValue(isEarned ? "Earned. \(badge.requirement)"
                                      : "Locked. \(badge.requirement). \(stepsDone) of \(badge.goal)")
-        .accessibilityHint("Shows how to earn it")
+        .accessibilityHint(L("Shows how to earn it"))
     }
 
     /// How to earn it, and the progress so far.
     private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(badge.title)
+            Text(L(badge.title))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
             Text(badge.requirement)
@@ -227,7 +227,7 @@ private struct AchievementsPreview: View {
         ScrollView {
             VStack(spacing: AppSpacing.large) {
                 AchievementsGrid(user: user)
-                Button("Unlock") {
+                Button(L("Unlock")) {
                     user.challengesPlayed = 9
                     user.longestStreak = 4
                     user.stats.challengesWon = 5

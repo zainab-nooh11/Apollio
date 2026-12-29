@@ -4,15 +4,7 @@
 //
 //  Created by Zahra on 20/12/2026.
 //
-//  The player's "Messages" screen: warnings, "your account was suspended" and
-//  "your account is active again" from the admins. (No Figma frame yet: it follows the app's style.)
-//
-//  Open it from the player side, for example from a bell icon on Home:
-//
-//      NavigationLink {
-//          PlayerNoticesView(viewModel: PlayerNoticesViewModel(userID: userID, service: MockAdminContentService.shared))
-//      } label: { ... }
-//
+
 
 import SwiftUI
 
@@ -27,13 +19,13 @@ struct PlayerNoticesView: View {
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "PLAYER",
-                    title: "Messages",
-                    subtitle: "Messages from the Apollio admins."
+                    eyebrow: L("PLAYER"),
+                    title: L("Messages"),
+                    subtitle: L("Messages from the Apollio admins.")
                 )
 
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load your messages. Pull down to try again.")
+                    ErrorBanner(message: L("Couldn't load your messages. Pull down to try again."))
                 }
 
                 if viewModel.isLoading {
@@ -41,8 +33,8 @@ struct PlayerNoticesView: View {
                 } else if viewModel.notices.isEmpty {
                     EmptyStateView(
                         systemImage: "bell",
-                        title: "No messages yet",
-                        message: "When an admin writes to you, it shows up here."
+                        title: L("No messages yet"),
+                        message: L("When an admin writes to you, it shows up here.")
                     )
                 } else {
                     AdminListCard {
@@ -65,7 +57,7 @@ struct PlayerNoticesView: View {
         }
         .refreshable { await viewModel.load() }
         .appScreenBackground()
-        .appNavigationBar("Messages")
+        .appNavigationBar(L("Messages"))
         .task { await viewModel.load() }
     }
 }

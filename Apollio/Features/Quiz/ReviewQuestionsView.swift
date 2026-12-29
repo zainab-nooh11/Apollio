@@ -17,7 +17,7 @@ struct ReviewQuestionsView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: "Review questions",
+                    title: L("Review questions"),
                     subtitle: draft.countText
                 )
 
@@ -35,7 +35,7 @@ struct ReviewQuestionsView: View {
                 .frame(maxWidth: .infinity)
         }
         .appScreenBackground()
-        .appNavigationBar("Create Custom Quiz")
+        .appNavigationBar(L("Create Custom Quiz"))
         .navigationDestination(isPresented: $goToSettings) {
             SettingsPublishView(draft: draft)
         }
@@ -43,11 +43,11 @@ struct ReviewQuestionsView: View {
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: "Next: Settings") {
+            PrimaryButton(title: L("Next: Settings")) {
                 goToSettings = true
             }
 
-            SecondaryButton(title: "Add another question") {
+            SecondaryButton(title: L("Add another question")) {
                 dismiss()
             }
         }

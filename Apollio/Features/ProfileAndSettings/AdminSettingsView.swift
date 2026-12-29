@@ -4,10 +4,7 @@
 //
 //  Created by Zahra on 03/12/2026.
 //
-//  Figma: AdminSettings
-//  Team components used: AppCard, ErrorBanner, appScreenBackground, appNavigationBar,
-//  readableContentWidth (+ the admin helpers AdminListCard, AdminInfoRow, AdminSectionTitle).
-//
+
 
 import SwiftUI
 
@@ -190,7 +187,7 @@ struct AdminSettingsView: View {
                 Menu {
                     Picker(L("Language"), selection: $localizer.language) {
                         ForEach(AppLanguage.allCases) { choice in
-                            Text(choice.title).tag(choice)
+                            Text(L(choice.title)).tag(choice)
                         }
                     }
                 } label: {

@@ -22,8 +22,8 @@ struct CreateTournamentView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.large) {
-                ScreenHeader(title: "Set up your tournament",
-                             subtitle: "Players' points from every challenge are added up to find the winner.")
+                ScreenHeader(title: L("Set up your tournament"),
+                             subtitle: L("Players' points from every challenge are added up to find the winner."))
                 content
             }
             .padding(.horizontal, AppSpacing.large)
@@ -38,13 +38,13 @@ struct CreateTournamentView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .appScreenBackground()
-        .appNavigationBar("Create Tournament")
+        .appNavigationBar(L("Create Tournament"))
         .navigationBarBackButtonHidden(viewModel.isCreating)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
-        .alert("Create this tournament?", isPresented: $viewModel.confirmsCreate) {
-            Button("Cancel", role: .cancel) {}
-            Button("Create") { Task { await create() } }
+        .alert(L("Create this tournament?"), isPresented: $viewModel.confirmsCreate) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Create")) { Task { await create() } }
         } message: {
             Text("\(viewModel.orderText)\n\nThe challenges and their order can't be changed later.")
         }
@@ -59,14 +59,14 @@ struct CreateTournamentView: View {
                 .padding(.top, AppSpacing.extraLarge)
         } else if let message = viewModel.loadError, !viewModel.hasLoaded {
             EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load your challenges",
-                           message: message, actionTitle: "Try Again") {
+                           message: message, actionTitle: L("Try Again")) {
                 Task { await viewModel.load() }
             }
             .frame(maxWidth: .infinity)
         } else if viewModel.hasLoaded, !viewModel.hasEnoughChallenges {
             EmptyStateView(systemImage: "trophy", title: "You need 2 challenges",
-                           message: "Open the lobby of at least 2 public challenges with different quizzes first. Challenges that are private, already started or in another tournament can't be added.",
-                           actionTitle: "Host a Challenge") {
+                           message: L("Open the lobby of at least 2 public challenges with different quizzes first. Challenges that are private, already started or in another tournament can't be added."),
+                           actionTitle: L("Host a Challenge")) {
                 navigator.push(.selectQuiz)
             }
             .frame(maxWidth: .infinity)
@@ -82,7 +82,7 @@ struct CreateTournamentView: View {
                     .transition(.opacity)
             }
 
-            PrimaryButton(title: "Create Tournament", isLoading: viewModel.isCreating) {
+            PrimaryButton(title: L("Create Tournament"), isLoading: viewModel.isCreating) {
                 isNameFocused = false
                 viewModel.requestCreate()
                 if viewModel.nameError != nil { isNameFocused = true }
@@ -93,8 +93,8 @@ struct CreateTournamentView: View {
     private var challengePicker: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             VStack(alignment: .leading, spacing: 4) {
-                HostSectionTitle(title: "Choose 2 or 3 challenges")
-                Text("Tap them in the order you want to play them. Each one needs a different quiz.")
+                HostSectionTitle(title: L("Choose 2 or 3 challenges"))
+                Text(L("Tap them in the order you want to play them. Each one needs a different quiz."))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextSecondary)
             }

@@ -91,14 +91,14 @@ struct WelcomeView: View {
 
             // Actions
             VStack(spacing: AppSpacing.small) {
-                Text("Login to continue or create an account to get started")
+                Text(L("Login to continue or create an account to get started"))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.bottom, AppSpacing.small)
 
-                PrimaryButton(title: "Login") { path.append(.login) }
-                SecondaryButton(title: "Create an account") { path.append(.signUp) }
+                PrimaryButton(title: L("Login")) { path.append(.login) }
+                SecondaryButton(title: L("Create an account")) { path.append(.signUp) }
             }
             .padding(.bottom, AppSpacing.medium)
         }
@@ -117,13 +117,13 @@ struct WelcomeView: View {
                     .appCardShadow()
                     .accessibilityHidden(true)
 
-                Text("Apollio")
+                Text(L("Apollio"))
                     .font(.largeTitle.bold())
                     .foregroundStyle(Color.appTextPrimary)
                     .accessibilityAddTraits(.isHeader)
             }
 
-            Text("Test your knowledge, challenge others, and climb the leaderboard!")
+            Text(L("Test your knowledge, challenge others, and climb the leaderboard!"))
                 .font(.title2.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
                 .multilineTextAlignment(.center)

@@ -26,11 +26,11 @@ struct ForgotPasswordView: View {
     var body: some View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(spacing: AppSpacing.large) {
-                ScreenHeader(title: "Reset your password",
-                             subtitle: "Enter your email and we'll send a secure reset link.")
+                ScreenHeader(title: L("Reset your password"),
+                             subtitle: L("Enter your email and we'll send a secure reset link."))
 
                 AppCard {
-                    AppTextField(title: "Email address", placeholder: "Enter email address",
+                    AppTextField(title: L("Email address"), placeholder: L("Enter email address"),
                                  text: $viewModel.email, errorMessage: viewModel.emailError,
                                  keyboard: .emailAddress, isFocused: $isEmailFocused)
                         .textContentType(.username)
@@ -43,13 +43,13 @@ struct ForgotPasswordView: View {
                         .transition(.opacity)
                 }
 
-                PrimaryButton(title: "Send reset link", action: submit)
+                PrimaryButton(title: L("Send reset link"), action: submit)
             }
             .animation(.easeOut(duration: 0.2), value: viewModel.sendError)
         }
         .appScreenBackground()
-        .appNavigationBar("Forgot Password")
-        .loadingOverlay(viewModel.isLoading, message: "Sending reset link…")
+        .appNavigationBar(L("Forgot Password"))
+        .loadingOverlay(viewModel.isLoading, message: L("Sending reset link…"))
         .onAppear {
             // Ready to type straight away, unless the email was already filled in.
             if viewModel.email.isEmpty { isEmailFocused = true }

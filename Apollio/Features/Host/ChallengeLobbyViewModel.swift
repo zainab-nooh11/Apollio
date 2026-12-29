@@ -56,7 +56,7 @@ final class ChallengeLobbyViewModel {
         if notReadyCount > 0 {
             return "\(notReadyCount) player\(notReadyCount == 1 ? " isn't" : "s aren't") ready yet. You can still start."
         }
-        return "Everyone is ready."
+        return L("Everyone is ready.")
     }
 
     /// "General Knowledge · 12 questions"

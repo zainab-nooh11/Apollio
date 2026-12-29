@@ -21,20 +21,20 @@ struct QuestionFormView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                Text("Write your question")
+                Text(L("Write your question"))
                     .font(.appLargeTitle)
                     .foregroundStyle(Color.appTextPrimary)
                     .accessibilityAddTraits(.isHeader)
 
                 if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load this question. Go back and try again.")
+                    ErrorBanner(message: L("Couldn't load this question. Go back and try again."))
                 }
 
                 AppCard {
                     VStack(spacing: AppSpacing.medium) {
                         AppTextField(
-                            title: "Question",
-                            placeholder: "Write Question",
+                            title: L("Question"),
+                            placeholder: L("Write Question"),
                             text: $viewModel.questionText,
                             errorMessage: viewModel.questionError,
                             autocapitalization: .sentences
@@ -74,7 +74,7 @@ struct QuestionFormView: View {
                     focusedField = nil
                     Task { await viewModel.save() }
                 }
-                SecondaryButton(title: "Add another option", isEnabled: viewModel.canAddOption) {
+                SecondaryButton(title: L("Add another option"), isEnabled: viewModel.canAddOption) {
                     viewModel.addOption()
                     focusedField = viewModel.options.count - 1
                 }
@@ -109,7 +109,7 @@ struct QuestionFormView: View {
                 }
             } label: {
                 HStack {
-                    Text("Choose the correct option")
+                    Text(L("Choose the correct option"))
                         .font(.appSubheadline.weight(.semibold))
                         .foregroundStyle(Color.appTextPrimary)
                     Spacer()
@@ -131,7 +131,7 @@ struct QuestionFormView: View {
                 )
                 .appCardShadow()
             }
-            .accessibilityLabel("Choose the correct option")
+            .accessibilityLabel(L("Choose the correct option"))
             .accessibilityValue(viewModel.correctLetter ?? "None chosen")
 
             if let correctError = viewModel.correctError {

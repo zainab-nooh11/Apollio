@@ -54,7 +54,7 @@ struct ProfileView: View {
         }
         .refreshable { await load() }
         .appScreenBackground()
-        .appNavigationBar("Profile")
+        .appNavigationBar(L("Profile"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ToolbarIconButton(systemImage: "gearshape", label: "Settings") { showsSettings = true }
@@ -65,22 +65,22 @@ struct ProfileView: View {
         .navigationDestination(isPresented: $showsRankings) { RankingsView() }
         .navigationDestination(item: $editedUser) { EditProfileView(user: $0, session: session) }
         .task { await load() }
-        .confirmationDialog("Log out of Apollio?", isPresented: $confirmsLogOut, titleVisibility: .visible) {
-            Button("Log Out", role: .destructive, action: logOut)
+        .confirmationDialog(L("Log out of Apollio?"), isPresented: $confirmsLogOut, titleVisibility: .visible) {
+            Button(L("Log Out"), role: .destructive, action: logOut)
         }
         .sheet(isPresented: $showsPhotoSheet) {
             ChangeProfilePictureSheet { data in savePhoto(data) }   // Zahra's shared sheet
         }
-        .alert("Couldn't save your picture", isPresented: Binding(
+        .alert(L("Couldn't save your picture"), isPresented: Binding(
             get: { viewModel.photoError != nil }, set: { if !$0 { viewModel.photoError = nil } })) {
-            Button("OK", role: .cancel) {}
+            Button(L("OK"), role: .cancel) {}
         } message: {
             Text(viewModel.photoError ?? "")
         }
-        .alert("Couldn't log out", isPresented: $logOutFailed) {
-            Button("OK", role: .cancel) {}
+        .alert(L("Couldn't log out"), isPresented: $logOutFailed) {
+            Button(L("OK"), role: .cancel) {}
         } message: {
-            Text("Please try again.")
+            Text(L("Please try again."))
         }
     }
 
@@ -152,9 +152,9 @@ struct ProfileView: View {
         .buttonStyle(.plain)
         .disabled(viewModel.isSavingPhoto)
         .accessibilityLabel(user.photo == nil ? "Add profile picture" : "Change profile picture")
-        .confirmationDialog("Profile picture", isPresented: $showsPhotoOptions) {
-            Button("Choose New Picture") { showsPhotoSheet = true }
-            Button("Remove Picture", role: .destructive) { savePhoto(nil) }
+        .confirmationDialog(L("Profile picture"), isPresented: $showsPhotoOptions) {
+            Button(L("Choose New Picture")) { showsPhotoSheet = true }
+            Button(L("Remove Picture"), role: .destructive) { savePhoto(nil) }
         }
     }
 
@@ -185,10 +185,10 @@ struct ProfileView: View {
                         .font(.title3)
                         .foregroundStyle(Color.brandGold)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Rankings")
+                        Text(L("Rankings"))
                             .font(.appHeadline)
                             .foregroundStyle(Color.appTextPrimary)
-                        Text("See the top players by XP")
+                        Text(L("See the top players by XP"))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }
@@ -207,7 +207,7 @@ struct ProfileView: View {
     private func badges(_ user: AppUser) -> some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             HStack(alignment: .firstTextBaseline) {
-                HostSectionTitle(title: "Badges")
+                HostSectionTitle(title: L("Badges"))
                 Text("\(Achievement.earned(by: user).count) of \(Achievement.allCases.count)")
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextSecondary)
@@ -221,19 +221,19 @@ struct ProfileView: View {
     private var recentPlays: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             HStack(alignment: .firstTextBaseline) {
-                HostSectionTitle(title: "Recent plays")
+                HostSectionTitle(title: L("Recent plays"))
                 if history.plays?.isEmpty == false {
-                    Button("See All") { showsHistory = true }
+                    Button(L("See All")) { showsHistory = true }
                         .font(.appSubheadline.weight(.medium))
                         .foregroundStyle(Color.brandBlueText)
                         .fixedSize()
-                        .accessibilityHint("Opens your challenge history")
+                        .accessibilityHint(L("Opens your challenge history"))
                 }
             }
             if let plays = history.plays {
                 if plays.isEmpty {
                     AppCard {
-                        Text("Challenges you finish will appear here.")
+                        Text(L("Challenges you finish will appear here."))
                             .font(.appSubheadline)
                             .foregroundStyle(Color.appTextSecondary)
                     }
@@ -262,13 +262,13 @@ struct ProfileView: View {
         .buttonStyle(.plain)
         .padding(.top, -6)
         .padding(.trailing, -6)
-        .accessibilityLabel("Edit Profile")
-        .accessibilityHint("Change your name and username")
+        .accessibilityLabel(L("Edit Profile"))
+        .accessibilityHint(L("Change your name and username"))
     }
 
     private func actions(_ user: AppUser) -> some View {
         Button { confirmsLogOut = true } label: {
-            AdminDangerLabel(title: "Log out")
+            AdminDangerLabel(title: L("Log out"))
         }
         .buttonStyle(.plain)
     }
@@ -315,7 +315,7 @@ private struct ProfileStatistic: View {
                 .font(.appTitle.monospacedDigit())
                 .foregroundStyle(Color.appTextPrimary)
                 .contentTransition(.numericText())
-            Text(label)
+            Text(L(label))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.center)

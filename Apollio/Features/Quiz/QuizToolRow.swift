@@ -22,10 +22,10 @@ struct QuizToolRow: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(L(title))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(subtitle)
+                Text(L(subtitle))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }

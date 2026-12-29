@@ -65,16 +65,16 @@ private struct ReportOnLongPressModifier: ViewModifier {
                         Task { await send(reason) }
                     }
                 }
-                .alert("Thanks, your report was sent", isPresented: $isShowingThanks) {
-                    Button("OK") {}
+                .alert(L("Thanks, your report was sent"), isPresented: $isShowingThanks) {
+                    Button(L("OK")) {}
                 } message: {
-                    Text("The admins will look at it.")
+                    Text(L("The admins will look at it."))
                 }
-                .alert("Couldn't send your report", isPresented: Binding(
+                .alert(L("Couldn't send your report"), isPresented: Binding(
                     get: { errorMessage != nil },
                     set: { if !$0 { errorMessage = nil } }
                 )) {
-                    Button("OK") {}
+                    Button(L("OK")) {}
                 } message: {
                     Text(errorMessage ?? "")
                 }
@@ -174,27 +174,27 @@ private final class HoldRecognizer: UILongPressGestureRecognizer {
 
 #Preview("Hold to report") {
     VStack(spacing: 24) {
-        Text("Hold a card for 1 second")
+        Text(L("Hold a card for 1 second"))
             .font(.appFootnote)
             .foregroundStyle(Color.appTextSecondary)
 
         AppCard {
-            Text("Bahrain Landmarks (quiz)")
+            Text(L("Bahrain Landmarks (quiz)"))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
         }
         .reportOnLongPress(
-            ReportTarget(kind: .quiz, id: "q1", title: "Bahrain Landmarks"),
+            ReportTarget(kind: .quiz, id: "q1", title: L("Bahrain Landmarks")),
             service: MockAdminContentService.shared
         )
 
         AppCard {
-            Text("Noor H. (player)")
+            Text(L("Noor H. (player)"))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
         }
         .reportOnLongPress(
-            ReportTarget(kind: .user, id: "u3", title: "Noor H."),
+            ReportTarget(kind: .user, id: "u3", title: L("Noor H.")),
             service: MockAdminContentService.shared
         )
     }

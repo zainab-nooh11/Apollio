@@ -40,10 +40,10 @@ final class ReviewReportViewModel {
     /// The first (blue) button: look at the thing that was reported.
     var primaryActionTitle: String {
         switch report?.targetKind {
-        case .question:  "Edit Question"
-        case .quiz:      "View Quiz"
-        case .challenge: "View Challenge"
-        case .user:      "View Player"
+        case .question:  L("Edit Question")
+        case .quiz:      L("View Quiz")
+        case .challenge: L("View Challenge")
+        case .user:      L("View Player")
         case nil:        ""
         }
     }
@@ -51,9 +51,9 @@ final class ReviewReportViewModel {
     /// The red button. Players are never deleted from here: warn or suspend them from their own page.
     var deleteActionTitle: String? {
         switch report?.targetKind {
-        case .question:  "Delete Question"
-        case .quiz:      "Delete Quiz"
-        case .challenge: "Delete Challenge"
+        case .question:  L("Delete Question")
+        case .quiz:      L("Delete Quiz")
+        case .challenge: L("Delete Challenge")
         case .user, nil: nil
         }
     }

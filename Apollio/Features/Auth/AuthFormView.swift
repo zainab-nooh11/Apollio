@@ -64,7 +64,7 @@ struct AuthFormView: View {
                     formCard
 
                     if isLogin {
-                        AppLinkButton(title: "Forgot Password?") {
+                        AppLinkButton(title: L("Forgot Password?")) {
                             focusedField = nil
                             onForgotPassword(InputValidator.trimmed(loginViewModel.email))
                         }
@@ -78,11 +78,11 @@ struct AuthFormView: View {
                         ErrorBanner(message: authError)
                         // Suspended or removed: offer an appeal by email.
                         if isLogin, let blocked = loginViewModel.blockedAccountError {
-                            AppLinkButton(prefix: "Think this is a mistake?", title: "Contact Support") {
+                            AppLinkButton(prefix: L("Think this is a mistake?"), title: L("Contact Support")) {
                                 focusedField = nil
                                 supportRequest = .appeal(for: blocked, accountEmail: loginViewModel.email)
                             }
-                            .accessibilityHint("Opens an email to Apollio Support")
+                            .accessibilityHint(L("Opens an email to Apollio Support"))
                             // The link's 44 pt tap area already adds space above the Login button.
                             .padding(.bottom, -AppSpacing.small)
                         }
@@ -102,7 +102,7 @@ struct AuthFormView: View {
                 }
 
                 if isLogin {
-                    AppLinkButton(title: "Login as Administrator", action: onAdminLogin)
+                    AppLinkButton(title: L("Login as Administrator"), action: onAdminLogin)
                         .transition(.opacity)
                 }
 
@@ -124,7 +124,7 @@ struct AuthFormView: View {
         AppCard {
             VStack(spacing: AppSpacing.medium) {
                 if !isLogin {
-                    AppTextField(title: "Full name", placeholder: "Enter full name",
+                    AppTextField(title: L("Full name"), placeholder: L("Enter full name"),
                                  text: $signUpViewModel.fullName, errorMessage: signUpViewModel.fullNameError,
                                  autocapitalization: .words, isFocused: focus(.fullName))
                         .textContentType(.name)
@@ -133,7 +133,7 @@ struct AuthFormView: View {
                         .transition(.opacity)
                 }
 
-                AppTextField(title: "Email address",
+                AppTextField(title: L("Email address"),
                              placeholder: isLogin ? "Enter email address" : "Enter your email address",
                              text: isLogin ? $loginViewModel.email : $signUpViewModel.email,
                              errorMessage: isLogin ? loginViewModel.emailError : signUpViewModel.emailError,
@@ -148,7 +148,7 @@ struct AuthFormView: View {
                     .submitLabel(.next)
                     .onSubmit { focusedField = .password }
 
-                AppTextField(title: "Password",
+                AppTextField(title: L("Password"),
                              placeholder: isLogin ? "Enter password" : "Enter your password",
                              text: isLogin ? $loginViewModel.password : $signUpViewModel.password,
                              isSecure: true,
@@ -162,7 +162,7 @@ struct AuthFormView: View {
                     }
 
                 if !isLogin {
-                    AppTextField(title: "Confirm password", placeholder: "Re-enter your password",
+                    AppTextField(title: L("Confirm password"), placeholder: L("Re-enter your password"),
                                  text: $signUpViewModel.confirmPassword, isSecure: true,
                                  errorMessage: signUpViewModel.confirmPasswordError,
                                  isFocused: focus(.confirmPassword))

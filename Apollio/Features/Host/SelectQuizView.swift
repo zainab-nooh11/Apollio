@@ -40,12 +40,12 @@ struct SelectQuizView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                ScreenHeader(title: "Choose your quiz", subtitle: "Pick a published quiz for your challenge.")
+                ScreenHeader(title: L("Choose your quiz"), subtitle: L("Pick a published quiz for your challenge."))
 
                 AppSearchBar(text: $viewModel.searchText,
                              placeholder: viewModel.source == .mine ? "Search my quizzes" : "Search public quizzes")
 
-                Picker("Quizzes", selection: $viewModel.source) {
+                Picker(L("Quizzes"), selection: $viewModel.source) {
                     ForEach(SelectQuizViewModel.Source.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -97,7 +97,7 @@ struct SelectQuizView: View {
                 .padding(.top, AppSpacing.extraLarge)
         } else if let message = viewModel.errorMessage, !viewModel.hasLoadedCurrentSource {
             EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load quizzes",
-                           message: message, actionTitle: "Try Again") {
+                           message: message, actionTitle: L("Try Again")) {
                 Task { await viewModel.load(force: true) }
             }
             .frame(maxWidth: .infinity)
@@ -117,7 +117,7 @@ struct SelectQuizView: View {
                         }
                         .reportOnLongPress(ReportTarget(kind: .quiz, id: quiz.id, title: quiz.title),
                                            service: PlayerReporting.service)
-                        .accessibilityHint("Selects this quiz")
+                        .accessibilityHint(L("Selects this quiz"))
                         if quiz.id != quizzes.last?.id {
                             Divider().padding(.leading, 56)
                         }
@@ -135,14 +135,14 @@ struct SelectQuizView: View {
                            message: "No quizzes match “\(InputValidator.trimmed(viewModel.searchText))”. Try a different name.")
         } else if viewModel.source == .mine {
             EmptyStateView(systemImage: "book",
-                           title: "No quizzes to host yet",
+                           title: L("No quizzes to host yet"),
                            message: viewModel.myDraftCount > 0
                                ? "Publish one of your drafts in Create Quiz, or pick a public quiz."
                                : "Create a quiz first, or pick one from Public Quizzes.",
-                           actionTitle: "Create a Quiz", action: createQuiz)
+                           actionTitle: L("Create a Quiz"), action: createQuiz)
         } else {
             EmptyStateView(systemImage: "globe", title: "No public quizzes yet",
-                           message: "Public quizzes from other players will appear here.")
+                           message: L("Public quizzes from other players will appear here."))
         }
     }
 

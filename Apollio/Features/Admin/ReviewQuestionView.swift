@@ -28,7 +28,7 @@ struct ReviewQuestionView: View {
                             Text(question.text)
                                 .font(.appHeadline)
                                 .foregroundStyle(Color.appTextPrimary)
-                            Text("Quiz: \(quiz.title) · \(quiz.category)")
+                            Text("\(L("Quiz")): \(quiz.title) · \(quiz.category)")
                                 .font(.appFootnote)
                                 .foregroundStyle(Color.appTextPrimary)
                         }
@@ -47,7 +47,7 @@ struct ReviewQuestionView: View {
                         }
                     }
                 } else if viewModel.loadFailed || (viewModel.quiz != nil && viewModel.question == nil) {
-                    ErrorBanner(message: "This question no longer exists. Go back and try again.")
+                    ErrorBanner(message: L("This question no longer exists. Go back and try again."))
                 } else {
                     ProgressView().padding(.top, AppSpacing.extraLarge)
                 }
@@ -63,11 +63,11 @@ struct ReviewQuestionView: View {
             if viewModel.question != nil {
                 VStack(spacing: AppSpacing.small) {
                     NavigationLink(value: QuestionFormRoute(quizID: viewModel.quizID, questionID: viewModel.questionID)) {
-                        AdminPrimaryLabel(title: "Edit Question")
+                        AdminPrimaryLabel(title: L("Edit Question"))
                     }
                     .buttonStyle(.plain)
 
-                    AdminDangerButton(title: "Delete Question", isLoading: viewModel.isWorking) {
+                    AdminDangerButton(title: L("Delete Question"), isLoading: viewModel.isWorking) {
                         viewModel.isConfirmingDelete = true
                     }
                 }
@@ -77,14 +77,14 @@ struct ReviewQuestionView: View {
             }
         }
         .appScreenBackground()
-        .appNavigationBar("Review Question")
+        .appNavigationBar(L("Review Question"))
         .task { await viewModel.load() }
-        .confirmationDialog("Delete this question?", isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
-            Button("Delete Question", role: .destructive) {
+        .confirmationDialog(L("Delete this question?"), isPresented: $viewModel.isConfirmingDelete, titleVisibility: .visible) {
+            Button(L("Delete Question"), role: .destructive) {
                 Task { await viewModel.deleteQuestion() }
             }
         } message: {
-            Text("The question is removed from the quiz. This can't be undone.")
+            Text(L("The question is removed from the quiz. This can't be undone."))
         }
         .onChange(of: viewModel.didDelete) { _, deleted in
             if deleted { dismiss() }
@@ -107,7 +107,7 @@ struct ReviewQuestionView: View {
                 .background(isCorrect ? Color.brandGreen : Color.appFieldFill, in: .rect(cornerRadius: 10))
                 .accessibilityHidden(true)
 
-            Text(text)
+            Text(L(text))
                 .font(.appBody)
                 .foregroundStyle(Color.appTextPrimary)
 

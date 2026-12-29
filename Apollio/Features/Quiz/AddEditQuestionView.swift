@@ -66,16 +66,16 @@ struct AddEditQuestionView: View {
         .navigationDestination(isPresented: $goToReview) {
             ReviewQuestionsView(draft: draft)
         }
-        .alert("Delete question?", isPresented: $showsDeleteConfirm) {
-            Button("Cancel", role: .cancel) { }
-            Button("Delete", role: .destructive) {
+        .alert(L("Delete question?"), isPresented: $showsDeleteConfirm) {
+            Button(L("Cancel"), role: .cancel) { }
+            Button(L("Delete"), role: .destructive) {
                 if let editingIndex {
                     draft.removeQuestion(at: editingIndex)
                 }
                 dismiss()
             }
         } message: {
-            Text("This question will be removed from the quiz.")
+            Text(L("This question will be removed from the quiz."))
         }
     }
 
@@ -85,14 +85,14 @@ struct AddEditQuestionView: View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
                 AppTextField(
-                    title: "Question",
-                    placeholder: "Enter your question",
+                    title: L("Question"),
+                    placeholder: L("Enter your question"),
                     text: $question,
                     errorMessage: questionError,
                     autocapitalization: .sentences
                 )
 
-                Text("Tap a circle to mark the correct answer")
+                Text(L("Tap a circle to mark the correct answer"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
 
@@ -147,14 +147,14 @@ struct AddEditQuestionView: View {
             }
 
             SecondaryButton(
-                title: "Add another option",
+                title: L("Add another option"),
                 isEnabled: options.count < Question.maximumOptions
             ) {
                 options.append("")
             }
 
             if isEditing {
-                Button("Delete question", role: .destructive) {
+                Button(L("Delete question"), role: .destructive) {
                     showsDeleteConfirm = true
                 }
                 .font(.appSubheadline.weight(.semibold))

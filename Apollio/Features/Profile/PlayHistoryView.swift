@@ -28,11 +28,11 @@ struct PlayHistoryView: View {
         .overlay {
             if let message = viewModel.errorMessage, viewModel.plays == nil {
                 EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load", message: message,
-                               actionTitle: "Try Again") { Task { await load() } }
+                               actionTitle: L("Try Again")) { Task { await load() } }
             } else if let plays = viewModel.plays {
                 if plays.isEmpty {
                     EmptyStateView(systemImage: "clock.arrow.circlepath", title: "No plays yet",
-                                   message: "Challenges you finish will appear here.")
+                                   message: L("Challenges you finish will appear here."))
                 }
             } else {
                 ProgressView()
@@ -40,7 +40,7 @@ struct PlayHistoryView: View {
         }
         .refreshable { await load() }
         .appScreenBackground()
-        .appNavigationBar("Challenge History")
+        .appNavigationBar(L("Challenge History"))
         .task { await load() }
     }
 

@@ -21,7 +21,7 @@ struct QuizStatCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
 
-                Text(title)
+                Text(L(title))
                     .font(.appFootnote.weight(.medium))
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(2)
@@ -34,6 +34,6 @@ struct QuizStatCard: View {
 }
 
 #Preview {
-    QuizStatCard(value: "12", title: "My quizzes")
+    QuizStatCard(value: "12", title: L("My quizzes"))
         .padding()
 }

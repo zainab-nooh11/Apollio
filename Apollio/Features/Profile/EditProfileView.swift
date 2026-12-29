@@ -23,7 +23,7 @@ struct EditProfileView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.large) {
-                ScreenHeader(title: "Edit your profile")
+                ScreenHeader(title: L("Edit your profile"))
                 form
 
                 if let message = viewModel.saveError {
@@ -46,20 +46,20 @@ struct EditProfileView: View {
         }
         .scrollDismissesKeyboard(.immediately)
         .appScreenBackground()
-        .appNavigationBar("Edit Profile")
+        .appNavigationBar(L("Edit Profile"))
         .navigationBarBackButtonHidden(viewModel.isSaving)
     }
 
     private var form: some View {
         AppCard {
             VStack(spacing: AppSpacing.medium) {
-                AppTextField(title: "Full name", placeholder: "Enter full name",
+                AppTextField(title: L("Full name"), placeholder: L("Enter full name"),
                              text: $viewModel.fullName, errorMessage: viewModel.fullNameError,
                              autocapitalization: .words, isFocused: $isNameFocused)
                     .textContentType(.name)
                     .submitLabel(.next)
                     .onSubmit { isUsernameFocused = true }
-                AppTextField(title: "Username", placeholder: "@username",
+                AppTextField(title: L("Username"), placeholder: L("@username"),
                              text: $viewModel.username, errorMessage: viewModel.usernameError,
                              isFocused: $isUsernameFocused)
                     .textContentType(.username)
@@ -73,10 +73,10 @@ struct EditProfileView: View {
 
     private var actions: some View {
         VStack(spacing: AppSpacing.small + 4) {
-            PrimaryButton(title: "Save changes", isLoading: viewModel.isSaving) {
+            PrimaryButton(title: L("Save changes"), isLoading: viewModel.isSaving) {
                 Task { await save() }
             }
-            SecondaryButton(title: "Cancel", isEnabled: !viewModel.isSaving) { dismiss() }
+            SecondaryButton(title: L("Cancel"), isEnabled: !viewModel.isSaving) { dismiss() }
         }
     }
 

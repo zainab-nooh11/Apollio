@@ -22,11 +22,11 @@ struct HostDashboardView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Figma: gradient header with the title and counts.
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Create and manage your challenges")
+                    Text(L("Create and manage your challenges"))
                         .font(.appLargeTitle)
                         .foregroundStyle(.white)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Host a live quiz for friends, classmates or anyone.")
+                    Text(L("Host a live quiz for friends, classmates or anyone."))
                         .font(.appSubheadline)
                         .foregroundStyle(.white.opacity(0.9))
                         .padding(.top, 4)
@@ -40,23 +40,23 @@ struct HostDashboardView: View {
                 .appHeaderBanner()
 
                 VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
-                    HostSectionTitle(title: "What would you like to do?")
+                    HostSectionTitle(title: L("What would you like to do?"))
                     AppCard {
                         // Same 18pt gap at the card's edges and on both sides of the divider.
                         VStack(spacing: AppSpacing.small) {
                             Button { navigator.push(.selectQuiz) } label: {
                                 HostActionRow(systemImage: "person.2", title: "Host a challenge",
-                                              subtitle: "Select a quiz and set up your challenge")
+                                              subtitle: L("Select a quiz and set up your challenge"))
                             }
                             Divider().padding(.leading, 56)
                             Button { navigator.push(.myChallenges) } label: {
                                 HostActionRow(systemImage: "trophy", title: "My Challenges",
-                                              subtitle: "View and manage your challenges")
+                                              subtitle: L("View and manage your challenges"))
                             }
                             Divider().padding(.leading, 56)
                             Button { navigator.push(.tournaments) } label: {
                                 HostActionRow(systemImage: "flag.checkered", title: "My Tournaments",
-                                              subtitle: "Combine 2 or 3 challenges into one tournament")
+                                              subtitle: L("Combine 2 or 3 challenges into one tournament"))
                             }
                         }
                         .buttonStyle(.plain)
@@ -70,7 +70,7 @@ struct HostDashboardView: View {
             }
         }
         .appScreenBackground()
-        .appNavigationBar("Host Dashboard")
+        .appNavigationBar(L("Host Dashboard"))
         .toolbarColorScheme(.dark, for: .navigationBar)   // white title over the banner
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
@@ -82,9 +82,9 @@ struct HostDashboardView: View {
             ? AnyLayout(VStackLayout(spacing: AppSpacing.small + 4))
             : AnyLayout(HStackLayout(spacing: AppSpacing.small + 4))
         return layout {
-            HostStatTile(value: viewModel.count(of: .live), label: "Live", tint: .statusLiveText)
-            HostStatTile(value: viewModel.count(of: .waiting), label: "Waiting", tint: .statusWaitingText)
-            HostStatTile(value: viewModel.count(of: .completed), label: "Completed", tint: .statusCompletedText)
+            HostStatTile(value: viewModel.count(of: .live), label: L("Live"), tint: .statusLiveText)
+            HostStatTile(value: viewModel.count(of: .waiting), label: L("Waiting"), tint: .statusWaitingText)
+            HostStatTile(value: viewModel.count(of: .completed), label: L("Completed"), tint: .statusCompletedText)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -103,7 +103,7 @@ private struct HostStatTile: View {
                 .monospacedDigit()
                 .foregroundStyle(tint)
                 .contentTransition(.numericText())
-            Text(label)
+            Text(L(label))
                 .font(.appFootnote.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
                 .lineLimit(1)

@@ -63,9 +63,9 @@ final class MyChallengesViewModel {
     /// Short titles, so the large title fits one line on every iPhone.
     var title: String {
         switch (scope, filter) {
-        case (.drafts, _):   "Draft challenges"
-        case (.all, .all):   "All challenges"
-        case (.all, .live):  "Live now"
+        case (.drafts, _):   L("Draft challenges")
+        case (.all, .all):   L("All challenges")
+        case (.all, .live):  L("Live now")
         case (.all, let filter): filter.title
         }
     }

@@ -30,16 +30,16 @@ struct ChallengeResultsView: View {
                 header
 
                 HStack(spacing: AppSpacing.small + 4) {
-                    SummaryTile(value: "\(leaderboard.count)", label: "Participants")
-                    SummaryTile(value: "\(challenge.questionCount)", label: "Questions")
-                    SummaryTile(value: leaderboard.first.map { $0.score.formatted() } ?? "–", label: "Top score")
+                    SummaryTile(value: "\(leaderboard.count)", label: L("Participants"))
+                    SummaryTile(value: "\(challenge.questionCount)", label: L("Questions"))
+                    SummaryTile(value: leaderboard.first.map { $0.score.formatted() } ?? "–", label: L("Top score"))
                 }
 
                 VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
-                    HostSectionTitle(title: "Final leaderboard")
+                    HostSectionTitle(title: L("Final leaderboard"))
                     if leaderboard.isEmpty {
                         AppCard {
-                            Text("No player results were recorded for this challenge.")
+                            Text(L("No player results were recorded for this challenge."))
                                 .font(.appSubheadline)
                                 .foregroundStyle(Color.appTextSecondary)
                                 .frame(maxWidth: .infinity)
@@ -59,7 +59,7 @@ struct ChallengeResultsView: View {
                     }
                 }
 
-                SecondaryButton(title: "Back to My Challenges") { navigator.returnToMyChallenges() }
+                SecondaryButton(title: L("Back to My Challenges")) { navigator.returnToMyChallenges() }
                     .padding(.top, AppSpacing.small)
             }
             .padding(.horizontal, AppSpacing.large)
@@ -67,7 +67,7 @@ struct ChallengeResultsView: View {
             .readableContentWidth()
         }
         .appScreenBackground()
-        .appNavigationBar("Challenge Results")
+        .appNavigationBar(L("Challenge Results"))
     }
 
     private var header: some View {
@@ -102,7 +102,7 @@ private struct SummaryTile: View {
                 .foregroundStyle(Color.appTextPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Text(label)
+            Text(L(label))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .lineLimit(1)

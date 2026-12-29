@@ -23,7 +23,7 @@ struct CreateQuizHomeView: View {
             }
             .scrollEdgeEffectHidden(true, for: .top)
             .appScreenBackground()
-            .appNavigationBar("Create Quiz")
+            .appNavigationBar(L("Create Quiz"))
             .toolbarColorScheme(.dark, for: .navigationBar)
             // Runs every time the screen appears, so the numbers update after you create a quiz.
             .task {
@@ -36,17 +36,17 @@ struct CreateQuizHomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("QUIZ CREATOR")
+            Text(L("QUIZ CREATOR"))
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(.white)
 
-            Text("Create your own quiz")
+            Text(L("Create your own quiz"))
                 .font(.appLargeTitle)
                 .foregroundStyle(.white)
                 .padding(.top, 2)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("Write it yourself or start with AI.")
+            Text(L("Write it yourself or start with AI."))
                 .font(.appFootnote)
                 .foregroundStyle(.white)
                 .padding(.top, 4)
@@ -71,10 +71,10 @@ struct CreateQuizHomeView: View {
 
     private var statsRow: some View {
         HStack(spacing: AppSpacing.small) {
-            QuizStatCard(value: viewModel.text(for: viewModel.totalCount), title: "My quizzes")
-            QuizStatCard(value: viewModel.text(for: viewModel.draftCount), title: "Drafts",
+            QuizStatCard(value: viewModel.text(for: viewModel.totalCount), title: L("My quizzes"))
+            QuizStatCard(value: viewModel.text(for: viewModel.draftCount), title: L("Drafts"),
                          valueColor: .statusDraftText)
-            QuizStatCard(value: viewModel.text(for: viewModel.publishedCount), title: "Published",
+            QuizStatCard(value: viewModel.text(for: viewModel.publishedCount), title: L("Published"),
                          valueColor: .statusLiveText)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -84,7 +84,7 @@ struct CreateQuizHomeView: View {
 
     private var toolsSection: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small) {
-            Text("Creator tools")
+            Text(L("Creator tools"))
                 .font(.appTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.top, AppSpacing.large)
@@ -95,8 +95,8 @@ struct CreateQuizHomeView: View {
                     QuizDetailsView()
                 } label: {
                     QuizToolRow(systemImage: "plus",
-                                title: "Create Custom Quiz",
-                                subtitle: "Write questions manually")
+                                title: L("Create Custom Quiz"),
+                                subtitle: L("Write questions manually"))
                 }
                 .buttonStyle(.plain)
 
@@ -107,8 +107,8 @@ struct CreateQuizHomeView: View {
                                   ownerId: session.currentUser?.id ?? "")
                 } label: {
                     QuizToolRow(systemImage: "book",
-                                title: "Manage Your Quizzes",
-                                subtitle: "Edit, filter, duplicate, or delete")
+                                title: L("Manage Your Quizzes"),
+                                subtitle: L("Edit, filter, duplicate, or delete"))
                 }
                 .buttonStyle(.plain)
 
@@ -121,8 +121,8 @@ struct CreateQuizHomeView: View {
                                   filter: .published)
                 } label: {
                     QuizToolRow(systemImage: "point.3.connected.trianglepath.dotted",
-                                title: "Share Your Quiz",
-                                subtitle: "Share a quiz with its code")
+                                title: L("Share Your Quiz"),
+                                subtitle: L("Share a quiz with its code"))
                 }
                 .buttonStyle(.plain)
             }

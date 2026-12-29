@@ -33,10 +33,10 @@ struct HostActionRow: View {
         HStack(spacing: AppSpacing.medium) {
             HostIconTile(systemImage: systemImage)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(L(title))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(subtitle)
+                Text(L(subtitle))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -58,7 +58,7 @@ struct HostSectionTitle: View {
     let title: String
 
     var body: some View {
-        Text(title)
+        Text(L(title))
             .font(.appTitle)
             .foregroundStyle(Color.appTextPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,7 +83,7 @@ struct HostVisibilityOption: View {
                     Image(systemName: systemImage)
                         .font(.subheadline.weight(.medium))
                     // One line, so the title never breaks in the middle of a word.
-                    Text(title)
+                    Text(L(title))
                         .font(.appHeadline)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                         .minimumScaleFactor(0.8)

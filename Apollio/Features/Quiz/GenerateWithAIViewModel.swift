@@ -58,7 +58,7 @@ final class GenerateWithAIViewModel {
     /// A topic or some notes are needed (Figma: "Add a topic or paste your notes").
     var topicError: String? {
         guard showErrors, trimmed(topic).isEmpty, trimmed(notes).isEmpty else { return nil }
-        return "Add a topic or paste your notes"
+        return L("Add a topic or paste your notes")
     }
 
     private var request: QuestionRequest {

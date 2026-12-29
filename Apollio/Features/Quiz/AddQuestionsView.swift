@@ -18,7 +18,7 @@ struct AddQuestionsView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: "Add questions",
+                    title: L("Add questions"),
                     subtitle: "\(draft.countText) · Step 2 of 4"
                 )
 
@@ -32,7 +32,7 @@ struct AddQuestionsView: View {
             }
         }
         .appScreenBackground()
-        .appNavigationBar("Create Custom Quiz")
+        .appNavigationBar(L("Create Custom Quiz"))
         .navigationDestination(isPresented: $goToAddQuestion) {
             AddEditQuestionView(draft: draft)
         }
@@ -58,22 +58,22 @@ struct AddQuestionsView: View {
                 .background(Color.brandBlue.opacity(0.12), in: .rect(cornerRadius: AppRadius.card))
                 .accessibilityHidden(true)
 
-            Text("No questions yet")
+            Text(L("No questions yet"))
                 .font(.appSubheadline.weight(.semibold))
                 .foregroundStyle(Color.appTextPrimary)
                 .padding(.top, AppSpacing.small)
 
-            Text("Add one manually or let AI help you")
+            Text(L("Add one manually or let AI help you"))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.center)
 
             VStack(spacing: AppSpacing.small) {
-                PrimaryButton(title: "Add question") {
+                PrimaryButton(title: L("Add question")) {
                     goToAddQuestion = true
                 }
 
-                SecondaryButton(title: "Generate with AI") {
+                SecondaryButton(title: L("Generate with AI")) {
                     goToAI = true
                 }
             }
@@ -90,15 +90,15 @@ struct AddQuestionsView: View {
             QuizQuestionsCard(draft: draft)
 
             VStack(spacing: AppSpacing.small) {
-                PrimaryButton(title: "Review questions") {
+                PrimaryButton(title: L("Review questions")) {
                     goToReview = true
                 }
 
-                SecondaryButton(title: "Add another question") {
+                SecondaryButton(title: L("Add another question")) {
                     goToAddQuestion = true
                 }
 
-                SecondaryButton(title: "Generate more with AI") {
+                SecondaryButton(title: L("Generate more with AI")) {
                     goToAI = true
                 }
             }

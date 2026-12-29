@@ -28,7 +28,7 @@ struct TournamentDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: "TOURNAMENT",
+                    eyebrow: L("TOURNAMENT"),
                     title: tournament.name,
                     subtitle: "\(tournament.challengeCount) challenges · \(tournament.questionCount) questions · Hosted by \(tournament.hostName)"
                 )
@@ -50,13 +50,13 @@ struct TournamentDetailView: View {
                         currentPlayerID: viewModel.playerID
                     )
 
-                    Text("Your points from every challenge are added together. The player with the most points wins.")
+                    Text(L("Your points from every challenge are added together. The player with the most points wins."))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }
 
                 if let message = viewModel.errorMessage {
-                    Text(message)
+                    Text(L(message))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appError)
                 }
@@ -81,7 +81,7 @@ struct TournamentDetailView: View {
                         }
                     }
                     if !viewModel.canPlayNext {
-                        Text("Waiting for the host to open the next challenge")
+                        Text(L("Waiting for the host to open the next challenge"))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextPrimary)
                     }
@@ -91,7 +91,7 @@ struct TournamentDetailView: View {
             }
         }
         .appScreenBackground()
-        .appNavigationBar("Tournament")
+        .appNavigationBar(L("Tournament"))
         .task { await viewModel.refresh() }
         .navigationDestination(item: $playingChallenge) { challenge in
             ChallengeFlowView(challenge: challenge, service: playService) {
@@ -104,10 +104,10 @@ struct TournamentDetailView: View {
     private var unavailableCard: some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                Label("Tournament unavailable", systemImage: "exclamationmark.circle.fill")
+                Label(L("Tournament unavailable"), systemImage: "exclamationmark.circle.fill")
                     .font(.appHeadline)
                     .foregroundStyle(Color.appError)
-                Text("Fewer than two challenges remain. This tournament has no overall leaderboard or winner.")
+                Text(L("Fewer than two challenges remain. This tournament has no overall leaderboard or winner."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -115,7 +115,7 @@ struct TournamentDetailView: View {
     }
 
     private func sectionTitle(_ text: String) -> some View {
-        Text(text)
+        Text(L(text))
             .font(.appTitle)
             .foregroundStyle(Color.appTextPrimary)
             .padding(.top, AppSpacing.small)
@@ -217,11 +217,11 @@ private struct TournamentChallengeRow: View {
                     Text(myScore.formatted())
                         .font(.appHeadline.monospacedDigit())
                         .foregroundStyle(Color.brandBlueText)
-                    Text("Your score")
+                    Text(L("Your score"))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 } else if isNext {
-                    Text("Up next")
+                    Text(L("Up next"))
                         .font(.appFootnote.weight(.semibold))
                         .foregroundStyle(Color.brandBlueText)
                 }

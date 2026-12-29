@@ -29,7 +29,7 @@ struct ReviewReportView: View {
 
                     reportSection(for: report)
                 } else if viewModel.loadFailed {
-                    ErrorBanner(message: "Couldn't load this report. Go back and try again.")
+                    ErrorBanner(message: L("Couldn't load this report. Go back and try again."))
                 } else {
                     ProgressView().padding(.top, AppSpacing.extraLarge)
                 }
@@ -47,7 +47,7 @@ struct ReviewReportView: View {
             }
         }
         .appScreenBackground()
-        .appNavigationBar("Review Report")
+        .appNavigationBar(L("Review Report"))
         .task { await viewModel.load() }
         .confirmationDialog(
             "Delete this \(viewModel.report?.targetKind.title.lowercased() ?? "item")?",
@@ -58,7 +58,7 @@ struct ReviewReportView: View {
                 Task { await viewModel.deleteReportedItem() }
             }
         } message: {
-            Text("It is deleted and the report is marked as resolved. This can't be undone.")
+            Text(L("It is deleted and the report is marked as resolved. This can't be undone."))
         }
         .onChange(of: viewModel.didFinish) { _, finished in
             if finished { dismiss() }
@@ -141,7 +141,7 @@ struct ReviewReportView: View {
         }
 
         AppCard {
-            Toggle("Notify the creator", isOn: $viewModel.notifyCreator)
+            Toggle(L("Notify the creator"), isOn: $viewModel.notifyCreator)
                 .font(.appBody)
                 .foregroundStyle(Color.appTextPrimary)
                 .tint(Color.brandGreen)
@@ -157,7 +157,7 @@ struct ReviewReportView: View {
             primaryAction(for: report)
 
             if !report.isResolved {
-                SecondaryButton(title: "Mark as resolved") {
+                SecondaryButton(title: L("Mark as resolved")) {
                     Task { await viewModel.markResolved() }
                 }
 

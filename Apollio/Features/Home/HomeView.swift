@@ -38,7 +38,7 @@ struct HomeView: View {
         }
         .scrollEdgeEffectHidden(true, for: .top)
         .appScreenBackground()
-        .appNavigationBar("Home")
+        .appNavigationBar(L("Home"))
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { profileButton }
@@ -61,7 +61,7 @@ struct HomeView: View {
     /// navigation title, large title, subtitle, three cards, and the same blue background.
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Ready to Play?")
+            Text(L("Ready to Play?"))
                 .font(.appLargeTitle)
                 .foregroundStyle(.white)
                 .padding(.top, 2)
@@ -100,7 +100,7 @@ struct HomeView: View {
                 .overlay(Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Profile")
+        .accessibilityLabel(L("Profile"))
     }
 
     /// The profile picture, or initials when there is none.
@@ -121,8 +121,8 @@ struct HomeView: View {
             ? AnyLayout(VStackLayout(spacing: AppSpacing.small))
             : AnyLayout(HStackLayout(spacing: AppSpacing.small))
         return layout {
-            QuizStatCard(value: summary.level.formatted(), title: "Level")
-            QuizStatCard(value: summary.streak.formatted(), title: "Day streak", valueColor: .statusDraftText)
+            QuizStatCard(value: summary.level.formatted(), title: L("Level"))
+            QuizStatCard(value: summary.streak.formatted(), title: L("Day streak"), valueColor: .statusDraftText)
             QuizStatCard(value: summary.wins.formatted(), title: summary.wins == 1 ? "Win" : "Wins",
                          valueColor: .statusLiveText)
         }
@@ -136,10 +136,10 @@ struct HomeView: View {
     /// The layout sets the hierarchy, so all three cards share one style. Stacked at accessibility sizes.
     private var quickActions: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
-            HostSectionTitle(title: "What would you like to do?")
+            HostSectionTitle(title: L("What would you like to do?"))
 
             QuickActionCard(systemImage: "rectangle.and.pencil.and.ellipsis", title: "Join a challenge",
-                            subtitle: "Enter a code or browse public challenges", style: .row) {
+                            subtitle: L("Enter a code or browse public challenges"), style: .row) {
                 selectTab(.play)
             }
 
@@ -160,7 +160,7 @@ struct HomeView: View {
             // and results without another full card.
             Button { navigator.push(.myChallenges) } label: {
                 HStack(spacing: 6) {
-                    Label("My challenges", systemImage: "trophy")
+                    Label(L("My challenges"), systemImage: "trophy")
                         .labelIconToTitleSpacing(6)
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
@@ -174,7 +174,7 @@ struct HomeView: View {
             .buttonStyle(.plain)
             .padding(.leading, 4)
             .padding(.top, -6)
-            .accessibilityHint("Your drafts, lobbies, live games and results")
+            .accessibilityHint(L("Your drafts, lobbies, live games and results"))
         }
     }
 
@@ -183,7 +183,7 @@ struct HomeView: View {
     /// The latest finished challenges. The full history is in Profile.
     private var recentPlays: some View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
-            HostSectionTitle(title: "Recent plays")
+            HostSectionTitle(title: L("Recent plays"))
             if let plays = history.plays {
                 if plays.isEmpty { noPlays } else { PlayRecordCard(plays: plays) }
             } else if let message = history.errorMessage {
@@ -201,10 +201,10 @@ struct HomeView: View {
                 HStack(spacing: AppSpacing.small + 4) {
                     HostIconTile(systemImage: "clock.arrow.circlepath", size: 48)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("No plays yet")
+                        Text(L("No plays yet"))
                             .font(.appHeadline)
                             .foregroundStyle(Color.appTextPrimary)
-                        Text("Find a challenge to play. Your scores will appear here.")
+                        Text(L("Find a challenge to play. Your scores will appear here."))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }
@@ -219,7 +219,7 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens Play")
+        .accessibilityHint(L("Opens Play"))
     }
 }
 
@@ -283,7 +283,7 @@ private struct QuickActionCard: View {
     }
 
     private var titleText: some View {
-        Text(title)
+        Text(L(title))
             .font(.appHeadline)
             .foregroundStyle(Color.appTextPrimary)
             .multilineTextAlignment(.leading)
@@ -298,7 +298,7 @@ private struct QuickActionCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 titleText
                 if let subtitle {
-                    Text(subtitle)
+                    Text(L(subtitle))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                         .multilineTextAlignment(.leading)

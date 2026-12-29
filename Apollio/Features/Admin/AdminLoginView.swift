@@ -31,13 +31,13 @@ struct AdminLoginView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppSpacing.medium) {
-                    ScreenHeader(title: "Administrator Login", subtitle: "Continue your Apollio journey.")
+                    ScreenHeader(title: L("Administrator Login"), subtitle: L("Continue your Apollio journey."))
 
                     AppCard {
                         VStack(spacing: AppSpacing.medium) {
                             AppTextField(
-                                title: "Email address",
-                                placeholder: "Enter email address",
+                                title: L("Email address"),
+                                placeholder: L("Enter email address"),
                                 text: $viewModel.email,
                                 errorMessage: viewModel.emailError,
                                 keyboard: .emailAddress
@@ -48,8 +48,8 @@ struct AdminLoginView: View {
                             .onChange(of: viewModel.email) { viewModel.emailError = nil }
 
                             AppTextField(
-                                title: "Password",
-                                placeholder: "Enter password",
+                                title: L("Password"),
+                                placeholder: L("Enter password"),
                                 text: $viewModel.password,
                                 isSecure: true,
                                 errorMessage: viewModel.passwordError
@@ -65,13 +65,13 @@ struct AdminLoginView: View {
                         ErrorBanner(message: authError)
                     }
 
-                    AppLinkButton(title: "Forgot Password?") { isShowingForgotPassword = true }
+                    AppLinkButton(title: L("Forgot Password?")) { isShowingForgotPassword = true }
                         .frame(maxWidth: .infinity, alignment: .trailing)
 
-                    PrimaryButton(title: "Login", isLoading: viewModel.isLoading, action: submit)
+                    PrimaryButton(title: L("Login"), isLoading: viewModel.isLoading, action: submit)
                         .padding(.top, AppSpacing.medium)
 
-                    AppLinkButton(title: "Login as Player", action: onLoginAsPlayer)
+                    AppLinkButton(title: L("Login as Player"), action: onLoginAsPlayer)
                 }
                 .padding(AppSpacing.medium)
                 .readableContentWidth()
@@ -79,7 +79,7 @@ struct AdminLoginView: View {
             .scrollBounceBehavior(.basedOnSize)
             .scrollDismissesKeyboard(.interactively)
             .appScreenBackground()
-            .appNavigationBar("Login")
+            .appNavigationBar(L("Login"))
             .navigationDestination(isPresented: $isShowingForgotPassword) {
                             // The email typed on the login screen is pre-filled.
                             AdminForgotPasswordView(email: viewModel.email, sendReset: sendPasswordReset)

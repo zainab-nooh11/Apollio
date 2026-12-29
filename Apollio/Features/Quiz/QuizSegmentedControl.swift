@@ -17,7 +17,7 @@ struct QuizSegmentedControl<Value: Hashable>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title)
+            Text(L(title))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(Color.appTextPrimary)
 
@@ -51,7 +51,7 @@ struct QuizSegmentedControl<Value: Hashable>: View {
 #Preview {
     @Previewable @State var difficulty = Quiz.Difficulty.easy
     QuizSegmentedControl(
-        title: "Difficulty",
+        title: L("Difficulty"),
         options: Quiz.Difficulty.allCases,
         selection: $difficulty
     ) { $0.title }
