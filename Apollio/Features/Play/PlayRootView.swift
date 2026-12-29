@@ -50,9 +50,16 @@ struct PlayRootView: View {
         .appScreenBackground()
         .appNavigationBar("Play")
         .navigationDestination(item: $selectedChallenge) { challenge in
-            ChallengeFlowView(challenge: challenge, service: service) {
-                selectedChallenge = nil
-            }
+            ChallengeFlowView(
+                challenge: challenge,
+                service: service,
+                onExit: { selectedChallenge = nil },
+                onFinished: {
+                    // Back to the challenges, not the code entry. Leaving the join tab also clears its old code.
+                    mode = .discover
+                    selectedChallenge = nil
+                }
+            )
         }
         .navigationDestination(item: $selectedTournament) { tournament in
             TournamentDetailView(

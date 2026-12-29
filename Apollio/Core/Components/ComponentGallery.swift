@@ -32,6 +32,7 @@ private struct ComponentGallery: View {
                 }
                 HStack { StatCard(value: "5", label: "Streak", systemImage: "flame.fill")
                          StatCard(value: "12", label: "Level", systemImage: "star.fill") }
+                    .fixedSize(horizontal: false, vertical: true)
                 AppCard { Text("Bahrain History Quiz").font(.appHeadline) }
                 HStack { StatusBadge(style: .live); StatusBadge(style: .draft)
                          StatusBadge(style: .waiting); StatusBadge(style: .completed) }
