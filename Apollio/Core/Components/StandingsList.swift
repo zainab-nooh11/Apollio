@@ -59,6 +59,18 @@ struct StandingsList: View {
     }
 }
 
+extension Color {
+    /// Gold, silver and bronze for the top three, nil from 4th. Put .appOnAccent text on them.
+    static func medal(forRank rank: Int) -> Color? {
+        switch rank {
+        case 1: .brandGold
+        case 2: .gray
+        case 3: .brown
+        default: nil
+        }
+    }
+}
+
 /// One player: rank, name, a detail line and the score. Used by StandingsList.
 struct StandingRow: View, Identifiable {
     let id: String
@@ -129,9 +141,9 @@ struct StandingRow: View, Identifiable {
         HStack(spacing: AppSpacing.small + 4) {
             Text("\(rank)")
                 .font(.appHeadline.monospacedDigit())
-                .foregroundStyle(rank <= 3 ? Color.white : Color.appTextPrimary)
+                .foregroundStyle(rank <= 3 ? Color.appOnAccent : Color.appTextPrimary)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(rank == 1 ? Color.brandGold : rank <= 3 ? Color.brandBlue : Color.appFieldFill))
+                .background(Circle().fill(Color.medal(forRank: rank) ?? .appFieldFill))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(name)
@@ -162,7 +174,7 @@ struct StandingRow: View, Identifiable {
                 if gained > 0 {
                     Text("+\(gained.formatted())")
                         .font(.appFootnote.monospacedDigit())
-                        .foregroundStyle(Color.brandGreen)
+                        .foregroundStyle(Color.brandGreenText)
                 }
             }
         }

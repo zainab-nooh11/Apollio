@@ -255,7 +255,7 @@ private struct HostOptionRow: View {
         HStack(spacing: AppSpacing.medium) {
             Text(letter)
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(isCorrect ? Color.white : Color.appTextPrimary)
+                .foregroundStyle(isCorrect ? Color.appOnAccent : Color.appTextPrimary)
                 .frame(width: 28, height: 28)
                 .background(RoundedRectangle(cornerRadius: 8).fill(isCorrect ? Color.brandGreen : Color.appFieldFill))
             Text(text)

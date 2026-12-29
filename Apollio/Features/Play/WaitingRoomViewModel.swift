@@ -161,6 +161,9 @@ final class WaitingRoomViewModel {
                     case .removed:
                         self.errorMessage = "This challenge has been removed."
                         self.isLoading = false
+                        self.hasLeftRoom = true
+                        self.shouldReturnToPlay = true
+                        self.stop()
 
                     case .draft, .waiting:
                         self.isLoading = false

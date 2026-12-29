@@ -21,12 +21,14 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
 
     func discoverChallenges() async throws -> [Challenge] {
         try await ServiceError.wrap {
+            // Both filters are required: the rules reject the list without the status one.
             let snapshot = try await challenges
                 .whereField("visibility", isEqualTo: "public")
-                .whereField("status", isEqualTo: "waiting")
+                .whereField("status", in: [Challenge.Status.waiting.rawValue, Challenge.Status.live.rawValue])
                 .getDocuments()
 
             return FirestoreCoding.decodeAll(Challenge.self, from: snapshot)
+                .filter { $0.status == .waiting || $0.status == .live }
                 .sorted {
                     ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast)
                 }
@@ -54,32 +56,20 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
     func join(code: String, playerName: String) async throws -> Challenge {
         let uid = playerID
         let name = playerName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanCode = String(code.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        let validCode = cleanCode.count == 6 && cleanCode.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
 
-        let cleanCode = String(
-            code.uppercased().filter {
-                $0.isASCII && ($0.isLetter || $0.isNumber)
-            }
-        )
-
-        let validCode = cleanCode.count == 6 &&
-            cleanCode.allSatisfy {
-                $0.isASCII && ($0.isLetter || $0.isNumber)
-            }
-
-        guard !uid.isEmpty,
-              !name.isEmpty,
-              validCode else {
-            throw ServiceError.permissionDenied
+        guard !uid.isEmpty, !name.isEmpty else {
+            throw JoinError.unavailable
+        }
+        guard validCode else {
+            throw JoinError.required
         }
 
-        return try await ServiceError.wrap {
-            // Find the challenge using its reserved six-character code.
-            let codeSnapshot = try await db.collection("joinCodes")
-                .document(cleanCode)
-                .getDocument()
-
+        do {
+            let codeSnapshot = try await db.collection("joinCodes").document(cleanCode).getDocument()
             guard let challengeID = codeSnapshot.get("challengeId") as? String else {
-                throw ServiceError.notFound
+                throw JoinError.notFound
             }
 
             let challengeReference = challenges.document(challengeID)
@@ -89,42 +79,71 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
                 Challenge.self,
                 from: try await challengeReference.getDocument()
             ) else {
-                throw ServiceError.notFound
+                throw JoinError.notFound
             }
 
-            guard challenge.status == .waiting else {
-                throw ServiceError.permissionDenied
+            // The host is never a participant in their own challenge.
+            guard challenge.hostId != uid else {
+                throw JoinError.hostCannotJoin
+            }
+
+            let playerSnapshot = try await playerReference.getDocument()
+
+            // A player who is still in the challenge may return to either the waiting room or
+            // the live game. Do not create a second player record or increment playerCount.
+            if playerSnapshot.exists {
+                let hasLeft = playerSnapshot.get("hasLeft") as? Bool ?? false
+                if !hasLeft {
+                    switch challenge.status {
+                    case .waiting, .live:
+                        return challenge
+                    case .completed, .removed, .draft:
+                        throw JoinError.expired
+                    }
+                }
+
+                // A player marked as having left a live challenge cannot rejoin it.
+                if challenge.status == .live {
+                    throw JoinError.alreadyLeft
+                }
+            }
+
+            switch challenge.status {
+            case .live:
+                // New players and players who have left cannot join after the host starts.
+                throw JoinError.started
+            case .completed, .removed, .draft:
+                throw JoinError.expired
+            case .waiting:
+                break
             }
 
             guard challenge.playerCount < challenge.maxPlayers else {
-                throw ServiceError.permissionDenied
+                throw JoinError.full
             }
 
-            // A player cannot join the same challenge twice.
-            guard !(try await playerReference.getDocument()).exists else {
-                throw ServiceError.permissionDenied
-            }
-
-            // Player document and playerCount are written atomically.
+            // If a stale left-player document exists while the challenge is still waiting,
+            // reset it. Otherwise create the player's first record.
             let batch = db.batch()
-
             batch.setData([
                 "name": name,
                 "isReady": false,
                 "hasLeft": false,
                 "joinedAt": FieldValue.serverTimestamp()
             ], forDocument: playerReference)
-
             batch.updateData([
                 "playerCount": FieldValue.increment(Int64(1))
             ], forDocument: challengeReference)
-
             try await batch.commit()
 
             var joinedChallenge = challenge
             joinedChallenge.playerCount += 1
-
             return joinedChallenge
+
+        } catch let error as JoinError {
+            throw error
+        } catch {
+            throw ServiceError(error)
         }
     }
 

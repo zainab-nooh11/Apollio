@@ -108,7 +108,7 @@ struct ChangeProfilePictureSheet: View {
     private func optionRow(title: String, systemImage: String, note: String?) -> some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .foregroundStyle(Color.brandBlue)
+                .foregroundStyle(Color.appPrimaryButton)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
