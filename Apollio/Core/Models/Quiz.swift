@@ -37,6 +37,9 @@ struct Quiz: Identifiable, Hashable, Codable, Sendable {
     var description = ""
     /// QuizCategory.id
     var categoryId: String
+    /// The category name the creator typed when the category is "other" (Ejlal, Feature 13).
+    /// nil for every other category. Old quizzes don't have it, which is fine.
+    var customCategory: String? = nil
     var difficulty: Difficulty = .easy
     /// nil means no time limit.
     var secondsPerQuestion: Int? = 10

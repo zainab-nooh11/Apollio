@@ -13,11 +13,17 @@ import Observation
 /// Core/Models, so it can become a `Quiz` and be saved to Firebase.
 @Observable
 final class QuizDraft {
+    /// QuizCategory.id of the "Other" category (made in Firebase). Choosing it
+    /// lets the creator type their own category name.
+    static let otherCategoryId = "other"
+
     // Quiz details (step 1)
     var title = ""
     var details = ""
     /// QuizCategory.id, nil until the user picks one.
     var categoryId: String? = nil
+    /// The category name typed when the category is Other.
+    var customCategory = ""
     var difficulty: Quiz.Difficulty = .easy
     /// 10, 20 or 30 seconds. nil means no time limit.
     var secondsPerQuestion: Int? = 10
@@ -59,6 +65,7 @@ final class QuizDraft {
         title = quiz.title
         details = quiz.description
         categoryId = quiz.categoryId.isEmpty ? nil : quiz.categoryId
+        customCategory = quiz.customCategory ?? ""
         difficulty = quiz.difficulty
         secondsPerQuestion = quiz.secondsPerQuestion
         visibility = quiz.visibility
@@ -89,6 +96,22 @@ final class QuizDraft {
         categories.first { $0.id == categoryId }?.name
     }
 
+    /// True when the creator picked Other, so the category name field shows.
+    var isOtherCategory: Bool {
+        categoryId == Self.otherCategoryId
+    }
+
+    /// The typed name without spaces at the start or end.
+    private var trimmedCustomCategory: String {
+        customCategory.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Message when Other is picked but no name is typed, or nil when it's fine.
+    var customCategoryProblem: String? {
+        guard isOtherCategory, trimmedCustomCategory.isEmpty else { return nil }
+        return quizText("Write a category name", "اكتب اسم التصنيف")
+    }
+
     func add(_ question: Question) {
         questions.append(question)
     }
@@ -103,13 +126,20 @@ final class QuizDraft {
         questions.remove(at: index)
     }
 
-    /// Loads the categories creators can pick (only the visible ones).
+    /// Loads the categories creators can pick (only the visible ones), in
+    /// alphabetical order with Other always last.
     func loadCategories(from service: any CategoryService) async {
         isLoadingCategories = true
         categoriesError = nil
         do {
             let all = try await service.categories()
-            categories = all.filter { $0.isVisible }
+            categories = all
+                .filter { $0.isVisible }
+                .sorted { first, second in
+                    if first.id == Self.otherCategoryId { return false }
+                    if second.id == Self.otherCategoryId { return true }
+                    return first.name.localizedCaseInsensitiveCompare(second.name) == .orderedAscending
+                }
         } catch {
             categoriesError = error.localizedDescription
         }
@@ -128,6 +158,9 @@ final class QuizDraft {
 
         if categoryId == nil {
             return "Choose a category"
+        }
+        if let problem = customCategoryProblem {
+            return problem
         }
         if questions.isEmpty {
             return "Add at least one question"
@@ -188,6 +221,8 @@ final class QuizDraft {
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
             description: details.trimmingCharacters(in: .whitespacesAndNewlines),
             categoryId: categoryId ?? "",
+            // Only kept for Other; any other category doesn't need a typed name.
+            customCategory: isOtherCategory && !trimmedCustomCategory.isEmpty ? trimmedCustomCategory : nil,
             difficulty: difficulty,
             secondsPerQuestion: secondsPerQuestion,
             visibility: visibility,

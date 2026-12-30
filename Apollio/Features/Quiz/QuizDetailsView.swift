@@ -91,6 +91,16 @@ struct QuizDetailsView: View {
 
                 categoryPicker
 
+                // Other: the creator types their own category name.
+                if draft.isOtherCategory {
+                    AppTextField(
+                        title: quizText("Category name", "اسم التصنيف"),
+                        placeholder: quizText("For example: Cooking", "مثال: الطبخ"),
+                        text: $draft.customCategory,
+                        autocapitalization: .words
+                    )
+                }
+
                 QuizSegmentedControl(
                     title: L("Difficulty"),
                     options: Quiz.Difficulty.allCases,
@@ -196,6 +206,8 @@ struct QuizDetailsView: View {
             draft.saveError = "Add a quiz title"
         } else if draft.categoryId == nil {
             draft.saveError = "Choose a category"
+        } else if let problem = draft.customCategoryProblem {
+            draft.saveError = problem
         } else {
             draft.saveError = nil
             goToQuestions = true

@@ -22,9 +22,16 @@ enum QuizHosting {
                                navigator: HostNavigator, selectTab: SelectTabAction) async {
         guard let host else { return }
 
-        // The challenge shows the category's name, so look it up (empty if it can't load).
-        let categories = (try? await services.categories.categories()) ?? []
-        let categoryName = categories.first { $0.id == quiz.categoryId }?.name ?? ""
+        // The challenge shows the category's name: the typed one for Other,
+        // otherwise looked up (empty if it can't load).
+        let categoryName: String
+        if quiz.categoryId == QuizDraft.otherCategoryId,
+           let custom = quiz.customCategory, !custom.isEmpty {
+            categoryName = custom
+        } else {
+            let categories = (try? await services.categories.categories()) ?? []
+            categoryName = categories.first { $0.id == quiz.categoryId }?.name ?? ""
+        }
 
         // A new, unsaved challenge, the same way Select a Quiz makes one.
         let challenge = Challenge(id: services.challenges.newChallengeID(), quiz: quiz,
