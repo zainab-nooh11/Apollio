@@ -299,8 +299,8 @@ struct ManagedReport: Identifiable, Hashable, Sendable {
     /// "Reported by 2 players"
     var reportedByText: String {
         switch source {
-        case .wordFilter: "Reported by the word filter"
-        case .players: "Reported by \(playerCount) player\(playerCount == 1 ? "" : "s")"
+        case .wordFilter: L("Reported by the word filter")
+        case .players: L("Reported by \(playerCount) player\(playerCount == 1 ? "" : "s")")
         }
     }
 
