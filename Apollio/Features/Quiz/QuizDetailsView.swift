@@ -10,6 +10,8 @@ import SwiftUI
 struct QuizDetailsView: View {
     @Environment(AppServices.self) private var services
     @Environment(SessionManager.self) private var session
+    /// Given by the Create Quiz home screen. Done after publishing uses it.
+    @Environment(\.backToCreateQuizHome) private var backToCreateQuizHome
 
     @State private var draft: QuizDraft
     @State private var goToQuestions = false
@@ -56,6 +58,10 @@ struct QuizDetailsView: View {
         .navigationDestination(isPresented: $goToQuestions) {
             AddQuestionsView(draft: draft)
         }
+        .onAppear {
+            // Done on the last step uses this to go back to the Create Quiz home screen.
+            draft.closeCreator = backToCreateQuizHome
+        }
         .task {
             // Load the categories once, when the screen first appears.
             if draft.categories.isEmpty {
@@ -84,6 +90,16 @@ struct QuizDetailsView: View {
                 )
 
                 categoryPicker
+
+                // Other: the creator types their own category name.
+                if draft.isOtherCategory {
+                    AppTextField(
+                        title: quizText("Category name", "اسم التصنيف"),
+                        placeholder: quizText("For example: Cooking", "مثال: الطبخ"),
+                        text: $draft.customCategory,
+                        autocapitalization: .words
+                    )
+                }
 
                 QuizSegmentedControl(
                     title: L("Difficulty"),
@@ -118,6 +134,10 @@ struct QuizDetailsView: View {
                 ForEach(draft.categories) { category in
                     Button(category.name) {
                         draft.categoryId = category.id
+                        // The category was the problem: hide the message.
+                        if draft.saveError == "Choose a category" {
+                            draft.saveError = nil
+                        }
                     }
                 }
             } label: {
@@ -170,13 +190,27 @@ struct QuizDetailsView: View {
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
             PrimaryButton(title: draft.isEditing ? "Next: Questions" : "Next: Add questions") {
-                draft.saveError = nil
-                goToQuestions = true
+                goToNextStep()
             }
 
             SecondaryButton(title: L("Save as draft"), isEnabled: !draft.isSaving) {
                 saveDraft()
             }
+        }
+    }
+
+    /// Checks this step before moving on, so a missing title or category is
+    /// shown here instead of only at the end, when publishing.
+    private func goToNextStep() {
+        if draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            draft.saveError = "Add a quiz title"
+        } else if draft.categoryId == nil {
+            draft.saveError = "Choose a category"
+        } else if let problem = draft.customCategoryProblem {
+            draft.saveError = problem
+        } else {
+            draft.saveError = nil
+            goToQuestions = true
         }
     }
 

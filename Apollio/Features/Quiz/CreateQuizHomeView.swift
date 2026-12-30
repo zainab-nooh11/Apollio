@@ -7,70 +7,95 @@
 
 import SwiftUI
 
+/// Root screen of the Create Quiz tab. Same layout and sizes as the Host
+/// Dashboard (header banner, stat tiles, action rows), so the two match.
+/// MainTabView already puts each tab in its own NavigationStack, so this screen
+/// must not add another one: two stacks inside each other break the back button.
 struct CreateQuizHomeView: View {
     @Environment(AppServices.self) private var services
     @Environment(SessionManager.self) private var session
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var viewModel = CreateQuizHomeViewModel()
 
+    // One switch per screen opened from here. Turning a switch off closes that
+    // screen and everything opened after it, which is how Done comes back here.
+    @State private var showCreator = false
+    @State private var showMyQuizzes = false
+    @State private var showShare = false
+    @State private var showOpenCode = false
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    toolsSection
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                toolsSection
             }
-            .scrollEdgeEffectHidden(true, for: .top)
-            .appScreenBackground()
-            .appNavigationBar(L("Create Quiz"))
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            // Runs every time the screen appears, so the numbers update after you create a quiz.
-            .task {
-                await viewModel.load(quizService: services.quizzes, ownerId: session.currentUser?.id)
-            }
+        }
+        .appScreenBackground()
+        .appNavigationBar(L("Create Quiz"))
+        .toolbarColorScheme(.dark, for: .navigationBar)   // white title over the banner
+        .navigationDestination(isPresented: $showCreator) {
+            QuizDetailsView()
+                .environment(\.backToCreateQuizHome, { goHome() })
+        }
+        .navigationDestination(isPresented: $showMyQuizzes) {
+            MyQuizzesView(quizService: services.quizzes,
+                          ownerId: session.currentUser?.id ?? "")
+                .environment(\.backToCreateQuizHome, { goHome() })
+        }
+        .navigationDestination(isPresented: $showShare) {
+            // Pick a published quiz, then Share quiz on its summary.
+            MyQuizzesView(quizService: services.quizzes,
+                          ownerId: session.currentUser?.id ?? "",
+                          filter: .published)
+                .environment(\.backToCreateQuizHome, { goHome() })
+        }
+        .navigationDestination(isPresented: $showOpenCode) {
+            OpenSharedQuizView(quizService: services.quizzes)
+        }
+        // Runs every time the screen appears, so the numbers update after you create a quiz.
+        .task {
+            await viewModel.load(quizService: services.quizzes, ownerId: session.currentUser?.id)
         }
     }
 
-    // MARK: Header (title + stats)
+    /// Closes everything opened from this screen and shows it again.
+    private func goHome() {
+        showCreator = false
+        showMyQuizzes = false
+        showShare = false
+        showOpenCode = false
+    }
+
+    // MARK: Header (title + stats), same as the Host Dashboard
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(L("QUIZ CREATOR"))
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white)
-
             Text(L("Create your own quiz"))
                 .font(.appLargeTitle)
                 .foregroundStyle(.white)
-                .padding(.top, 2)
                 .accessibilityAddTraits(.isHeader)
-
             Text(L("Write it yourself or start with AI."))
-                .font(.appFootnote)
-                .foregroundStyle(.white)
+                .font(.appSubheadline)
+                .foregroundStyle(.white.opacity(0.9))
                 .padding(.top, 4)
-
-            statsRow
-                .padding(.top, AppSpacing.large)
+            stats
+                .padding(.top, AppSpacing.medium + 4)
         }
-        .padding(.horizontal, AppSpacing.medium)
+        .padding(.horizontal, AppSpacing.large)
         .padding(.top, AppSpacing.small)
-        .padding(.bottom, AppSpacing.medium)
+        .padding(.bottom, AppSpacing.large)
         .readableContentWidth()
-        .background {
-            UnevenRoundedRectangle(bottomLeadingRadius: 36, bottomTrailingRadius: 36, style: .continuous)
-                .fill(LinearGradient(
-                    colors: [.brandBlue, Color.brandBlue.opacity(0.7)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ))
-                .padding(.top, -140)
-        }
+        .appHeaderBanner()
     }
 
-    private var statsRow: some View {
-        HStack(spacing: AppSpacing.small) {
+    /// Side by side; stacked at accessibility text sizes so labels never truncate.
+    private var stats: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: AppSpacing.small + 4))
+            : AnyLayout(HStackLayout(spacing: AppSpacing.small + 4))
+        return layout {
             QuizStatCard(value: viewModel.text(for: viewModel.totalCount), title: L("My quizzes"))
             QuizStatCard(value: viewModel.text(for: viewModel.draftCount), title: L("Drafts"),
                          valueColor: .statusDraftText)
@@ -80,70 +105,55 @@ struct CreateQuizHomeView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    // MARK: Creator tools
+    // MARK: Creator tools, same rows as the Host Dashboard
 
     private var toolsSection: some View {
-        VStack(alignment: .leading, spacing: AppSpacing.small) {
-            Text(L("Creator tools"))
-                .font(.appTitle)
-                .foregroundStyle(Color.appTextPrimary)
-                .padding(.top, AppSpacing.large)
-                .accessibilityAddTraits(.isHeader)
-
-            VStack(spacing: 0) {
-                NavigationLink {
-                    QuizDetailsView()
-                } label: {
-                    QuizToolRow(systemImage: "plus",
-                                title: L("Create Custom Quiz"),
-                                subtitle: L("Write questions manually"))
+        VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
+            HostSectionTitle(title: L("Creator tools"))
+            AppCard {
+                // Same 18pt gap at the card's edges and on both sides of each divider.
+                VStack(spacing: AppSpacing.small) {
+                    Button { showCreator = true } label: {
+                        HostActionRow(systemImage: "plus",
+                                      title: L("Create Custom Quiz"),
+                                      subtitle: L("Write questions manually"))
+                    }
+                    Divider().padding(.leading, 56)
+                    Button { showMyQuizzes = true } label: {
+                        HostActionRow(systemImage: "book",
+                                      title: L("Manage Your Quizzes"),
+                                      subtitle: L("Edit, filter, duplicate, or delete"))
+                    }
+                    Divider().padding(.leading, 56)
+                    Button { showShare = true } label: {
+                        HostActionRow(systemImage: "point.3.connected.trianglepath.dotted",
+                                      title: L("Share Your Quiz"),
+                                      subtitle: L("Share a quiz with its code"))
+                    }
+                    Divider().padding(.leading, 56)
+                    Button { showOpenCode = true } label: {
+                        HostActionRow(systemImage: "text.magnifyingglass",
+                                      title: quizText("Open a Shared Quiz", "فتح اختبار مُشارك"),
+                                      subtitle: quizText("Use a code a friend sent you", "استخدم رمزًا أرسله لك صديق"))
+                    }
                 }
                 .buttonStyle(.plain)
-
-                rowDivider
-
-                NavigationLink {
-                    MyQuizzesView(quizService: services.quizzes,
-                                  ownerId: session.currentUser?.id ?? "")
-                } label: {
-                    QuizToolRow(systemImage: "book",
-                                title: L("Manage Your Quizzes"),
-                                subtitle: L("Edit, filter, duplicate, or delete"))
-                }
-                .buttonStyle(.plain)
-
-                rowDivider
-
-                NavigationLink {
-                    // Pick a published quiz, then Share quiz on its summary.
-                    MyQuizzesView(quizService: services.quizzes,
-                                  ownerId: session.currentUser?.id ?? "",
-                                  filter: .published)
-                } label: {
-                    QuizToolRow(systemImage: "point.3.connected.trianglepath.dotted",
-                                title: L("Share Your Quiz"),
-                                subtitle: L("Share a quiz with its code"))
-                }
-                .buttonStyle(.plain)
+                .padding(.vertical, -AppSpacing.small)
             }
-            .background(RoundedRectangle(cornerRadius: AppRadius.card).fill(Color.appSurface))
-            .appCardShadow()
         }
-        .padding(.horizontal, AppSpacing.medium)
-        .padding(.bottom, AppSpacing.extraLarge)
+        .padding(.horizontal, AppSpacing.large)
+        .padding(.top, AppSpacing.large)
+        .padding(.bottom, AppSpacing.medium)
         .readableContentWidth()
-    }
-
-    private var rowDivider: some View {
-        Rectangle()
-            .fill(Color.appBorder)
-            .frame(height: 0.5)
-            .padding(.horizontal, AppSpacing.medium)
     }
 }
 
 #Preview {
-    CreateQuizHomeView()
-        .environment(SessionManager.preview)
-        .environment(AppServices.preview)
+    // In the app, MainTabView gives this screen its NavigationStack.
+    NavigationStack {
+        CreateQuizHomeView()
+    }
+    .environment(HostNavigator())
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }
