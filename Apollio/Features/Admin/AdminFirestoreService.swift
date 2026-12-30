@@ -65,8 +65,6 @@ final class FirestoreAdminContentService: AdminContentService {
     private let categoryService: any CategoryService
     private let reportService = FirestoreReportService()
 
-    /// "Notify the creator" is not saved in the schema, so the admin's choice lives here while the app is open.
-    private var notifyChoices: [String: Bool] = [:]
     /// What the admin did to an item (removed / edited), so it can be saved on the report when it is resolved.
     private var lastActions: [String: String] = [:]
 
@@ -396,12 +394,61 @@ final class FirestoreAdminContentService: AdminContentService {
     }
 
     func fetchReport(id: String) async throws -> ManagedReport {
-        guard let report = try await fetchReports().first(where: { $0.id == id }) else { throw ServiceError.notFound }
+        guard var report = try await fetchReports().first(where: { $0.id == id }) else { throw ServiceError.notFound }
+        // The switch is ON when the creator's message exists.
+        if Self.canNotifyCreator(report), let creatorID = await creatorID(of: report) {
+            let snapshot = try? await noticeDocument(for: report, creatorID: creatorID).getDocument()
+            report.notifyCreator = snapshot?.exists ?? false
+        }
         return report
     }
 
+    /// Switch ON: the creator gets "Your <name> has been changed or removed by the admins." in
+    /// Warning Messages. Switch OFF: that message is deleted again. Only for quizzes and challenges.
     func setReportNotifiesCreator(id: String, notify: Bool) async throws {
-        notifyChoices[id] = notify
+        guard let adminID = Auth.auth().currentUser?.uid else { throw ServiceError.permissionDenied }
+        guard let report = try await fetchReports().first(where: { $0.id == id }), Self.canNotifyCreator(report),
+              let creatorID = await creatorID(of: report) else { return }
+
+        let document = noticeDocument(for: report, creatorID: creatorID)
+        _ = try await ServiceError.wrap {
+            if notify {
+                // Already sent? Then there is nothing to do.
+                if try await document.getDocument().exists { return }
+                try await document.setData([
+                    "kind": "moderation",
+                    "title": "A message from the admins",
+                    "message": "Your “\(report.title)” has been changed or removed by the admins.",
+                    "adminId": adminID,
+                    "isRead": false,
+                    "createdAt": FieldValue.serverTimestamp()
+                ])
+            } else {
+                try await document.delete()
+            }
+        }
+    }
+
+    /// Only reported quizzes and challenges can tell their creator. (Questions and players can't.)
+    private static func canNotifyCreator(_ report: ManagedReport) -> Bool {
+        report.targetKind == .quiz || report.targetKind == .challenge
+    }
+
+    /// users/{creator}/warnings/admin-note-quiz-{id}: always the same id, so it can be found and deleted again.
+    private func noticeDocument(for report: ManagedReport, creatorID: String) -> DocumentReference {
+        let kind = report.targetKind == .quiz ? "quiz" : "challenge"
+        return users.document(creatorID).collection("warnings").document("admin-note-\(kind)-\(report.targetID)")
+    }
+
+    private func creatorID(of report: ManagedReport) async -> String? {
+        switch report.targetKind {
+        case .quiz:
+            return try? await quizzes.document(report.targetID).getDocument().data()?["ownerId"] as? String
+        case .challenge:
+            return try? await challenges.document(report.targetID).getDocument().data()?["hostId"] as? String
+        case .question, .user:
+            return nil
+        }
     }
 
     /// Resolves every open report about the same item together, and clears its "reported" count.
@@ -439,51 +486,6 @@ final class FirestoreAdminContentService: AdminContentService {
         }
         lastActions[actionKey] = nil
 
-        if notifyChoices[id] ?? true {
-            await notifyCreator(of: report, action: action)
-        }
-        notifyChoices[id] = nil
-    }
-
-    /// Sends the creator (quiz owner, challenge host, or the player) a message about what happened.
-    private func notifyCreator(of report: ManagedReport, action: String) async {
-        let creatorID: String?
-        switch report.targetKind {
-        case .user:
-            creatorID = report.targetID
-        case .quiz:
-            creatorID = try? await quizzes.document(report.targetID).getDocument().data()?["ownerId"] as? String
-        case .question:
-            if let quizID = report.quizID {
-                creatorID = try? await quizzes.document(quizID).getDocument().data()?["ownerId"] as? String
-            } else { creatorID = nil }
-        case .challenge:
-            creatorID = try? await challenges.document(report.targetID).getDocument().data()?["hostId"] as? String
-        }
-        guard let creatorID else { return }
-
-        let noun: String
-        switch report.targetKind {
-        case .quiz:      noun = "quiz"
-        case .question:  noun = "question"
-        case .challenge: noun = "challenge"
-        case .user:      noun = "account"
-        }
-        let name = report.targetKind == .user ? "" : " “\(report.title)”"
-        let title: String
-        let message: String
-        switch action {
-        case "removed":
-            title = "Your \(noun) was removed"
-            message = "An admin removed your \(noun)\(name) after a report."
-        case "edited":
-            title = "Your \(noun) was changed"
-            message = "An admin changed your \(noun)\(name) after a report."
-        default:
-            title = "Your \(noun) was reviewed"
-            message = "An admin reviewed a report about your \(noun)\(name) and decided it can stay."
-        }
-        try? await addWarning(to: creatorID, kind: "moderation", title: title, message: message)
     }
 
     /// Used by the PLAYER side (hold to report). One document per player report.
@@ -561,7 +563,7 @@ final class FirestoreAdminContentService: AdminContentService {
                     source: first.source == .ai ? .wordFilter : .players,
                     playerCount: first.source == .ai ? 0 : sorted.count,
                     isResolved: first.status == .resolved,
-                    notifyCreator: notifyChoices[first.id] ?? true
+                    notifyCreator: false
                 )
                 return (sorted.last?.createdAt ?? .distantPast, report)
             }
