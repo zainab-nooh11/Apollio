@@ -50,6 +50,7 @@ final class AdminDashboardViewModel {
         case .challenges: L("Monitor public and private")
         case .settings:   L("Preferences and account")
         case .changePassword: L("Update your password")
+        case .changeEmail:    L("Change your login email")
         case .deleteAccount:  L("Permanently delete your account")
         case .forgotPassword: L("Reset your password")
         }

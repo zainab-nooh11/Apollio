@@ -70,6 +70,8 @@ struct AdminFlowView: View {
                     onAccountDeleted: { session.endSession() }
                 )
                 .id(admin.id)
+                // Alerts the admin about new reports while logged in (when Settings → New reports is on).
+                .task(id: admin.id) { await NewReportNotifier.shared.run(service: contentService) }
             } else {
                 AdminLoginView(
                     viewModel: AdminLoginViewModel(

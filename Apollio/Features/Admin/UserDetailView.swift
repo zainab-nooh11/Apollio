@@ -102,7 +102,7 @@ struct UserDetailView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
 
-        AdminSectionTitle("Account overview")
+        AdminSectionTitle(L("Account overview"))
             .padding(.top, AppSpacing.small)
 
         AdminListCard {

@@ -97,6 +97,16 @@
         }
       }
     },
+    "%@ %@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@. %3$@"
+          }
+        }
+      }
+    },
     "%@ badge" : {
       "localizations" : {
         "ar" : {
@@ -168,8 +178,29 @@
         }
       }
     },
+    "%1$d of %2$d challenges completed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اكتمل %1$d من %2$d تحديات"
+          }
+        }
+      }
+    },
     "%lld" : {
 
+    },
+    "%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@"
+          }
+        }
+      }
     },
     "%lld %@ · %lld %@" : {
       "localizations" : {
@@ -209,6 +240,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تم إنشاء %lld · أضف أو عدّل أو احذف أو أعد كل سؤال."
+          }
+        }
+      }
+    },
+    "%lld new reports are waiting for review." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld بلاغات جديدة بانتظار المراجعة."
           }
         }
       }
@@ -368,6 +410,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يوجد تصنيف بهذا الاسم بالفعل."
+          }
+        }
+      }
+    },
+    "A message from the admins" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رسالة من المشرفين"
+          }
+        }
+      }
+    },
+    "A warning from the admins" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحذير من المشرفين"
           }
         }
       }
@@ -569,6 +633,17 @@
         }
       }
     },
+    "Add to Tournament" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إضافة إلى البطولة"
+          }
+        }
+      }
+    },
     "Added" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -620,6 +695,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تسجيل دخول المشرف"
+          }
+        }
+      }
+    },
+    "After challenge %d" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بعد التحدي %d"
           }
         }
       }
@@ -697,6 +783,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لديك حساب بالفعل؟"
+          }
+        }
+      }
+    },
+    "Already in this tournament" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "موجود بالفعل في هذه البطولة"
+          }
+        }
+      }
+    },
+    "Already started" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بدأ بالفعل"
           }
         }
       }
@@ -910,17 +1018,6 @@
         }
       }
     },
-    "Back to Tournament" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "العودة إلى البطولة"
-          }
-        }
-      }
-    },
     "Background music" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1102,6 +1199,28 @@
         }
       }
     },
+    "Challenge %1$d of %2$d" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التحدي %1$d من %2$d"
+          }
+        }
+      }
+    },
+    "Challenge added" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تمت إضافة التحدي"
+          }
+        }
+      }
+    },
     "Challenge code" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1237,6 +1356,17 @@
         }
       }
     },
+    "challenges" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحديات"
+          }
+        }
+      }
+    },
     "Challenges" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1291,6 +1421,17 @@
         }
       }
     },
+    "Challenges you can't add" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحديات لا يمكنك إضافتها"
+          }
+        }
+      }
+    },
     "Challenges you finish will appear here." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1320,6 +1461,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تغيير ترتيب الإجابات"
+          }
+        }
+      }
+    },
+    "Change email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيير البريد الإلكتروني"
+          }
+        }
+      }
+    },
+    "Change Email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيير البريد الإلكتروني"
           }
         }
       }
@@ -1389,6 +1552,17 @@
         }
       }
     },
+    "Change your login email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غيّر بريد تسجيل الدخول"
+          }
+        }
+      }
+    },
     "Change your name and username" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1454,6 +1628,17 @@
         }
       }
     },
+    "Check your new email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحقق من بريدك الجديد"
+          }
+        }
+      }
+    },
     "Checking your details…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1498,6 +1683,17 @@
         }
       }
     },
+    "Choose a new email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر بريدًا إلكترونيًا جديدًا"
+          }
+        }
+      }
+    },
     "Choose a new password" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1505,6 +1701,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اختر كلمة مرور جديدة"
+          }
+        }
+      }
+    },
+    "Choose at least 2 challenges" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر تحديين على الأقل"
           }
         }
       }
@@ -1640,6 +1847,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "مكتمل"
+          }
+        }
+      }
+    },
+    "Confirm new email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تأكيد البريد الإلكتروني الجديد"
           }
         }
       }
@@ -2006,6 +2224,17 @@
         }
       }
     },
+    "Couldn't load your challenges" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر تحميل تحدياتك"
+          }
+        }
+      }
+    },
     "Couldn't load your messages. Pull down to try again." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2079,6 +2308,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "إنشاء"
+          }
+        }
+      }
+    },
+    "Create a Challenge" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إنشاء تحدٍّ"
           }
         }
       }
@@ -2668,6 +2908,17 @@
         }
       }
     },
+    "Draft: open its lobby first" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مسودة: افتح غرفتها أولًا"
+          }
+        }
+      }
+    },
     "Drafts" : {
       "localizations" : {
         "ar" : {
@@ -2891,6 +3142,17 @@
         }
       }
     },
+    "Emails don't match" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البريدان غير متطابقين"
+          }
+        }
+      }
+    },
     "End Challenge" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2935,6 +3197,17 @@
         }
       }
     },
+    "Enter a new email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدخل بريدًا إلكترونيًا جديدًا"
+          }
+        }
+      }
+    },
     "Enter a new password" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2964,6 +3237,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "أدخل موضوعًا"
+          }
+        }
+      }
+    },
+    "Enter a valid email address" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدخل بريدًا إلكترونيًا صالحًا"
           }
         }
       }
@@ -3052,6 +3336,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "أدخل اسم التصنيف"
+          }
+        }
+      }
+    },
+    "Enter new email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أدخل البريد الإلكتروني الجديد"
           }
         }
       }
@@ -3572,6 +3867,17 @@
         }
       }
     },
+    "Hidden" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مخفية"
+          }
+        }
+      }
+    },
     "Hidden from players" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3714,6 +4020,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "أنا جاهز"
+          }
+        }
+      }
+    },
+    "In another tournament" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "في بطولة أخرى"
+          }
+        }
+      }
+    },
+    "In progress" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "قيد التقدم"
           }
         }
       }
@@ -4410,6 +4738,28 @@
         }
       }
     },
+    "New" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "جديد"
+          }
+        }
+      }
+    },
+    "New email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البريد الإلكتروني الجديد"
+          }
+        }
+      }
+    },
     "New password" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4428,6 +4778,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تم اختيار صورة جديدة. اضغط على علامة الصح لاستخدامها."
+          }
+        }
+      }
+    },
+    "New report" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "بلاغ جديد"
           }
         }
       }
@@ -4696,6 +5057,17 @@
         }
       }
     },
+    "No results yet" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد نتائج بعد"
+          }
+        }
+      }
+    },
     "No time limit" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4718,6 +5090,28 @@
         }
       }
     },
+    "No warnings yet" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا توجد تحذيرات بعد"
+          }
+        }
+      }
+    },
+    "No winner" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يوجد فائز"
+          }
+        }
+      }
+    },
     "Nobody" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4725,6 +5119,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا أحد"
+          }
+        }
+      }
+    },
+    "Nobody scored any points." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يحصل أحد على أي نقاط."
           }
         }
       }
@@ -4862,6 +5267,28 @@
     },
     "Only players with the challenge code can join." : {
 
+    },
+    "Only public challenges that haven't started and aren't in another tournament can be added." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن إضافة التحديات العامة فقط التي لم تبدأ وليست في بطولة أخرى."
+          }
+        }
+      }
+    },
+    "Only you can see it. Its challenges stay public." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنت فقط من يراها. تبقى تحدياتها عامة."
+          }
+        }
+      }
     },
     "Open" : {
       "extractionState" : "stale",
@@ -5100,6 +5527,17 @@
         }
       }
     },
+    "Pick a quiz and add it to this tournament" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اختر اختبارًا وأضفه إلى هذه البطولة"
+          }
+        }
+      }
+    },
     "Picture removed" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5176,6 +5614,39 @@
         }
       }
     },
+    "Players appear here after the first challenge ends." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سيظهر اللاعبون هنا بعد انتهاء التحدي الأول."
+          }
+        }
+      }
+    },
+    "Players can find it in Discover." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن للاعبين العثور عليها في صفحة الاكتشاف."
+          }
+        }
+      }
+    },
+    "Players can join it once you add it. You start it later from your tournament." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن للاعبين الانضمام إليه بمجرد إضافته. تبدأه لاحقًا من بطولتك."
+          }
+        }
+      }
+    },
     "Players will be taken directly to results." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5220,6 +5691,17 @@
         }
       }
     },
+    "Please log in again and try once more." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سجّل الدخول مرة أخرى وحاول من جديد."
+          }
+        }
+      }
+    },
     "Please try again." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5249,6 +5731,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تُجمع النقاط من كل التحديات المكتملة. عند التعادل يفوز صاحب أكثر إجابات صحيحة ثم الأسرع وقتًا."
+          }
+        }
+      }
+    },
+    "points in total" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نقطة في المجموع"
           }
         }
       }
@@ -5429,6 +5922,17 @@
         }
       }
     },
+    "question" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "سؤال"
+          }
+        }
+      }
+    },
     "Question" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5460,6 +5964,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "نوع السؤال"
+          }
+        }
+      }
+    },
+    "questions" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أسئلة"
           }
         }
       }
@@ -5681,6 +6196,17 @@
         }
       }
     },
+    "Re-enter new email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أعد إدخال البريد الإلكتروني الجديد"
+          }
+        }
+      }
+    },
     "Re-enter new password" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5699,6 +6225,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "أعد إدخال كلمة المرور"
+          }
+        }
+      }
+    },
+    "Read" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "مقروءة"
           }
         }
       }
@@ -6307,6 +6844,17 @@
         }
       }
     },
+    "Send verification link" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إرسال رابط التحقق"
+          }
+        }
+      }
+    },
     "Sending reset link…" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6515,6 +7063,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "صغير"
+          }
+        }
+      }
+    },
+    "Something was just reported. Open Reports to review it." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم الإبلاغ عن شيء للتو. افتح البلاغات لمراجعته."
           }
         }
       }
@@ -6792,6 +7351,17 @@
         }
       }
     },
+    "Tap it to finish changing your email. Until then, keep logging in with your old email." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط عليه لإكمال تغيير بريدك. حتى ذلك الحين، استمر في تسجيل الدخول ببريدك القديم."
+          }
+        }
+      }
+    },
     "Tap them in the order you want to play them. Each one needs a different quiz." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6799,6 +7369,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "اضغط عليها بالترتيب الذي تريد اللعب به. كل تحدٍّ يحتاج اختبارًا مختلفًا."
+          }
+        }
+      }
+    },
+    "Tap to read your messages" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اضغط لقراءة رسائلك"
           }
         }
       }
@@ -6843,6 +7424,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "شكرًا، تم إرسال بلاغك"
+          }
+        }
+      }
+    },
+    "That is already your email" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا هو بريدك الحالي بالفعل"
           }
         }
       }
@@ -6946,6 +7538,17 @@
         }
       }
     },
+    "The challenge has been removed or changed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم حذف التحدي أو تغييره"
+          }
+        }
+      }
+    },
     "The challenge is deleted for all its players. The quiz stays in the library." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6957,6 +7560,17 @@
         }
       }
     },
+    "The challenges and their order can't be changed later." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن تغيير التحديات وترتيبها لاحقًا."
+          }
+        }
+      }
+    },
     "The correct answer can't be empty" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6964,6 +7578,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لا يمكن ترك الإجابة الصحيحة فارغة"
+          }
+        }
+      }
+    },
+    "The correct answer is highlighted above." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإجابة الصحيحة موضّحة بالأعلى."
           }
         }
       }
@@ -6990,6 +7615,17 @@
         }
       }
     },
+    "The quiz has been removed or changed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم حذف الاختبار أو تغييره"
+          }
+        }
+      }
+    },
     "The quiz stays in the library" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7008,6 +7644,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "سيتم وضع علامة محذوف على الاختبار ولن يراه اللاعبون بعد الآن."
+          }
+        }
+      }
+    },
+    "The tournament couldn't be created. A challenge may have started or changed. Check your choices and try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر إنشاء البطولة. ربما بدأ أحد التحديات أو تغيّر. راجع اختياراتك وحاول مرة أخرى."
           }
         }
       }
@@ -7070,6 +7717,28 @@
         }
       }
     },
+    "This changed on another device. Please reopen it." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تغيّر هذا على جهاز آخر. أعد فتحه من فضلك."
+          }
+        }
+      }
+    },
+    "This email is already used by another account." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هذا البريد مستخدم في حساب آخر."
+          }
+        }
+      }
+    },
     "This question no longer exists. Go back and try again." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7088,6 +7757,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "سيتم حذف هذا السؤال من الاختبار."
+          }
+        }
+      }
+    },
+    "This quiz can't be hosted anymore. It may have been unpublished or removed. Choose another quiz." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد بالإمكان استضافة هذا الاختبار. ربما أُلغي نشره أو حُذف. اختر اختبارًا آخر."
           }
         }
       }
@@ -7164,6 +7844,17 @@
         }
       }
     },
+    "Too many tries. Please wait a little and try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "محاولات كثيرة. انتظر قليلًا وحاول مرة أخرى."
+          }
+        }
+      }
+    },
     "Top players" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7230,6 +7921,28 @@
         }
       }
     },
+    "Tournament challenges are always public." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تحديات البطولة تكون دائمًا عامة."
+          }
+        }
+      }
+    },
+    "Tournament created" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم إنشاء البطولة"
+          }
+        }
+      }
+    },
     "Tournament finished" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7252,6 +7965,17 @@
         }
       }
     },
+    "Tournament name is required" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسم البطولة مطلوب"
+          }
+        }
+      }
+    },
     "Tournament options" : {
 
     },
@@ -7266,6 +7990,17 @@
         }
       }
     },
+    "Tournament winner" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فائز البطولة"
+          }
+        }
+      }
+    },
     "TOURNAMENT WINNER" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7273,6 +8008,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "فائز البطولة"
+          }
+        }
+      }
+    },
+    "Tournament winners" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فائزو البطولة"
           }
         }
       }
@@ -7388,6 +8134,7 @@
       }
     },
     "Unread" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -7448,6 +8195,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "استخدم من 3 إلى 20 حرفًا أو رقمًا أو شرطة سفلية"
+          }
+        }
+      }
+    },
+    "Use 50 characters or fewer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "استخدم 50 حرفًا أو أقل"
           }
         }
       }
@@ -7525,6 +8283,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "المستخدمون"
+          }
+        }
+      }
+    },
+    "Uses the same quiz as challenge %d" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يستخدم الاختبار نفسه الذي يستخدمه التحدي %d"
           }
         }
       }
@@ -7781,6 +8550,39 @@
         }
       }
     },
+    "Warning Messages" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رسائل التحذير"
+          }
+        }
+      }
+    },
+    "Warning Messages from Admin" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "رسائل التحذير من المشرف"
+          }
+        }
+      }
+    },
+    "We couldn't create a code. Please try again." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر إنشاء رمز. حاول مرة أخرى."
+          }
+        }
+      }
+    },
     "We couldn't find any challenges matching your search. Try a different keyword." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -7810,6 +8612,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "تعذّر إرسال البريد. حاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "We sent a link to" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أرسلنا رابطًا إلى"
           }
         }
       }
@@ -8088,6 +8901,28 @@
         }
       }
     },
+    "You don't have permission to do that." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ليس لديك صلاحية للقيام بذلك."
+          }
+        }
+      }
+    },
+    "You have new messages" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لديك رسائل جديدة"
+          }
+        }
+      }
+    },
     "You will be removed from the player list." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8106,6 +8941,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "لقد فزت بالبطولة!"
+          }
+        }
+      }
+    },
+    "You've already chosen 3 challenges" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لقد اخترت 3 تحديات بالفعل"
+          }
+        }
+      }
+    },
+    "Your “%@” has been changed or removed by the admins." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم تغيير “%@” الخاص بك أو حذفه من قِبل المشرفين."
           }
         }
       }

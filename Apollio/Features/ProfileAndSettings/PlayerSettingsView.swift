@@ -8,11 +8,12 @@
 
 import SwiftUI
 
-struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccount: View>: View {
+struct PlayerSettingsView<ChangeEmail: View, ChangePassword: View, ReportProblem: View, DeleteAccount: View>: View {
     /// Shown in the Email field (read only).
     let email: String
     let onLogOut: () -> Void
 
+    private let changeEmail: () -> ChangeEmail
     private let changePassword: () -> ChangePassword
     private let reportProblem: () -> ReportProblem
     private let deleteAccount: () -> DeleteAccount
@@ -20,9 +21,7 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
     @State private var isConfirmingLogOut = false
 
     @AppStorage(PlayerPreferenceKey.soundEffects) private var soundEffects = true
-    @AppStorage(PlayerPreferenceKey.backgroundMusic) private var backgroundMusic = false
     @AppStorage(PlayerPreferenceKey.streakReminders) private var streakReminders = false
-    @AppStorage(PlayerPreferenceKey.challengeInvites) private var challengeInvites = true
     // Theme and text size are shared with the admin side (see AppAppearance.swift).
     @AppStorage(AppPreferenceKey.theme) private var theme: AppThemeChoice = .system
     @AppStorage(AppPreferenceKey.textSize) private var textSize: AppTextSizeChoice = .standard
@@ -31,12 +30,14 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
     init(
         email: String,
         onLogOut: @escaping () -> Void,
+        @ViewBuilder changeEmail: @escaping () -> ChangeEmail,
         @ViewBuilder changePassword: @escaping () -> ChangePassword,
         @ViewBuilder reportProblem: @escaping () -> ReportProblem,
         @ViewBuilder deleteAccount: @escaping () -> DeleteAccount
     ) {
         self.email = email
         self.onLogOut = onLogOut
+        self.changeEmail = changeEmail
         self.changePassword = changePassword
         self.reportProblem = reportProblem
         self.deleteAccount = deleteAccount
@@ -88,6 +89,25 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
                 .accessibilityElement(children: .combine)
             }
 
+            // Change email (a link is sent to the new address)
+            NavigationLink {
+                changeEmail()
+            } label: {
+                AppCard {
+                    HStack {
+                        Text(L("Change email"))
+                            .font(.appBody)
+                            .foregroundStyle(Color.appTextPrimary)
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .font(.appFootnote.weight(.semibold))
+                            .foregroundStyle(Color.appTextSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+
             // The shared Change Password screen
             NavigationLink {
                 changePassword()
@@ -118,8 +138,6 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
 
             AdminListCard {
                 AdminToggleRow(title: L("Sound effects"), subtitle: L("Answers and countdown"), isOn: $soundEffects)
-                AdminRowDivider()
-                AdminToggleRow(title: L("Background music"), subtitle: L("During challenges"), isOn: $backgroundMusic)
             }
         }
     }
@@ -133,8 +151,6 @@ struct PlayerSettingsView<ChangePassword: View, ReportProblem: View, DeleteAccou
 
             AdminListCard {
                 AdminToggleRow(title: L("Streak reminders"), subtitle: L("Daily nudge to keep your streak"), isOn: $streakReminders)
-                AdminRowDivider()
-                AdminToggleRow(title: L("Challenge invites"), subtitle: L("When a friend invites you"), isOn: $challengeInvites)
             }
         }
     }
@@ -252,13 +268,16 @@ private struct PlayerPickerField<Choice: SettingsChoice>: View {
         PlayerSettingsView(
             email: "player@apollio.app",
             onLogOut: {},
+            changeEmail: {
+                ChangeEmailView(viewModel: .init(service: MockEmailChangeService(), currentEmail: "player@apollio.app"))
+            },
             changePassword: {
-                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()), eyebrow: nil)
+                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()))
             },
             reportProblem: {
                 ReportProblemView(
                     viewModel: .init(fromEmail: "player@apollio.app", service: MockAdminSettingsService()),
-                    eyebrow: nil
+                    eyebrow: L("PLAYER")
                 )
             },
             deleteAccount: {
@@ -273,13 +292,16 @@ private struct PlayerPickerField<Choice: SettingsChoice>: View {
         PlayerSettingsView(
             email: "player@apollio.app",
             onLogOut: {},
+            changeEmail: {
+                ChangeEmailView(viewModel: .init(service: MockEmailChangeService(), currentEmail: "player@apollio.app"))
+            },
             changePassword: {
-                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()), eyebrow: nil)
+                ChangePasswordView(viewModel: .init(authService: MockAdminAuthService()))
             },
             reportProblem: {
                 ReportProblemView(
                     viewModel: .init(fromEmail: "player@apollio.app", service: MockAdminSettingsService()),
-                    eyebrow: nil
+                    eyebrow: L("PLAYER")
                 )
             },
             deleteAccount: {

@@ -96,7 +96,7 @@ struct AuthFormView: View {
                 VStack(spacing: AppSpacing.small) {
                     PrimaryButton(title: isLogin ? "Login" : "Create account", action: submit)
 
-                    AppLinkButton(prefix: isLogin ? "Don’t have an account?" : "Already have an account?",
+                    AppLinkButton(prefix: isLogin ? L("Don’t have an account?") : L("Already have an account?"),
                                   title: isLogin ? "Sign Up" : "Login",
                                   action: switchMode)
                 }

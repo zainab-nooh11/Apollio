@@ -103,7 +103,7 @@ private struct QuizOverviewSection: View {
         }
         .fixedSize(horizontal: false, vertical: true)
 
-        AdminSectionTitle("Questions")
+        AdminSectionTitle(L("Questions"))
             .padding(.top, AppSpacing.small)
 
         QuestionList(quiz: quiz)
@@ -150,7 +150,7 @@ private struct QuizEditSection: View {
             }
         }
 
-        AdminSectionTitle("Questions")
+        AdminSectionTitle(L("Questions"))
             .padding(.top, AppSpacing.small)
 
         QuestionList(quiz: quiz)

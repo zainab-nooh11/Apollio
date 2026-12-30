@@ -97,7 +97,7 @@ struct CategoryFormView: View {
     /// Edit mode only: how many quizzes and live challenges use this category, plus the delete button.
     @ViewBuilder
     private func usageSection(for category: ManagedCategory) -> some View {
-        AdminSectionTitle("Usage")
+        AdminSectionTitle(L("Usage"))
             .padding(.top, AppSpacing.small)
 
         AdminListCard {

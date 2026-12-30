@@ -33,7 +33,7 @@ final class AdminReportsViewModel {
     /// "Open (12)" and "Resolved"
     func title(for tab: ReportTab) -> String {
         switch tab {
-        case .open:     "Open (\(openCount))"
+        case .open:     L("Open (\(openCount))")
         case .resolved: L("Resolved")
         }
     }

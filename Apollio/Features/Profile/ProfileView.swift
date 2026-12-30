@@ -43,6 +43,7 @@ struct ProfileView: View {
                     }
 
                     rankingsLink
+                    WarningMessagesRow()   // Zahra: Warning Messages from Admin
                     badges(user)
                     recentPlays
                     actions(user)

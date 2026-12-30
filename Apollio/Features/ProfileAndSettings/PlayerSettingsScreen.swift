@@ -18,13 +18,16 @@ struct PlayerSettingsScreen: View {
             email: email,
             onLogOut: { try? session.signOut() },
             // The SAME screens the admin side uses:
+            changeEmail: {
+                ChangeEmailView(viewModel: ChangeEmailViewModel(service: EmailChangeServiceFactory.make(), currentEmail: email))
+            },
             changePassword: {
-                ChangePasswordView(viewModel: ChangePasswordViewModel(authService: account), eyebrow: nil)
+                ChangePasswordView(viewModel: ChangePasswordViewModel(authService: account))
             },
             reportProblem: {
                 ReportProblemView(
                     viewModel: ReportProblemViewModel(fromEmail: email, service: DemoProblemReportService()),
-                    eyebrow: nil
+                    eyebrow: L("PLAYER")
                 )
             },
             deleteAccount: {

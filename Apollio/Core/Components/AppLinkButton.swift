@@ -38,7 +38,7 @@ struct AppLinkButton: View {
 #Preview {
     VStack {
         AppLinkButton(title: "Forgot Password?") {}
-        AppLinkButton(prefix: "Don’t have an account?", title: "Sign Up") {}
+        AppLinkButton(prefix: L("Don’t have an account?"), title: "Sign Up") {}
     }
     .padding()
     .appScreenBackground()

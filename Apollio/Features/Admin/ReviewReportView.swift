@@ -70,7 +70,7 @@ struct ReviewReportView: View {
     /// A reported question: the question and its answers, like the Review Question screen.
     @ViewBuilder
     private func questionSection(_ question: ManagedQuestion, in quiz: ManagedQuiz) -> some View {
-        AdminSectionTitle("Question")
+        AdminSectionTitle(L("Question"))
 
         AppCard {
             VStack(alignment: .leading, spacing: 8) {
@@ -83,7 +83,7 @@ struct ReviewReportView: View {
             }
         }
 
-        AdminSectionTitle("Answers")
+        AdminSectionTitle(L("Answers"))
             .padding(.top, AppSpacing.small)
 
         VStack(spacing: AppSpacing.small) {
@@ -110,7 +110,7 @@ struct ReviewReportView: View {
                     Text(masked(report.title))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text(report.targetKind.title)
+                    Text(L(report.targetKind.title))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -125,29 +125,41 @@ struct ReviewReportView: View {
     private func reportSection(for report: ManagedReport) -> some View {
         @Bindable var viewModel = viewModel
 
-        AdminSectionTitle("Report")
+        AdminSectionTitle(L("Report"))
             .padding(.top, AppSpacing.small)
 
         AppCard {
             VStack(alignment: .leading, spacing: 2) {
-                Text(report.reportedByText)
+                Text(L(report.reportedByText))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(report.note)
+                Text(L(report.note))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
             }
             .accessibilityElement(children: .combine)
         }
 
-        AppCard {
-            Toggle(L("Notify the creator"), isOn: $viewModel.notifyCreator)
-                .font(.appBody)
-                .foregroundStyle(Color.appTextPrimary)
+        // Only for reported quizzes and challenges. Reported players and questions don't get this message.
+        if report.targetKind == .quiz || report.targetKind == .challenge {
+            AppCard {
+                Toggle(isOn: $viewModel.notifyCreator) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("Notify the creator"))
+                            .font(.appBody)
+                            .foregroundStyle(Color.appTextPrimary)
+                        Text(L(report.targetKind == .quiz
+                               ? "The quiz has been removed or changed"
+                               : "The challenge has been removed or changed"))
+                            .font(.appFootnote)
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
+                }
                 .tint(Color.brandGreen)
                 .onChange(of: viewModel.notifyCreator) {
                     Task { await viewModel.saveNotifyCreator() }
                 }
+            }
         }
     }
 
