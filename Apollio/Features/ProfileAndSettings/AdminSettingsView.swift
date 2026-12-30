@@ -4,7 +4,10 @@
 //
 //  Created by Zahra on 03/12/2026.
 //
-
+//  Figma: AdminSettings
+//  Team components used: AppCard, ErrorBanner, appScreenBackground, appNavigationBar,
+//  readableContentWidth (+ the admin helpers AdminListCard, AdminInfoRow, AdminSectionTitle).
+//
 
 import SwiftUI
 
@@ -117,6 +120,22 @@ struct AdminSettingsView: View {
                 .accessibilityElement(children: .combine)
             }
 
+            NavigationLink(value: AdminRoute.changeEmail) {
+                AppCard {
+                    HStack {
+                        Text(L("Change email"))
+                            .font(.appBody)
+                            .foregroundStyle(Color.appTextPrimary)
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .font(.appFootnote.weight(.semibold))
+                            .foregroundStyle(Color.appTextSecondary)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+
             NavigationLink(value: AdminRoute.changePassword) {
                 AppCard {
                     HStack {
@@ -148,6 +167,10 @@ struct AdminSettingsView: View {
                     subtitle: L("Alert when something is reported"),
                     isOn: $notifyNewReports
                 )
+                .onChange(of: notifyNewReports) { _, isOn in
+                    // The first time it is switched on, iOS asks the admin to allow notifications.
+                    if isOn { NewReportNotifier.shared.askForPermission() }
+                }
             }
         }
     }
