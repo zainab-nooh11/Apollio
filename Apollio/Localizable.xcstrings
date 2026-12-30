@@ -36,8 +36,15 @@
         }
       }
     },
-    "%@\n\nThe challenges and their order can't be changed later." : {
-
+    "%@\n\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@\n\n%2$@"
+          }
+        }
+      }
     },
     "%@ · %@" : {
       "localizations" : {
@@ -101,6 +108,7 @@
       }
     },
     "%@ points in total" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -163,7 +171,18 @@
     "%lld" : {
 
     },
+    "%lld %@ · %lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld %2$@ · %3$lld %4$@"
+          }
+        }
+      }
+    },
     "%lld challenges" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -205,6 +224,7 @@
       }
     },
     "%lld of %lld challenges completed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -880,6 +900,7 @@
       }
     },
     "Back to Play" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -1739,7 +1760,6 @@
 
     },
     "correct answer" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -4249,7 +4269,6 @@
       }
     },
     "Mode" : {
-      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -4710,9 +4729,6 @@
         }
       }
     },
-    "Nobody scored any points." : {
-
-    },
     "None" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4845,9 +4861,6 @@
       }
     },
     "Only players with the challenge code can join." : {
-
-    },
-    "Only you can see it. Its challenges stay public." : {
 
     },
     "Open" : {
@@ -5162,9 +5175,6 @@
           }
         }
       }
-    },
-    "Players can find it in Discover." : {
-
     },
     "Players will be taken directly to results." : {
       "extractionState" : "stale",
@@ -7257,6 +7267,7 @@
       }
     },
     "TOURNAMENT WINNER" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -7267,6 +7278,7 @@
       }
     },
     "TOURNAMENT WINNERS" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
