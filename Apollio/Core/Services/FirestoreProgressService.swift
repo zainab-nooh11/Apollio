@@ -17,6 +17,8 @@ import FirebaseFirestore
 /// the challenge's results, so XP can't be lost, added twice or invented.
 final class FirestoreProgressService: ProgressService {
     private let db = Firestore.firestore()
+    /// The last count, reused until the player finishes another challenge.
+    private var bahrainCount: (userId: String, challengesPlayed: Int, progress: BahrainProgress)?
 
     private func plays(of userId: String) -> CollectionReference {
         db.collection("users").document(userId).collection("plays")
@@ -48,6 +50,31 @@ final class FirestoreProgressService: ProgressService {
         try await ServiceError.wrap {
             let snapshot = try await plays(of: userId).order(by: "playedAt", descending: true).limit(to: limit).getDocuments()
             return FirestoreCoding.decodeAll(PlayRecord.self, from: snapshot)
+        }
+    }
+
+    /// Matches the category's ID, not the name in the history, so renaming a category changes nothing.
+    func bahrainProgress(for user: AppUser) async throws -> BahrainProgress {
+        let challengesPlayed = user.challengesPlayed ?? 0
+        guard challengesPlayed > 0 else { return BahrainProgress() }
+        if let saved = bahrainCount, saved.userId == user.id, saved.challengesPlayed == challengesPlayed {
+            return saved.progress
+        }
+        return try await ServiceError.wrap {
+            let marked = try await db.collection("categories").whereField("isBahrain", isEqualTo: true)
+                .getDocuments(source: .server).documents.map(\.documentID)
+            let categoryIds = QuizCategory.bahrainIds.union(marked)
+            let finished = try await db.collection("challenges").whereField("playerIds", arrayContains: user.id)
+                .getDocuments(source: .server).documents
+                .filter { categoryIds.contains($0.get("categoryId") as? String ?? "") }
+            // The same rule as the wins on Profile: first place with at least one point.
+            let won = finished.filter {
+                let result = ($0.get("results") as? [String: Any])?[user.id] as? [String: Any]
+                return result?["rank"] as? Int == 1 && (result?["score"] as? Int ?? 0) > 0
+            }
+            let progress = BahrainProgress(finished: finished.count, won: won.count)
+            bahrainCount = (user.id, challengesPlayed, progress)
+            return progress
         }
     }
 

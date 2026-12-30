@@ -90,10 +90,12 @@ final class SessionManager {
 
     /// Saves a new name and username, and updates `currentUser` so every screen shows them.
     func updateProfile(fullName: String, username: String) async throws {
-        currentUser = try await authService.updateProfile(
+        var updated = try await authService.updateProfile(
             fullName: InputValidator.trimmed(fullName),
             username: InputValidator.normalizedUsername(username)
         )
+        updated.bahrain = currentUser?.bahrain   // Not part of the saved profile.
+        currentUser = updated
     }
 
     /// Saves a profile picture shrunk by ProfilePhoto, or removes it when nil.

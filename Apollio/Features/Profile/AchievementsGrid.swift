@@ -9,7 +9,7 @@ import SwiftUI
 
 /// The player's badges as collectible medals, three per row, with no card behind them. Each track
 /// has its own brand colour: blue for learning, gold for daily play, green for winning. The harder
-/// badge of each track wears a laurel wreath. Locked medals are grey, with a thin ring that fills
+/// badges wear a laurel wreath. Locked medals are grey, with a thin ring that fills
 /// as the player gets closer. Tap a medal to see how to earn it. A badge earned since the last
 /// visit unlocks with a small animation once it's on screen.
 struct AchievementsGrid: View {
@@ -29,7 +29,7 @@ struct AchievementsGrid: View {
     private var earned: [Achievement] { Achievement.earned(by: user) }
     private var seen: Set<String> { Set(seenBadges.split(separator: ",").map(String.init)) }
 
-    /// Three columns line up each track's two badges; fewer at larger text sizes.
+    /// Three columns line up each track's badges; fewer at larger text sizes.
     private var columns: [GridItem] {
         let count = dynamicTypeSize.isAccessibilitySize ? 1 : (dynamicTypeSize > .large ? 2 : 3)
         return Array(repeating: GridItem(.flexible(), spacing: AppSpacing.small, alignment: .top), count: count)
@@ -54,7 +54,7 @@ struct AchievementsGrid: View {
     private func unlockNewBadges() {
         guard isVisible, earned.contains(where: { !seen.contains($0.rawValue) }) else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .spring(duration: 0.6, bounce: 0.4)) {
-            seenBadges = earned.map(\.rawValue).joined(separator: ",")
+            seenBadges = seen.union(earned.map(\.rawValue)).sorted().joined(separator: ",")
         }
     }
 }
@@ -88,9 +88,9 @@ private struct AchievementTile: View {
         .popover(isPresented: $showsDetails) {
             details.presentationCompactAdaptation(.popover)
         }
-        .accessibilityLabel("\(badge.title) badge")
-        .accessibilityValue(isEarned ? "Earned. \(badge.requirement)"
-                                     : "Locked. \(badge.requirement). \(stepsDone) of \(badge.goal)")
+        .accessibilityLabel("\(L(badge.title)) badge")
+        .accessibilityValue(isEarned ? "Earned. \(L(badge.requirement))"
+                                     : "Locked. \(L(badge.requirement)). \(stepsDone) of \(badge.goal)")
         .accessibilityHint(L("Shows how to earn it"))
     }
 
@@ -100,7 +100,7 @@ private struct AchievementTile: View {
             Text(L(badge.title))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
-            Text(badge.requirement)
+            Text(L(badge.requirement))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
             Text(isEarned ? "Earned" : "\(stepsDone) of \(badge.goal)")
@@ -202,17 +202,17 @@ private extension Achievement {
     /// One brand colour per track.
     var tint: Color {
         switch self {
-        case .firstSteps, .risingScholar:   .brandBlue
-        case .onARoll, .weekWarrior:        .brandGold
-        case .firstLaurel, .laurelChampion: .brandGreen
+        case .firstSteps, .risingScholar, .pearlDiver:    .brandBlue
+        case .onARoll, .weekWarrior, .treeOfLife:         .brandGold
+        case .firstLaurel, .laurelChampion, .dhowCaptain: .brandGreen
         }
     }
 
-    /// The harder badge of each track.
+    /// The harder badges.
     var hasLaurels: Bool {
         switch self {
-        case .risingScholar, .weekWarrior, .laurelChampion: true
-        case .firstSteps, .onARoll, .firstLaurel: false
+        case .risingScholar, .weekWarrior, .laurelChampion, .treeOfLife: true
+        case .firstSteps, .onARoll, .firstLaurel, .pearlDiver, .dhowCaptain: false
         }
     }
 }
@@ -232,6 +232,7 @@ private struct AchievementsPreview: View {
                     user.longestStreak = 4
                     user.stats.challengesWon = 5
                     user.xp = 200
+                    user.bahrain = BahrainProgress(finished: 5, won: 1)
                 }
             }
             .padding(AppSpacing.large)

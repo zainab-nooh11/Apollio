@@ -77,5 +77,6 @@ extension AppUser {
         lastPlayedDay = newer.lastPlayedDay
         challengesPlayed = newer.challengesPlayed
         stats = newer.stats
+        bahrain = newer.bahrain ?? bahrain
     }
 }
