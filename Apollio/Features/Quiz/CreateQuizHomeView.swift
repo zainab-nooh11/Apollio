@@ -21,6 +21,7 @@ struct CreateQuizHomeView: View {
     @State private var showCreator = false
     @State private var showMyQuizzes = false
     @State private var showShare = false
+    @State private var showOpenCode = false
 
     var body: some View {
         ScrollView {
@@ -49,6 +50,9 @@ struct CreateQuizHomeView: View {
                           filter: .published)
                 .environment(\.backToCreateQuizHome, { goHome() })
         }
+        .navigationDestination(isPresented: $showOpenCode) {
+            OpenSharedQuizView(quizService: services.quizzes)
+        }
         // Runs every time the screen appears, so the numbers update after you create a quiz.
         .task {
             await viewModel.load(quizService: services.quizzes, ownerId: session.currentUser?.id)
@@ -60,6 +64,7 @@ struct CreateQuizHomeView: View {
         showCreator = false
         showMyQuizzes = false
         showShare = false
+        showOpenCode = false
     }
 
     // MARK: Header (title + stats)
@@ -151,6 +156,17 @@ struct CreateQuizHomeView: View {
                                 subtitle: L("Share a quiz with its code"))
                 }
                 .buttonStyle(.plain)
+
+                rowDivider
+
+                Button {
+                    showOpenCode = true
+                } label: {
+                    QuizToolRow(systemImage: "text.magnifyingglass",
+                                title: quizText("Open a Shared Quiz", "فتح اختبار مُشارك"),
+                                subtitle: quizText("Use a code a friend sent you", "استخدم رمزًا أرسله لك صديق"))
+                }
+                .buttonStyle(.plain)
             }
             .background(RoundedRectangle(cornerRadius: AppRadius.card).fill(Color.appSurface))
             .appCardShadow()
@@ -173,6 +189,7 @@ struct CreateQuizHomeView: View {
     NavigationStack {
         CreateQuizHomeView()
     }
+    .environment(HostNavigator())
     .environment(SessionManager.preview)
     .environment(AppServices.preview)
 }

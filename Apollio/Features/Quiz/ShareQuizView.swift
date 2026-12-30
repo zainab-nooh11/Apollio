@@ -9,14 +9,18 @@ import SwiftUI
 import UIKit
 
 /// Share Your Quiz (Figma: ShareYourQuiz). Shows the quiz code, copies it,
-/// and shares it with the system share sheet.
+/// shares it with the system share sheet, and hosts a challenge with the quiz.
 struct ShareQuizView: View {
-    @State private var viewModel: ShareQuizViewModel
-    /// Hosting a challenge belongs to Zainab's Feature 2. When it's ready, pass a closure
-    /// that opens it with this quiz. Until then the button says it's coming soon.
-    let onHostChallenge: ((Quiz) -> Void)?
+    @Environment(AppServices.self) private var services
+    @Environment(SessionManager.self) private var session
+    @Environment(HostNavigator.self) private var navigator
+    @Environment(\.selectTab) private var selectTab
 
-    @State private var showsHostComingSoon = false
+    @State private var viewModel: ShareQuizViewModel
+    @State private var isStarting = false
+    /// Optional: a screen can handle Host a challenge itself. Otherwise it opens
+    /// Challenge Settings on the Home tab (Zainab's Feature 2).
+    let onHostChallenge: ((Quiz) -> Void)?
 
     init(quiz: Quiz, quizService: any QuizService, onHostChallenge: ((Quiz) -> Void)? = nil) {
         _viewModel = State(initialValue: ShareQuizViewModel(quiz: quiz, quizService: quizService))
@@ -46,15 +50,11 @@ struct ShareQuizView: View {
                 .frame(maxWidth: AppLayout.maxFormWidth)
                 .frame(maxWidth: .infinity)
         }
+        .loadingOverlay(isStarting, message: quizText("Starting your challenge…", "جارٍ بدء التحدي…"))
         .appToast("Code copied", isPresented: $viewModel.showsCopiedToast)
         .appScreenBackground()
         .appNavigationBar(L("Share Your Quiz"))
         .task { await viewModel.load() }
-        .alert(L("Coming soon"), isPresented: $showsHostComingSoon) {
-            Button(L("OK")) { }
-        } message: {
-            Text(L("Hosting a challenge from here will be added soon."))
-        }
     }
 
     // MARK: Code card
@@ -95,7 +95,8 @@ struct ShareQuizView: View {
                         .strokeBorder(Color.appBorder.opacity(0.6), lineWidth: 1)
                 )
 
-                Text(L("Friends can enter this code to open your quiz."))
+                Text(quizText("Friends can enter this code in Create Quiz → Open a Shared Quiz.",
+                              "يمكن لأصدقائك إدخال هذا الرمز في إنشاء اختبار ← فتح اختبار مُشارك."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
@@ -124,13 +125,22 @@ struct ShareQuizView: View {
             .buttonStyle(.appUnfaded)
             .disabled(viewModel.code == nil)
 
-            SecondaryButton(title: L("Host a challenge"), isEnabled: viewModel.code != nil) {
-                if let onHostChallenge {
-                    onHostChallenge(viewModel.quiz)
-                } else {
-                    showsHostComingSoon = true
-                }
+            SecondaryButton(title: L("Host a challenge"), isEnabled: viewModel.code != nil && !isStarting) {
+                hostChallenge()
             }
+        }
+    }
+
+    private func hostChallenge() {
+        if let onHostChallenge {
+            onHostChallenge(viewModel.quiz)
+            return
+        }
+        isStarting = true
+        Task {
+            await QuizHosting.startChallenge(with: viewModel.quiz, services: services, host: session.currentUser,
+                                             navigator: navigator, selectTab: selectTab)
+            isStarting = false
         }
     }
 }
@@ -139,6 +149,7 @@ struct ShareQuizView: View {
     NavigationStack {
         ShareQuizView(quiz: Quiz.samples[0], quizService: MockQuizService())
     }
+    .environment(HostNavigator())
     .environment(SessionManager.preview)
     .environment(AppServices.preview)
 }
