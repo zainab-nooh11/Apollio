@@ -80,7 +80,13 @@ final class ReviewReportViewModel {
     /// Called when the "Notify the creator" switch changes.
     func saveNotifyCreator() async {
         guard let report, report.notifyCreator != notifyCreator else { return }
-        try? await service.setReportNotifiesCreator(id: reportID, notify: notifyCreator)
+        do {
+            try await service.setReportNotifiesCreator(id: reportID, notify: notifyCreator)
+            self.report?.notifyCreator = notifyCreator
+        } catch {
+            // It didn't work, so put the switch back the way it was.
+            notifyCreator = report.notifyCreator
+        }
     }
 
     func markResolved() async {
