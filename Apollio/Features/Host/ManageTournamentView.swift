@@ -79,6 +79,10 @@ struct ManageTournamentView: View {
                 .transition(.opacity)
         }
 
+        if !tournament.isUnavailable {
+            TournamentProgressCard(tournament: tournament)
+        }
+
         if tournament.visibility == .private, !tournament.isUnavailable {
             hiddenCard
         }
@@ -105,6 +109,10 @@ struct ManageTournamentView: View {
         if !tournament.isUnavailable {
             leaderboard
         }
+
+        if tournament.isComplete {
+            SecondaryButton(title: L("Back to Host Dashboard")) { navigator.returnToDashboard() }
+        }
     }
 
     // MARK: Sections
@@ -113,7 +121,7 @@ struct ManageTournamentView: View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             HostSectionTitle(title: viewModel.leaderboardTitle)
             if tournament.standings.isEmpty {
-                messageCard("Players appear here after the first challenge ends.")
+                TournamentNoResultsCard()
             } else {
                 StandingsList(results: tournament.standings, questionCount: tournament.questionCount)
             }
@@ -133,14 +141,6 @@ struct ManageTournamentView: View {
             Text(tournament.summaryText)
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
-            if !tournament.isUnavailable {
-                ProgressView(value: Double(tournament.completedCount), total: Double(tournament.challengeCount)) {
-                    Text(tournament.progressText)
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appTextSecondary)
-                }
-                .tint(Color.appPrimaryButton)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -187,15 +187,15 @@ struct ManageTournamentView: View {
     }
 
     /// The one thing to do now: open the next lobby, or return to the live challenge.
-    private func nextCard(_ step: (challenge: Challenge, eyebrow: String, hint: String, buttonTitle: String)) -> some View {
+    private func nextCard(_ step: (challenge: Challenge, place: String, hint: String, buttonTitle: String)) -> some View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(L(step.eyebrow))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Color.brandBlueText)
                     Text(step.challenge.name)
                         .font(.appTitle)
+                        .foregroundStyle(Color.appTextPrimary)
+                    Text(step.place)
+                        .font(.appSubheadline.weight(.semibold))
                         .foregroundStyle(Color.appTextPrimary)
                     Text(L(step.hint))
                         .font(.appSubheadline)
@@ -213,13 +213,10 @@ struct ManageTournamentView: View {
             HStack(spacing: AppSpacing.medium) {
                 HostIconTile(systemImage: "trophy", tint: .brandGold, size: 56)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(winners.count > 1 ? "TOURNAMENT WINNERS" : "TOURNAMENT WINNER")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Color.brandBlueText)
-                    Text(winners.isEmpty ? "No winner" : winners.map(\.name).joined(separator: ", "))
+                    Text(winners.isEmpty ? L("No winner") : winners.map(\.name).joined(separator: ", "))
                         .font(.appTitle)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text(winners.first.map { "\($0.score.formatted()) points in total" } ?? "Nobody scored any points.")
+                    Text(winners.first.map { tournament.winnerText(points: $0.score) } ?? L("Nobody scored any points."))
                         .font(.appSubheadline)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -240,7 +237,8 @@ struct ManageTournamentView: View {
                     ForEach(Array(challenges.enumerated()), id: \.element.id) { index, challenge in
                         Button { open(challenge) } label: {
                             ManagedChallengeRow(number: index + 1, challenge: challenge,
-                                                hint: viewModel.orderHint(for: challenge),
+                                                orderText: tournament.orderText(for: challenge, current: tournament.currentChallenge),
+                                                isUpNext: viewModel.isUpNext(challenge),
                                                 isCurrent: challenge.id == tournament.currentChallenge?.id,
                                                 isOpenable: viewModel.canOpen(challenge))
                         }
@@ -261,8 +259,6 @@ struct ManageTournamentView: View {
             Text(L(message))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
         }
     }
 
@@ -284,7 +280,9 @@ struct ManageTournamentView: View {
 private struct ManagedChallengeRow: View {
     let number: Int
     let challenge: Challenge
-    let hint: String?
+    /// "After challenge 1", instead of the badge.
+    let orderText: String?
+    let isUpNext: Bool
     let isCurrent: Bool
     let isOpenable: Bool
 
@@ -296,18 +294,24 @@ private struct ManagedChallengeRow: View {
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)
-                HStack(spacing: 6) {
-                    StatusBadge(style: challenge.status.badgeStyle)
-                    if let hint {
-                        Text(L(hint))
-                            .font(.appFootnote.weight(isCurrent ? .semibold : .regular))
-                            .foregroundStyle(isCurrent ? Color.brandBlueText : Color.appTextSecondary)
+                if let orderText {
+                    Text(orderText)
+                        .font(.appFootnote)
+                        .foregroundStyle(Color.appTextSecondary)
+                } else {
+                    HStack(spacing: 6) {
+                        StatusBadge(style: challenge.status.badgeStyle)
+                        if isUpNext {
+                            Text(L("Up next"))
+                                .font(.appFootnote.weight(.semibold))
+                                .foregroundStyle(Color.brandBlueText)
+                        }
                     }
                 }
             }
             Spacer(minLength: 0)
             if isOpenable {
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.appTextSecondary)
                     .accessibilityHidden(true)

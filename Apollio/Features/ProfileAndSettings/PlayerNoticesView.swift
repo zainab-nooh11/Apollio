@@ -19,7 +19,6 @@ struct PlayerNoticesView: View {
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: L("PLAYER"),
                     title: L("Messages"),
                     subtitle: L("Messages from the Apollio admins.")
                 )

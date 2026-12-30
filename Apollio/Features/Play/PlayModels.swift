@@ -89,10 +89,12 @@ enum JoinError: Error, Equatable {
     case started
     case hostCannotJoin
     case alreadyLeft
+    /// A later challenge of a public tournament: it opens after challenge `after` ends.
+    case notYetOpen(after: Int)
     /// Network or unknown error.
     case unavailable
 
-    var message: String {
+    @MainActor var message: String {
         switch self {
         case .required:       "Challenge code is required"
         case .notFound:       "We couldn't find a challenge with this code"
@@ -101,6 +103,8 @@ enum JoinError: Error, Equatable {
         case .started:        "This challenge has already started. Only players who joined earlier can return"
         case .hostCannotJoin: "You cannot join a challenge that you are hosting"
         case .alreadyLeft:    "You left this live challenge and cannot rejoin"
+        case .notYetOpen(let number):
+            String(format: L("This challenge is part of a tournament. You can join it after challenge %d ends."), number)
         case .unavailable:    "Couldn't reach the server. Try again"
         }
     }

@@ -46,13 +46,13 @@ final class ManageTournamentViewModel {
     var isBusy: Bool { isPublishing || isDeleting || isSaving }
 
     /// The challenge to run now and what to do, or nil once the tournament is finished.
-    var nextStep: (challenge: Challenge, eyebrow: String, hint: String, buttonTitle: String)? {
+    var nextStep: (challenge: Challenge, place: String, hint: String, buttonTitle: String)? {
         guard let challenge = tournament.currentChallenge, let number = tournament.number(of: challenge) else { return nil }
-        let place = "CHALLENGE \(number) OF \(tournament.challengeCount)"
+        let place = String(format: L("Challenge %1$d of %2$d"), number, tournament.challengeCount)
         if challenge.status == .live {
-            return (challenge, "LIVE NOW · \(place)", "This challenge is being played.", "Return to Live Challenge")
+            return (challenge, place, "This challenge is being played.", "Return to Live Challenge")
         }
-        return (challenge, "START NEXT · \(place)",
+        return (challenge, place,
                 "Players join this challenge's lobby. Start it once at least \(Challenge.minimumReadyPlayersToStart) are ready.",
                 "Open Lobby")
     }
@@ -72,11 +72,9 @@ final class ManageTournamentViewModel {
         }
     }
 
-    /// "Play after challenge 1", or nil when the status says enough.
-    func orderHint(for challenge: Challenge) -> String? {
-        guard !tournament.isUnavailable, challenge.status == .waiting, let number = tournament.number(of: challenge) else { return nil }
-        if challenge.id == tournament.currentChallenge?.id { return "Up next" }
-        return number > 1 ? "After challenge \(number - 1)" : nil
+    /// "Up next" beside the badge of the challenge to open now.
+    func isUpNext(_ challenge: Challenge) -> Bool {
+        challenge.status == .waiting && challenge.id == tournament.currentChallenge?.id
     }
 
     var leaderboardTitle: String { tournament.isComplete ? "Final leaderboard" : "Overall leaderboard" }

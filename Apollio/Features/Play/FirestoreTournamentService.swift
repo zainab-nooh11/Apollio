@@ -57,6 +57,28 @@ final class FirestoreTournamentService: TournamentService, @unchecked Sendable {
         return try await loadTournament(document)
     }
 
+    // MARK: - Play order
+
+    /// The challenge that must end before players can join this one, or nil when it's open now.
+    /// Hidden tournaments can't be read by players, so their challenges are always open.
+    func challengeToFinish(before challenge: Challenge) async throws -> Int? {
+        // Only public challenges can be in a tournament.
+        guard challenge.visibility == .public else { return nil }
+
+        // The rules need the visibility filter. Two equality filters need no index.
+        let snapshot = try await tournamentsCollection
+            .whereField("visibility", isEqualTo: "public")
+            .whereField("hostId", isEqualTo: challenge.hostId)
+            .getDocuments()
+
+        for document in snapshot.documents
+        where (document.get("challengeIds") as? [String])?.contains(challenge.id) == true {
+            let tournament = try await loadTournament(document)
+            if let number = tournament.unfinishedNumbers(before: challenge.id).last { return number }
+        }
+        return nil
+    }
+
     // MARK: - Decode tournament and linked challenges
 
     private func loadTournament(

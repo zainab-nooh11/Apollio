@@ -56,6 +56,30 @@ final class HostNavigator {
         goBack(to: .tournaments, then: route)
     }
 
+    /// The tournament the host opened this challenge from, if any.
+    func openTournament(with challengeId: String) -> Tournament? {
+        path.lazy.compactMap { route -> Tournament? in
+            guard case .tournament(let tournament) = route, tournament.includes(challengeId: challengeId) else { return nil }
+            return tournament
+        }.last
+    }
+
+    /// Goes back to the tournament's details, which reload when they appear.
+    func returnToTournament(_ tournament: Tournament) {
+        let index = path.lastIndex { route in
+            if case .tournament(let open) = route { open.id == tournament.id } else { false }
+        }
+        if let index {
+            path = Array(path[...index])
+        } else {
+            returnToMyTournaments(then: .tournament(tournament))
+        }
+    }
+
+    func returnToDashboard() {
+        path = path.firstIndex(of: .dashboard).map { Array(path[...$0]) } ?? [.dashboard]
+    }
+
     private func goBack(to list: HostRoute, then route: HostRoute?) {
         var newPath: [HostRoute]
         if let index = path.firstIndex(of: list) {
@@ -106,7 +130,7 @@ private struct HostDestinationView: View {
         case .settings(let challenge):
             ChallengeSettingsView(challenge: challenge, service: services.challenges)
         case .lobby(let challenge):
-            ChallengeLobbyView(challenge: challenge, service: services.challenges)
+            ChallengeLobbyView(challenge: challenge, service: services.challenges, tournaments: services.tournaments)
         case .live(let challenge):
             HostLiveView(challenge: challenge, service: services.challenges, quizService: services.quizzes)
         case .results(let challenge):

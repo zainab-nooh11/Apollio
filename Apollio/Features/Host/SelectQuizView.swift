@@ -15,9 +15,13 @@ struct SelectQuizView: View {
         case newChallenge
         /// From Challenge Settings ("Change"), shown in a sheet.
         case change(onSelect: (Quiz, _ categoryName: String) -> Void)
+        /// From Create Tournament, shown in a sheet: hands back a new, unsaved challenge.
+        case tournament(onSelect: (Challenge) -> Void)
     }
 
     let mode: Mode
+    /// Quizzes already in the tournament being created. Shown with the reason, but can't be chosen.
+    let usedQuizIDs: Set<String>
     @State private var viewModel: SelectQuizViewModel
 
     @Environment(HostNavigator.self) private var navigator
@@ -26,13 +30,20 @@ struct SelectQuizView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showsQuizCreation = false
 
-    init(quizService: any QuizService, categoryService: any CategoryService, userId: String, mode: Mode) {
+    init(quizService: any QuizService, categoryService: any CategoryService, userId: String, mode: Mode,
+         usedQuizIDs: Set<String> = []) {
         self.mode = mode
+        self.usedQuizIDs = usedQuizIDs
         _viewModel = State(initialValue: SelectQuizViewModel(quizService: quizService,
                                                              categoryService: categoryService, userId: userId))
     }
 
     private var isSheet: Bool {
+        if case .newChallenge = mode { return false }
+        return true
+    }
+
+    private var isChangingQuiz: Bool {
         if case .change = mode { return true }
         return false
     }
@@ -59,7 +70,7 @@ struct SelectQuizView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .appScreenBackground()
-        .appNavigationBar(isSheet ? "Change Quiz" : "Select a Quiz")
+        .appNavigationBar(isChangingQuiz ? "Change Quiz" : "Select a Quiz")
         .toolbar {
             if isSheet {
                 ToolbarItem(placement: .cancellationAction) {
@@ -111,13 +122,19 @@ struct SelectQuizView: View {
                 LazyVStack(spacing: AppSpacing.small) {
                     let quizzes = viewModel.visibleQuizzes
                     ForEach(quizzes) { quiz in
-                        Button { select(quiz) } label: {
+                        if usedQuizIDs.contains(quiz.id) {
                             HostActionRow(systemImage: "book", title: quiz.title,
-                                          subtitle: viewModel.subtitle(for: quiz))
+                                          subtitle: viewModel.subtitle(for: quiz),
+                                          disabledReason: "Already in this tournament")
+                        } else {
+                            Button { select(quiz) } label: {
+                                HostActionRow(systemImage: "book", title: quiz.title,
+                                              subtitle: viewModel.subtitle(for: quiz))
+                            }
+                            .reportOnLongPress(ReportTarget(kind: .quiz, id: quiz.id, title: quiz.title),
+                                               service: PlayerReporting.service)
+                            .accessibilityHint(L("Selects this quiz"))
                         }
-                        .reportOnLongPress(ReportTarget(kind: .quiz, id: quiz.id, title: quiz.title),
-                                           service: PlayerReporting.service)
-                        .accessibilityHint(L("Selects this quiz"))
                         if quiz.id != quizzes.last?.id {
                             Divider().padding(.leading, 56)
                         }
@@ -153,11 +170,17 @@ struct SelectQuizView: View {
             onSelect(quiz, categoryName)
             dismiss()
         case .newChallenge:
-            guard let host = session.currentUser else { return }
-            let challenge = Challenge(id: services.challenges.newChallengeID(), quiz: quiz,
-                                      categoryName: categoryName, host: host)
+            guard let challenge = newChallenge(with: quiz, categoryName: categoryName) else { return }
             navigator.push(.settings(challenge))
+        case .tournament(let onSelect):
+            guard let challenge = newChallenge(with: quiz, categoryName: categoryName) else { return }
+            onSelect(challenge)
         }
+    }
+
+    private func newChallenge(with quiz: Quiz, categoryName: String) -> Challenge? {
+        guard let host = session.currentUser else { return nil }
+        return Challenge(id: services.challenges.newChallengeID(), quiz: quiz, categoryName: categoryName, host: host)
     }
 
     private func createQuiz() {

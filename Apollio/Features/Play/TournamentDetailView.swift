@@ -28,7 +28,6 @@ struct TournamentDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    eyebrow: L("TOURNAMENT"),
                     title: tournament.name,
                     subtitle: "\(tournament.challengeCount) challenges · \(tournament.questionCount) questions · Hosted by \(tournament.hostName)"
                 )
@@ -36,7 +35,7 @@ struct TournamentDetailView: View {
                 if tournament.isUnavailable {
                     unavailableCard
                 } else {
-                    progressCard
+                    TournamentProgressCard(tournament: tournament)
 
                     if !tournament.winners.isEmpty { winnerCard }
 
@@ -44,11 +43,15 @@ struct TournamentDetailView: View {
                     challengesCard
 
                     sectionTitle("Overall leaderboard")
-                    StandingsList(
-                        results: tournament.standings,
-                        questionCount: tournament.questionCount,
-                        currentPlayerID: viewModel.playerID
-                    )
+                    if tournament.standings.isEmpty {
+                        TournamentNoResultsCard()
+                    } else {
+                        StandingsList(
+                            results: tournament.standings,
+                            questionCount: tournament.questionCount,
+                            currentPlayerID: viewModel.playerID
+                        )
+                    }
 
                     Text(L("Your points from every challenge are added together. The player with the most points wins."))
                         .font(.appFootnote)
@@ -80,7 +83,11 @@ struct TournamentDetailView: View {
                             }
                         }
                     }
-                    if !viewModel.canPlayNext {
+                    if viewModel.isNextFull {
+                        Text(L("You can join if a player leaves."))
+                            .font(.appFootnote)
+                            .foregroundStyle(Color.appTextPrimary)
+                    } else if !viewModel.canPlayNext {
                         Text(L("Waiting for the host to open the next challenge"))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextPrimary)
@@ -93,6 +100,7 @@ struct TournamentDetailView: View {
         .appScreenBackground()
         .appNavigationBar(L("Tournament"))
         .task { await viewModel.refresh() }
+        .task(id: tournament.nextChallenge?.id) { await viewModel.followNextChallenge() }
         .navigationDestination(item: $playingChallenge) { challenge in
             ChallengeFlowView(
                 challenge: challenge,
@@ -130,19 +138,6 @@ struct TournamentDetailView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private var progressCard: some View {
-        AppCard {
-            VStack(alignment: .leading, spacing: AppSpacing.small) {
-                Text("\(tournament.completedCount) of \(tournament.challengeCount) challenges completed")
-                    .font(.appSubheadline.weight(.semibold))
-                    .foregroundStyle(Color.appTextPrimary)
-                ProgressView(value: Double(tournament.completedCount), total: Double(max(tournament.challengeCount, 1)))
-                    .tint(Color.appPrimaryButton)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     private var winnerCard: some View {
         let winners = tournament.winners
         let iWon = winners.contains { $0.id == viewModel.playerID }
@@ -157,13 +152,10 @@ struct TournamentDetailView: View {
                     .background(RoundedRectangle(cornerRadius: 16).fill(Color.brandGold.opacity(0.15)))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(winners.count > 1 ? "TOURNAMENT WINNERS" : "TOURNAMENT WINNER")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.brandBlueText)
-                    Text(iWon ? "You won the tournament!" : names)
+                    Text(iWon ? L("You won the tournament!") : names)
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text("\((winners.first?.score ?? 0).formatted()) points in total")
+                    Text(tournament.winnerText(points: winners.first?.score ?? 0))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -182,7 +174,8 @@ struct TournamentDetailView: View {
                         number: index + 1,
                         challenge: challenge,
                         myScore: tournament.score(of: viewModel.playerID, in: challenge),
-                        isNext: challenge.id == tournament.nextChallenge?.id
+                        isNext: challenge.id == tournament.nextChallenge?.id,
+                        orderText: tournament.orderText(for: challenge, current: tournament.nextChallenge)
                     )
                     if index < challenges.count - 1 { Divider().padding(.leading, 48) }
                 }
@@ -196,6 +189,10 @@ private struct TournamentChallengeRow: View {
     let challenge: Challenge
     let myScore: Int?
     let isNext: Bool
+    /// "After challenge 1", instead of the badge.
+    let orderText: String?
+
+    private var questions: String { "\(challenge.questionCount) \(L(challenge.questionCount == 1 ? "question" : "questions"))" }
 
     var body: some View {
         HStack(spacing: AppSpacing.small + 4) {
@@ -211,8 +208,8 @@ private struct TournamentChallengeRow: View {
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(1)
                 HStack(spacing: 6) {
-                    StatusBadge(style: challenge.status.badgeStyle)
-                    Text("\(challenge.questionCount) questions")
+                    if orderText == nil { StatusBadge(style: challenge.status.badgeStyle) }
+                    Text([orderText, questions].compactMap { $0 }.joined(separator: " · "))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }

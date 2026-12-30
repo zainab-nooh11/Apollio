@@ -86,6 +86,22 @@ final class ChallengeSettingsViewModel {
         return nil
     }
 
+    /// Create Tournament: saves it as public and waiting, without opening the lobby screen.
+    func createForTournament() async -> Challenge? {
+        guard !isBusy else { return nil }
+        visibility = .public
+        if let saved = await perform(.openLobby) { return saved }
+        guard errorMessage != nil else { return nil }
+
+        // The connection can drop after the challenge was saved. Use it then, so trying again
+        // doesn't create a second one.
+        activeAction = .openLobby
+        defer { activeAction = nil }
+        guard let saved = try? await service.challenge(id: challenge.id), saved.status == .waiting else { return nil }
+        errorMessage = nil
+        return saved
+    }
+
     // MARK: Validation (Figma: ChallengeSettings-Error)
 
     static func nameMessage(for value: String) -> String? {

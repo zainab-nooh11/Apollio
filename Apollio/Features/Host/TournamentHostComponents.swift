@@ -27,7 +27,7 @@ struct TournamentDetailsCard: View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium + 4) {
                 AppTextField(title: L("Tournament name"), placeholder: L("Enter tournament name"),
-                             text: $name, errorMessage: nameError,
+                             text: $name, errorMessage: nameError.map(L),
                              autocapitalization: .words, isFocused: $isNameFocused)
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -36,15 +36,15 @@ struct TournamentDetailsCard: View {
                         .foregroundStyle(Color.appTextPrimary)
                     optionsLayout {
                         ForEach(ContentVisibility.allCases) { option in
-                            HostVisibilityOption(title: option.tournamentTitle, systemImage: option.tournamentIcon,
+                            HostVisibilityOption(title: L(option.tournamentTitle), systemImage: option.tournamentIcon,
                                                  isSelected: visibility == option) {
                                 visibility = option
                             }
                         }
                     }
                     Text(visibility == .public
-                         ? "Players can find it in Discover."
-                         : "Only you can see it. Its challenges stay public.")
+                         ? L("Players can find it in Discover.")
+                         : L("Only you can see it. Its challenges stay public."))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                         .padding(.leading, 4)
@@ -98,11 +98,6 @@ extension Tournament {
     /// "3 challenges · Public"
     var summaryText: String {
         "\(challengeCount) challenge\(challengeCount == 1 ? "" : "s") · \(visibility.tournamentTitle)"
-    }
-
-    /// "1 of 3 challenges completed"
-    var progressText: String {
-        "\(completedCount) of \(challengeCount) challenge\(challengeCount == 1 ? "" : "s") completed"
     }
 
     /// "Winner: Lina M.", "Next: Challenge 2 · Forts of Bahrain" or "Live now: Challenge 1 · …".

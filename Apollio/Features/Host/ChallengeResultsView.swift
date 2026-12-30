@@ -59,7 +59,7 @@ struct ChallengeResultsView: View {
                     }
                 }
 
-                SecondaryButton(title: L("Back to My Challenges")) { navigator.returnToMyChallenges() }
+                backButton
                     .padding(.top, AppSpacing.small)
             }
             .padding(.horizontal, AppSpacing.large)
@@ -68,6 +68,17 @@ struct ChallengeResultsView: View {
         }
         .appScreenBackground()
         .appNavigationBar(L("Challenge Results"))
+    }
+
+    /// Goes back to where the host opened the challenge: its tournament, or My Challenges
+    /// (even if the challenge is in a tournament).
+    @ViewBuilder
+    private var backButton: some View {
+        if let tournament = navigator.openTournament(with: challenge.id) {
+            PrimaryButton(title: L("Back to Tournament")) { navigator.returnToTournament(tournament) }
+        } else {
+            SecondaryButton(title: L("Back to My Challenges")) { navigator.returnToMyChallenges() }
+        }
     }
 
     private var header: some View {
