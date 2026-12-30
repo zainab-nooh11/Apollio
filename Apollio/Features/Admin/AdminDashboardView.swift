@@ -154,6 +154,10 @@ struct AdminDashboardView: View {
                 viewModel: ChangePasswordViewModel(authService: authService),
                 onForgotPassword: { path.append(AdminRoute.forgotPassword) }
             )
+        case .changeEmail:
+            ChangeEmailView(
+                viewModel: ChangeEmailViewModel(service: EmailChangeServiceFactory.make(), currentEmail: viewModel.admin.email)
+            )
         case .deleteAccount:
             DeleteAccountView(
                 viewModel: DeleteAccountViewModel(authService: authService, onDeleted: onAccountDeleted)
