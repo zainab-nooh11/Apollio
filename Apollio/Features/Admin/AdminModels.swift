@@ -26,7 +26,7 @@ struct AdminStats: Equatable, Sendable {
 /// Every screen the admin can navigate to from the dashboard.
 enum AdminRoute: Hashable {
     case users, quizzes, reports, categories, challenges, settings
-    case changePassword, deleteAccount, forgotPassword
+    case changePassword, changeEmail, deleteAccount, forgotPassword
 
     /// The rows shown in the "Manage Apollio" card, in order.
     static let manageable: [AdminRoute] = [.users, .quizzes, .reports, .categories, .challenges]
@@ -40,6 +40,7 @@ enum AdminRoute: Hashable {
         case .challenges: "Challenges"
         case .settings:   "Settings"
         case .changePassword: "Change password"
+        case .changeEmail:    "Change email"
         case .deleteAccount:  "Delete account"
         case .forgotPassword: "Forgot password"
         }
@@ -54,6 +55,7 @@ enum AdminRoute: Hashable {
         case .challenges: "trophy"
         case .settings:   "gearshape"
         case .changePassword: "key"
+        case .changeEmail:    "envelope"
         case .deleteAccount:  "trash"
         case .forgotPassword: "questionmark.circle"
         }
