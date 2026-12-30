@@ -9,7 +9,7 @@ import Foundation
 import Observation
 
 /// Create Tournament: a name, a visibility, and 2–3 of the host's public, waiting
-/// challenges in play order, each with a different quiz.
+/// challenges in play order, each with a different quiz. Challenges can be created from here too.
 @Observable
 final class CreateTournamentViewModel {
     /// Only real edits react. A field showing an error is re-checked as the user types.
@@ -39,6 +39,8 @@ final class CreateTournamentViewModel {
     private let challengeService: any ChallengeService
     private let host: AppUser
     private let tournamentID: String
+    /// Goes up when a challenge is added, so a load that started before it doesn't remove it.
+    private var additions = 0
 
     init(service: any TournamentHostService, challengeService: any ChallengeService, host: AppUser) {
         self.service = service
@@ -49,13 +51,18 @@ final class CreateTournamentViewModel {
 
     // MARK: Display
 
-    /// Counts quizzes, because two challenges with the same quiz can't be in one tournament.
-    var hasEnoughChallenges: Bool {
-        Set(challenges.map(\.quizId)).count >= Tournament.challengeLimits.lowerBound
-    }
+    /// Hidden once the tournament is full.
+    var canCreateChallenge: Bool { selectedIDs.count < Tournament.challengeLimits.upperBound }
+
+    var usedQuizIDs: Set<String> { Set(selectedChallenges.map(\.quizId)) }
 
     var selectedChallenges: [Challenge] {
         selectedIDs.compactMap { id in challenges.first { $0.id == id } }
+    }
+
+    /// The chosen ones first, in play order (1, 2, 3), then the rest as they were.
+    var orderedChallenges: [Challenge] {
+        selectedChallenges + challenges.filter { !selectedIDs.contains($0.id) }
     }
 
     /// 1-based play order, or nil when not chosen.
@@ -67,10 +74,10 @@ final class CreateTournamentViewModel {
     func disabledReason(for challenge: Challenge) -> String? {
         if selectedIDs.contains(challenge.id) { return nil }
         if let index = selectedChallenges.firstIndex(where: { $0.quizId == challenge.quizId }) {
-            return "Uses the same quiz as challenge \(index + 1)"
+            return String(format: L("Uses the same quiz as challenge %d"), index + 1)
         }
         if selectedIDs.count >= Tournament.challengeLimits.upperBound {
-            return "You've already chosen \(Tournament.challengeLimits.upperBound) challenges"
+            return L("You've already chosen \(Tournament.challengeLimits.upperBound) challenges")
         }
         return nil
     }
@@ -89,11 +96,13 @@ final class CreateTournamentViewModel {
     func load() async {
         if !hasLoaded { isLoading = true }
         defer { isLoading = false }
+        let additionsAtStart = additions
         do {
             let hosted = try await challengeService.challenges(hostedBy: host.id)
             // Challenges left over from an unavailable tournament can be used again.
             let tournaments = try await service.tournaments(hostedBy: host.id).filter { !$0.isUnavailable }
             let used = Set(tournaments.flatMap { $0.challenges.map(\.id) })
+            guard additions == additionsAtStart else { return }
             challenges = hosted.filter { Tournament.canInclude($0, hostId: host.id) && !used.contains($0.id) }
             // One that started or was deleted since can't stay chosen.
             selectedIDs.removeAll { id in !challenges.contains { $0.id == id } }
@@ -104,6 +113,15 @@ final class CreateTournamentViewModel {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    /// Adds and chooses a challenge just created from this screen. It takes the next place in the order.
+    func add(_ challenge: Challenge) {
+        additions += 1
+        if !challenges.contains(where: { $0.id == challenge.id }) { challenges.insert(challenge, at: 0) }
+        if !selectedIDs.contains(challenge.id), canToggle(challenge) { selectedIDs.append(challenge.id) }
+        if selectionError != nil { selectionError = selectionMessage }
+        errorMessage = nil
     }
 
     func toggle(_ challenge: Challenge) {

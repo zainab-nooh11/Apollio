@@ -95,11 +95,11 @@ struct DiscoverChallengesView: View {
             .padding(.top, AppSpacing.large)
         } else {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                if !viewModel.tournamentResults.isEmpty {
-                    tournamentsSection
-                }
                 if !viewModel.results.isEmpty {
                     challengesSection
+                }
+                if !viewModel.tournamentResults.isEmpty {
+                    tournamentsSection
                 }
             }
         }
@@ -163,15 +163,6 @@ private struct TournamentRow: View {
     let tournament: Tournament
     let action: () -> Void
 
-    /// "Finished", "2/3 played" or "Not started".
-    private var progressText: String {
-        if tournament.isComplete { return "Finished" }
-        if tournament.completedCount > 0 {
-            return "\(tournament.completedCount)/\(tournament.challengeCount) played"
-        }
-        return "Not started"
-    }
-
     var body: some View {
         Button(action: action) {
             HStack(spacing: AppSpacing.medium) {
@@ -186,20 +177,19 @@ private struct TournamentRow: View {
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
 
-                    HStack(spacing: 5) {
-                        Text("\(tournament.challengeCount) challenges")
-                        Text("·")
-                        Text("\(tournament.questionCount) questions")
-                        Text("·")
-                        Text(progressText)
-                    }
-                    .font(.appFootnote)
-                    .foregroundStyle(Color.appTextSecondary)
+                    // One text, so it wraps like a sentence instead of in columns.
+                    Text("\(tournament.challengeCount) \(L("challenges")) · \(tournament.questionCount) \(L("questions"))")
+                        .font(.appFootnote)
+                        .foregroundStyle(Color.appTextSecondary)
+
+                    StatusBadge(style: tournament.progressStyle)
+                        .padding(.top, 2)
                 }
+                .multilineTextAlignment(.leading)
 
-                Spacer()
+                Spacer(minLength: 0)
 
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.footnote)
                     .foregroundStyle(Color.appTextSecondary)
             }

@@ -24,11 +24,16 @@ final class ChallengeLobbyViewModel {
     /// Asks before starting when some players aren't ready.
     var confirmsStart = false
 
-    private let service: any ChallengeService
+    /// The tournament challenge to finish before this one, or nil when this one can start.
+    private(set) var challengeToFinishFirst: Int?
 
-    init(challenge: Challenge, service: any ChallengeService) {
+    private let service: any ChallengeService
+    private let tournaments: any TournamentHostService
+
+    init(challenge: Challenge, service: any ChallengeService, tournaments: any TournamentHostService) {
         self.challenge = challenge
         self.service = service
+        self.tournaments = tournaments
     }
 
     // MARK: Display
@@ -45,10 +50,15 @@ final class ChallengeLobbyViewModel {
 
     /// At least 2 players are Ready, however many have joined (the rules check this too).
     var hasEnoughReadyPlayers: Bool { readyCount >= Challenge.minimumReadyPlayersToStart }
-    var canStart: Bool { challenge.status == .waiting && hasEnoughReadyPlayers && !isStarting && !isDeleted }
+    var canStart: Bool {
+        challenge.status == .waiting && hasEnoughReadyPlayers && challengeToFinishFirst == nil && !isStarting && !isDeleted
+    }
 
     /// Shown under Start Challenge.
     var startHint: String {
+        if let number = challengeToFinishFirst {
+            return String(format: L("Finish challenge %d first. Tournament challenges are played in order."), number)
+        }
         if !hasEnoughReadyPlayers {
             let missing = Challenge.minimumReadyPlayersToStart - readyCount
             return "Waiting for \(missing) more player\(missing == 1 ? "" : "s") to be ready. At least \(Challenge.minimumReadyPlayersToStart) ready players are needed."
@@ -111,6 +121,15 @@ final class ChallengeLobbyViewModel {
         }
     }
 
+    /// Looks for an earlier unfinished challenge in the host's tournaments, public or hidden.
+    /// Runs when the lobby opens (a failure is ignored) and again right before starting.
+    func checkTournamentOrder() async throws {
+        // Only public challenges can be in a tournament.
+        guard challenge.visibility == .public else { return }
+        let hosted = try await tournaments.tournaments(hostedBy: challenge.hostId)
+        challengeToFinishFirst = hosted.lazy.compactMap { $0.unfinishedNumbers(before: self.challenge.id).first }.first
+    }
+
     func requestStart() async {
         if notReadyCount > 0 {
             confirmsStart = true
@@ -124,6 +143,13 @@ final class ChallengeLobbyViewModel {
         isStarting = true
         errorMessage = nil
         defer { isStarting = false }
+        do {
+            try await checkTournamentOrder()
+        } catch {
+            errorMessage = L("We couldn't check the tournament order, so the challenge wasn't started. Please try again.")
+            return
+        }
+        guard challengeToFinishFirst == nil else { return }
         do {
             let readyIDs = players.filter(\.isReady).map(\.id)
             startedChallenge = try await service.start(challenge, readyPlayerIDs: readyIDs)

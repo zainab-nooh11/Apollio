@@ -8,9 +8,13 @@
 import SwiftUI
 
 /// Create Tournament: name, visibility, and the challenges in play order (tap order).
+/// New challenges are created in a sheet, so this form keeps everything entered.
 struct CreateTournamentView: View {
     @State private var viewModel: CreateTournamentViewModel
     @State private var isNameFocused = false
+    @State private var showsChallengeCreation = false
+    /// The sheet closed because a challenge was added, not cancelled.
+    @State private var didAddChallenge = false
 
     @Environment(HostNavigator.self) private var navigator
     @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
@@ -42,11 +46,23 @@ struct CreateTournamentView: View {
         .navigationBarBackButtonHidden(viewModel.isCreating)
         .task { await viewModel.load() }
         .refreshable { await viewModel.load() }
+        .sheet(isPresented: $showsChallengeCreation, onDismiss: {
+            // After cancelling, show what's really saved, e.g. if the connection dropped while adding.
+            if !didAddChallenge { Task { await viewModel.load() } }
+        }) {
+            TournamentChallengeFlow(setup: TournamentChallengeSetup(usedQuizIDs: viewModel.usedQuizIDs) { challenge in
+                guard showsChallengeCreation else { return }
+                viewModel.add(challenge)
+                didAddChallenge = true
+                showsChallengeCreation = false
+                toastCenter?.show(L("Challenge added"))
+            })
+        }
         .alert(L("Create this tournament?"), isPresented: $viewModel.confirmsCreate) {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Create")) { Task { await create() } }
         } message: {
-            Text("\(viewModel.orderText)\n\nThe challenges and their order can't be changed later.")
+            Text("\(viewModel.orderText)\n\n\(L("The challenges and their order can't be changed later."))")
         }
     }
 
@@ -58,16 +74,9 @@ struct CreateTournamentView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, AppSpacing.extraLarge)
         } else if let message = viewModel.loadError, !viewModel.hasLoaded {
-            EmptyStateView(systemImage: "wifi.exclamationmark", title: "Couldn't load your challenges",
-                           message: message, actionTitle: L("Try Again")) {
+            EmptyStateView(systemImage: "wifi.exclamationmark", title: L("Couldn't load your challenges"),
+                           message: L(message), actionTitle: L("Try Again")) {
                 Task { await viewModel.load() }
-            }
-            .frame(maxWidth: .infinity)
-        } else if viewModel.hasLoaded, !viewModel.hasEnoughChallenges {
-            EmptyStateView(systemImage: "trophy", title: "You need 2 challenges",
-                           message: L("Open the lobby of at least 2 public challenges with different quizzes first. Challenges that are private, already started or in another tournament can't be added."),
-                           actionTitle: L("Host a Challenge")) {
-                navigator.push(.selectQuiz)
             }
             .frame(maxWidth: .infinity)
         } else if viewModel.hasLoaded {
@@ -78,7 +87,7 @@ struct CreateTournamentView: View {
             challengePicker
 
             if let message = viewModel.errorMessage ?? viewModel.loadError {
-                ErrorBanner(message: message)
+                ErrorBanner(message: L(message))
                     .transition(.opacity)
             }
 
@@ -99,23 +108,26 @@ struct CreateTournamentView: View {
                     .foregroundStyle(Color.appTextSecondary)
             }
             AppCard {
-                LazyVStack(spacing: 0) {
-                    ForEach(viewModel.challenges) { challenge in
+                VStack(spacing: 0) {
+                    let challenges = viewModel.orderedChallenges
+                    ForEach(challenges) { challenge in
                         TournamentChoiceRow(challenge: challenge, position: viewModel.position(of: challenge),
                                             disabledReason: viewModel.disabledReason(for: challenge)) {
                             isNameFocused = false
                             viewModel.toggle(challenge)
                         }
                         .disabled(!viewModel.canToggle(challenge) || viewModel.isCreating)
-                        if challenge.id != viewModel.challenges.last?.id {
+                        if challenge.id != challenges.last?.id || viewModel.canCreateChallenge {
                             Divider().padding(.leading, 48)
                         }
                     }
+                    if viewModel.canCreateChallenge { createChallengeButton }
                 }
                 .padding(.vertical, -AppSpacing.small)
+                .animation(.snappy, value: viewModel.selectedIDs)
             }
             if let message = viewModel.selectionError {
-                Label(message, systemImage: "exclamationmark.circle.fill")
+                Label(L(message), systemImage: "exclamationmark.circle.fill")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Color.appError)
                     .padding(.leading, 4)
@@ -123,9 +135,34 @@ struct CreateTournamentView: View {
         }
     }
 
+    /// One line, lined up with the challenges' number badges.
+    private var createChallengeButton: some View {
+        Button {
+            isNameFocused = false
+            didAddChallenge = false
+            showsChallengeCreation = true
+        } label: {
+            HStack(spacing: AppSpacing.medium) {
+                Image(systemName: "plus.circle.fill")
+                    .font(.title3)
+                    .frame(width: 32)
+                    .accessibilityHidden(true)
+                Text(L("Create a Challenge"))
+                    .font(.appHeadline)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Color.brandBlueText)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(viewModel.isCreating)
+    }
+
     private func create() async {
         guard let created = await viewModel.create() else { return }
-        toastCenter?.show("Tournament created")
+        toastCenter?.show(L("Tournament created"))
         navigator.returnToMyTournaments(then: .tournament(created))
     }
 }
@@ -138,6 +175,11 @@ private struct TournamentChoiceRow: View {
     let disabledReason: String?
     let action: () -> Void
 
+    /// "12 questions"
+    private var questionCount: String {
+        "\(challenge.questionCount) \(L(challenge.questionCount == 1 ? "question" : "questions"))"
+    }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: AppSpacing.medium) {
@@ -146,7 +188,7 @@ private struct TournamentChoiceRow: View {
                     Text(challenge.name)
                         .font(.appHeadline)
                         .foregroundStyle(disabledReason == nil ? Color.appTextPrimary : Color.appTextSecondary)
-                    Text([challenge.quizTitle, challenge.questionCountText].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text([challenge.quizTitle, questionCount].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                     if let disabledReason {
@@ -167,8 +209,8 @@ private struct TournamentChoiceRow: View {
         .buttonStyle(.appUnfaded)
         .animation(.easeOut(duration: 0.15), value: position)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(challenge.name), \(challenge.quizTitle), \(challenge.questionCountText)")
-        .accessibilityValue(position.map { "Challenge \($0)" } ?? disabledReason ?? "Not chosen")
+        .accessibilityLabel("\(challenge.name), \(challenge.quizTitle), \(questionCount)")
+        .accessibilityValue(position.map { "\(L("Challenge")) \($0)" } ?? disabledReason ?? L("Not chosen"))
         .accessibilityAddTraits(position == nil ? .isButton : [.isButton, .isSelected])
     }
 }
@@ -181,10 +223,12 @@ private struct TournamentChoiceRow: View {
                              host: AppUser(id: "player-001", fullName: "Alex Kareem", username: "alex", email: "player@apollio.com"))
     }
     .environment(HostNavigator())
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
     .preferredColorScheme(.light)
 }
 
-#Preview("Not enough challenges, dark") {
+#Preview("No challenges yet, dark") {
     let challenges = MockChallengeService(challenges: [])
     NavigationStack {
         CreateTournamentView(service: MockTournamentHostService(challenges: challenges, tournaments: []),
@@ -192,5 +236,7 @@ private struct TournamentChoiceRow: View {
                              host: AppUser(id: "player-001", fullName: "Alex Kareem", username: "alex", email: "player@apollio.com"))
     }
     .environment(HostNavigator())
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
     .preferredColorScheme(.dark)
 }

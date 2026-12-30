@@ -8,6 +8,8 @@ final class TournamentDetailViewModel {
     private(set) var tournament: Tournament
     private(set) var errorMessage: String?
     private(set) var isJoining = false
+    /// The player already has a place in the next challenge, e.g. the app closed in its waiting room.
+    private var hasPlaceInNext = false
 
     private let service: any TournamentService
     private let playerService: any PlayerChallengeService
@@ -30,12 +32,19 @@ final class TournamentDetailViewModel {
     var isUnavailable: Bool { tournament.isUnavailable }
 
     var canPlayNext: Bool {
-        guard !isHost, !isUnavailable, let next = tournament.nextChallenge else { return false }
+        guard !isHost, !isUnavailable, !isNextFull, let next = tournament.nextChallenge else { return false }
         return next.status == .waiting || next.status == .live
+    }
+
+    /// No places left in the next challenge. Players who already joined can still return to it.
+    var isNextFull: Bool {
+        guard let next = tournament.nextChallenge, next.status == .waiting else { return false }
+        return next.playerCount >= next.maxPlayers && !hasPlaceInNext
     }
 
     var playButtonTitle: String {
         if isUnavailable { return "Tournament unavailable" }
+        if isNextFull { return L("Challenge full") }
         guard let number = tournament.nextChallengeNumber else { return "Tournament finished" }
         return "Play challenge \(number)"
     }
@@ -49,7 +58,12 @@ final class TournamentDetailViewModel {
         do {
             let joined = try await playerService.join(code: next.code, playerName: playerName)
             errorMessage = nil
+            hasPlaceInNext = true
             return joined
+        } catch JoinError.full {
+            // Someone took the last place. The button shows it once the count is up to date.
+            await refresh()
+            if !isNextFull { errorMessage = JoinError.full.message }
         } catch let error as JoinError {
             errorMessage = error.message
         } catch let error as ServiceError {
@@ -58,6 +72,35 @@ final class TournamentDetailViewModel {
             errorMessage = "Couldn't join this tournament challenge. Please try again."
         }
         return nil
+    }
+
+    /// Follows the next challenge while the screen is open, so the button changes when it fills up,
+    /// frees a place, starts or ends. Stops listening when the task is cancelled.
+    func followNextChallenge() async {
+        hasPlaceInNext = false
+        guard !isHost, let id = tournament.nextChallenge?.id else { return }
+        do {
+            for try await updated in playerService.challengeUpdates(for: id) {
+                if updated.status == .waiting, updated.playerCount >= updated.maxPlayers {
+                    hasPlaceInNext = await hasJoined(id)
+                }
+                guard let index = tournament.challenges.firstIndex(where: { $0.id == id }) else { return }
+                tournament.challenges[index] = updated
+            }
+        } catch {
+            // Pull to refresh still works.
+        }
+    }
+
+    private func hasJoined(_ challengeID: String) async -> Bool {
+        do {
+            for try await players in playerService.participantUpdates(for: challengeID) {
+                return players.contains(where: \.isMe)
+            }
+        } catch {
+            // Treated as not joined.
+        }
+        return false
     }
 
     func refresh() async {

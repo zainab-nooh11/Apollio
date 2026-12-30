@@ -8,6 +8,7 @@ import FirebaseFirestore
 final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
 
     private let db = Firestore.firestore()
+    private let tournaments = FirestoreTournamentService()
 
     private var challenges: CollectionReference {
         db.collection("challenges")
@@ -116,6 +117,11 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
                 throw JoinError.expired
             case .waiting:
                 break
+            }
+
+            // Tournament challenges are played in order. Players who already joined returned above.
+            if let number = try await tournaments.challengeToFinish(before: challenge) {
+                throw JoinError.notYetOpen(after: number)
             }
 
             guard challenge.playerCount < challenge.maxPlayers else {

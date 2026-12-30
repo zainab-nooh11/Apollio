@@ -28,23 +28,33 @@ struct HostActionRow: View {
     let systemImage: String
     let title: String
     let subtitle: String
+    /// Why it can't be chosen. The row turns grey (still readable) and loses its chevron.
+    var disabledReason: String? = nil
+
+    private func color(_ normal: Color) -> Color { disabledReason == nil ? normal : .appPlaceholder }
 
     var body: some View {
         HStack(spacing: AppSpacing.medium) {
-            HostIconTile(systemImage: systemImage)
+            HostIconTile(systemImage: systemImage, tint: color(.brandBlueText))
             VStack(alignment: .leading, spacing: 2) {
                 Text(L(title))
                     .font(.appHeadline)
-                    .foregroundStyle(Color.appTextPrimary)
+                    .foregroundStyle(color(.appTextPrimary))
                 Text(L(subtitle))
                     .font(.appFootnote)
-                    .foregroundStyle(Color.appTextSecondary)
+                    .foregroundStyle(color(.appTextSecondary))
+                if let disabledReason {
+                    Text(L(disabledReason))
+                        .font(.appFootnote.weight(.semibold))
+                        .foregroundStyle(color(.appTextPrimary))
+                }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
+            // chevron.forward points the right way in Arabic too.
+            Image(systemName: disabledReason == nil ? "chevron.forward" : "nosign")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.appTextSecondary)
+                .foregroundStyle(color(.appTextSecondary))
                 .accessibilityHidden(true)
         }
         .padding(.vertical, AppSpacing.small + 2)

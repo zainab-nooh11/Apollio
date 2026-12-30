@@ -15,8 +15,9 @@ struct ChallengeLobbyView: View {
     @Environment(HostNavigator.self) private var navigator
     @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
 
-    init(challenge: Challenge, service: any ChallengeService) {
-        _viewModel = State(initialValue: ChallengeLobbyViewModel(challenge: challenge, service: service))
+    init(challenge: Challenge, service: any ChallengeService, tournaments: any TournamentHostService) {
+        _viewModel = State(initialValue: ChallengeLobbyViewModel(challenge: challenge, service: service,
+                                                                 tournaments: tournaments))
     }
 
     var body: some View {
@@ -43,6 +44,7 @@ struct ChallengeLobbyView: View {
         .appNavigationBar(L("Lobby"))
         .navigationBarBackButtonHidden(viewModel.isStarting)
         .task { await viewModel.listen() }
+        .task { try? await viewModel.checkTournamentOrder() }
         .onChange(of: viewModel.startedChallenge) { _, started in
             if let started { navigator.replaceTop(with: .live(started)) }
         }
@@ -220,7 +222,8 @@ private struct PlayerRow: View {
 
 #Preview("Light") {
     NavigationStack {
-        ChallengeLobbyView(challenge: Challenge.samples.first { $0.status == .waiting }!, service: MockChallengeService())
+        ChallengeLobbyView(challenge: Challenge.samples.first { $0.status == .waiting }!, service: MockChallengeService(),
+                           tournaments: AppServices.preview.tournaments)
     }
     .environment(HostNavigator())
     .preferredColorScheme(.light)
@@ -228,7 +231,8 @@ private struct PlayerRow: View {
 
 #Preview("Dark") {
     NavigationStack {
-        ChallengeLobbyView(challenge: Challenge.samples.first { $0.status == .waiting }!, service: MockChallengeService())
+        ChallengeLobbyView(challenge: Challenge.samples.first { $0.status == .waiting }!, service: MockChallengeService(),
+                           tournaments: AppServices.preview.tournaments)
     }
     .environment(HostNavigator())
     .preferredColorScheme(.dark)

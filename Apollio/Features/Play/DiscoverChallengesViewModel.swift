@@ -32,8 +32,12 @@ final class DiscoverChallengesViewModel {
 
     var categories: [String] { ["All"] + serverCategories }
 
+    /// Standalone challenges. Those of a listed tournament are joined from its own page. Hidden
+    /// and unavailable tournaments aren't in `allTournaments`, so their challenges stay here.
     var results: [Challenge] {
-        all.filter { challenge in
+        let inTournaments = Set(allTournaments.flatMap { $0.challenges.map(\.id) })
+        return all.filter { challenge in
+            !inTournaments.contains(challenge.id) &&
             (category == "All" || challenge.category == category) &&
             (search.isEmpty || challenge.title.localizedCaseInsensitiveContains(search))
         }
@@ -63,8 +67,10 @@ final class DiscoverChallengesViewModel {
             loadFailed = true
         }
 
-        allTournaments = ((try? await tournamentService.tournaments()) ?? [])
-            .filter { !$0.isUnavailable }
+        // If this fails, keep the last list, so its challenges don't reappear on their own.
+        if let loaded = try? await tournamentService.tournaments() {
+            allTournaments = loaded.filter { !$0.isUnavailable }
+        }
         isLoading = false
     }
 

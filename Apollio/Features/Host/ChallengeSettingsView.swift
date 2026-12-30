@@ -9,7 +9,10 @@ import SwiftUI
 
 /// Challenge Settings (Figma: ChallengeSettings, -Filled, -Error). Used for new challenges
 /// and drafts: name, visibility and maximum players, then save a draft or open the lobby.
+/// From Create Tournament the challenge is always public, and saving it returns to the tournament.
 struct ChallengeSettingsView: View {
+    /// Set only when the challenge is created from Create Tournament.
+    private let tournament: TournamentChallengeSetup?
     @State private var viewModel: ChallengeSettingsViewModel
     @State private var showsQuizPicker = false
     @State private var isNameFocused = false
@@ -19,21 +22,27 @@ struct ChallengeSettingsView: View {
     @Environment(SessionManager.self) private var session
     @Environment(ToastCenter.self) private var toastCenter: ToastCenter?
 
-    init(challenge: Challenge, service: any ChallengeService) {
+    init(challenge: Challenge, service: any ChallengeService, tournament: TournamentChallengeSetup? = nil) {
+        self.tournament = tournament
         _viewModel = State(initialValue: ChallengeSettingsViewModel(challenge: challenge, service: service))
     }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.large) {
-                ScreenHeader(title: viewModel.isEditingDraft ? "Edit your draft" : "Set up your challenge",
-                             subtitle: L("Name it, choose who can join, and open the lobby when you're ready."))
+                if tournament != nil {
+                    ScreenHeader(title: L("Set up your challenge"),
+                                 subtitle: L("Players can join it once you add it. You start it later from your tournament."))
+                } else {
+                    ScreenHeader(title: viewModel.isEditingDraft ? "Edit your draft" : "Set up your challenge",
+                                 subtitle: L("Name it, choose who can join, and open the lobby when you're ready."))
+                }
 
                 quizCard
                 settingsCard
 
                 if let message = viewModel.errorMessage {
-                    ErrorBanner(message: message)
+                    ErrorBanner(message: L(message))
                         .transition(.opacity)
                 }
 
@@ -57,7 +66,8 @@ struct ChallengeSettingsView: View {
         .scrollDismissesKeyboard(.immediately)
         .appScreenBackground()
         .appNavigationBar(L("Challenge Settings"))
-        .interactiveDismissDisabled(viewModel.isBusy)
+        // In the tournament sheet, a swipe down must not lose what was typed. Back and Cancel still work.
+        .interactiveDismissDisabled(viewModel.isBusy || tournament != nil)
         .navigationBarBackButtonHidden(viewModel.isBusy)
         .sheet(isPresented: $showsQuizPicker) {
             NavigationStack {
@@ -65,7 +75,8 @@ struct ChallengeSettingsView: View {
                                userId: session.currentUser?.id ?? "",
                                mode: .change { quiz, categoryName in
                                    viewModel.changeQuiz(to: quiz, categoryName: categoryName)
-                               })
+                               },
+                               usedQuizIDs: tournament?.usedQuizIDs ?? [])
             }
         }
     }
@@ -117,36 +128,56 @@ struct ChallengeSettingsView: View {
         AppCard {
             VStack(alignment: .leading, spacing: AppSpacing.medium + 4) {
                 AppTextField(title: L("Challenge name"), placeholder: L("Enter challenge name"),
-                             text: $viewModel.name, errorMessage: viewModel.nameError,
+                             text: $viewModel.name, errorMessage: viewModel.nameError.map(L),
                              autocapitalization: .words, isFocused: $isNameFocused)
 
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(L("Visibility"))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Color.appTextPrimary)
-                    HStack(spacing: AppSpacing.small + 4) {
-                        ForEach(ContentVisibility.allCases) { option in
-                            HostVisibilityOption(title: option.title, systemImage: option == .public ? "globe" : "lock",
-                                                 isSelected: viewModel.visibility == option) {
-                                viewModel.visibility = option
-                            }
-                        }
-                    }
-                    Text(viewModel.visibility == .public
-                         ? "Anyone can find and join it in Discover."
-                         : "Only players with the challenge code can join.")
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appTextSecondary)
-                        .padding(.leading, 4)
-                        .contentTransition(.opacity)
-                }
-                .accessibilityElement(children: .contain)
+                if tournament != nil { publicNote } else { visibilityOptions }
 
                 playersStepper
             }
             .padding(.vertical, 4)
         }
         .disabled(viewModel.isBusy)
+    }
+
+    /// Tournament challenges are always public, so there's nothing to choose.
+    private var publicNote: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L("Visibility"))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.appTextPrimary)
+            Label(L("Public"), systemImage: "globe")
+                .font(.appHeadline)
+                .foregroundStyle(Color.appTextPrimary)
+            Text(L("Tournament challenges are always public."))
+                .font(.appFootnote)
+                .foregroundStyle(Color.appTextSecondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var visibilityOptions: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L("Visibility"))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(Color.appTextPrimary)
+            HStack(spacing: AppSpacing.small + 4) {
+                ForEach(ContentVisibility.allCases) { option in
+                    HostVisibilityOption(title: option.title, systemImage: option == .public ? "globe" : "lock",
+                                         isSelected: viewModel.visibility == option) {
+                        viewModel.visibility = option
+                    }
+                }
+            }
+            Text(viewModel.visibility == .public
+                 ? "Anyone can find and join it in Discover."
+                 : "Only players with the challenge code can join.")
+                .font(.appFootnote)
+                .foregroundStyle(Color.appTextSecondary)
+                .padding(.leading, 4)
+                .contentTransition(.opacity)
+        }
+        .accessibilityElement(children: .contain)
     }
 
     /// − and + from 2 to 50. The stepper turns off − at the minimum and + at the maximum, and
@@ -173,7 +204,18 @@ struct ChallengeSettingsView: View {
         }
     }
 
+    @ViewBuilder
     private var actions: some View {
+        if let tournament {
+            PrimaryButton(title: L("Add to Tournament"), isLoading: viewModel.isBusy) {
+                Task { await addToTournament(tournament) }
+            }
+        } else {
+            hostActions
+        }
+    }
+
+    private var hostActions: some View {
         VStack(spacing: AppSpacing.small + 4) {
             PrimaryButton(title: L("Continue to Lobby"), isLoading: viewModel.activeAction == .openLobby,
                           isEnabled: !viewModel.isBusy) {
@@ -188,6 +230,15 @@ struct ChallengeSettingsView: View {
 
     private func dismissKeyboard() {
         isNameFocused = false
+    }
+
+    private func addToTournament(_ tournament: TournamentChallengeSetup) async {
+        dismissKeyboard()
+        if let saved = await viewModel.createForTournament() {
+            tournament.onCreated(saved)
+        } else if viewModel.nameError != nil {
+            isNameFocused = true
+        }
     }
 
     private func perform(_ action: ChallengeSettingsViewModel.Action) async {
