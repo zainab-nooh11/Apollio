@@ -16,6 +16,12 @@ struct CreateQuizHomeView: View {
 
     @State private var viewModel = CreateQuizHomeViewModel()
 
+    // One switch per screen opened from here. Turning a switch off closes that
+    // screen and everything opened after it, which is how Done comes back here.
+    @State private var showCreator = false
+    @State private var showMyQuizzes = false
+    @State private var showShare = false
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -27,10 +33,33 @@ struct CreateQuizHomeView: View {
         .appScreenBackground()
         .appNavigationBar(L("Create Quiz"))
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .navigationDestination(isPresented: $showCreator) {
+            QuizDetailsView()
+                .environment(\.backToCreateQuizHome, { goHome() })
+        }
+        .navigationDestination(isPresented: $showMyQuizzes) {
+            MyQuizzesView(quizService: services.quizzes,
+                          ownerId: session.currentUser?.id ?? "")
+                .environment(\.backToCreateQuizHome, { goHome() })
+        }
+        .navigationDestination(isPresented: $showShare) {
+            // Pick a published quiz, then Share quiz on its summary.
+            MyQuizzesView(quizService: services.quizzes,
+                          ownerId: session.currentUser?.id ?? "",
+                          filter: .published)
+                .environment(\.backToCreateQuizHome, { goHome() })
+        }
         // Runs every time the screen appears, so the numbers update after you create a quiz.
         .task {
             await viewModel.load(quizService: services.quizzes, ownerId: session.currentUser?.id)
         }
+    }
+
+    /// Closes everything opened from this screen and shows it again.
+    private func goHome() {
+        showCreator = false
+        showMyQuizzes = false
+        showShare = false
     }
 
     // MARK: Header (title + stats)
@@ -92,8 +121,8 @@ struct CreateQuizHomeView: View {
                 .accessibilityAddTraits(.isHeader)
 
             VStack(spacing: 0) {
-                NavigationLink {
-                    QuizDetailsView()
+                Button {
+                    showCreator = true
                 } label: {
                     QuizToolRow(systemImage: "plus",
                                 title: L("Create Custom Quiz"),
@@ -103,9 +132,8 @@ struct CreateQuizHomeView: View {
 
                 rowDivider
 
-                NavigationLink {
-                    MyQuizzesView(quizService: services.quizzes,
-                                  ownerId: session.currentUser?.id ?? "")
+                Button {
+                    showMyQuizzes = true
                 } label: {
                     QuizToolRow(systemImage: "book",
                                 title: L("Manage Your Quizzes"),
@@ -115,11 +143,8 @@ struct CreateQuizHomeView: View {
 
                 rowDivider
 
-                NavigationLink {
-                    // Pick a published quiz, then Share quiz on its summary.
-                    MyQuizzesView(quizService: services.quizzes,
-                                  ownerId: session.currentUser?.id ?? "",
-                                  filter: .published)
+                Button {
+                    showShare = true
                 } label: {
                     QuizToolRow(systemImage: "point.3.connected.trianglepath.dotted",
                                 title: L("Share Your Quiz"),

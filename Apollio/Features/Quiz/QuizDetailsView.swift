@@ -10,6 +10,8 @@ import SwiftUI
 struct QuizDetailsView: View {
     @Environment(AppServices.self) private var services
     @Environment(SessionManager.self) private var session
+    /// Given by the Create Quiz home screen. Done after publishing uses it.
+    @Environment(\.backToCreateQuizHome) private var backToCreateQuizHome
 
     @State private var draft: QuizDraft
     @State private var goToQuestions = false
@@ -55,6 +57,10 @@ struct QuizDetailsView: View {
         .appNavigationBar(draft.isEditing ? "Edit Quiz" : "Create Custom Quiz")
         .navigationDestination(isPresented: $goToQuestions) {
             AddQuestionsView(draft: draft)
+        }
+        .onAppear {
+            // Done on the last step uses this to go back to the Create Quiz home screen.
+            draft.closeCreator = backToCreateQuizHome
         }
         .task {
             // Load the categories once, when the screen first appears.

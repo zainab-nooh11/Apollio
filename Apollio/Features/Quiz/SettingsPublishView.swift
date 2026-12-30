@@ -62,7 +62,10 @@ struct SettingsPublishView: View {
         }
         .alert(savedChangesOnly ? "Changes saved" : "Quiz published", isPresented: $showPublished) {
             Button(L("Share quiz")) { goToShare = true }
-            Button(L("Done"), role: .cancel) { }
+            Button(L("Done"), role: .cancel) {
+                // Leave the creator flow and go back to where it was opened.
+                draft.closeCreator?()
+            }
         } message: {
             Text(publishedMessage)
         }

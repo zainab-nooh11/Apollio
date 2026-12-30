@@ -44,6 +44,12 @@ final class QuizDraft {
     var isLoadingCategories = false
     var categoriesError: String? = nil
 
+    /// Closes the whole creator flow and goes back to the screen that opened it
+    /// (Create Quiz, Quiz Summary or Select Quiz). Set by QuizDetailsView, the
+    /// first step; used by Done after publishing. Not shown on screen, so it
+    /// isn't observed.
+    @ObservationIgnored var closeCreator: (() -> Void)? = nil
+
     /// A new, empty quiz.
     init() { }
 
