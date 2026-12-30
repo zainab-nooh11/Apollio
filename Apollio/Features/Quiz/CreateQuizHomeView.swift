@@ -7,6 +7,9 @@
 
 import SwiftUI
 
+/// Root screen of the Create Quiz tab. MainTabView already puts each tab in its
+/// own NavigationStack, so this screen must not add another one: two stacks
+/// inside each other break the back button.
 struct CreateQuizHomeView: View {
     @Environment(AppServices.self) private var services
     @Environment(SessionManager.self) private var session
@@ -14,21 +17,19 @@ struct CreateQuizHomeView: View {
     @State private var viewModel = CreateQuizHomeViewModel()
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    toolsSection
-                }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                toolsSection
             }
-            .scrollEdgeEffectHidden(true, for: .top)
-            .appScreenBackground()
-            .appNavigationBar(L("Create Quiz"))
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            // Runs every time the screen appears, so the numbers update after you create a quiz.
-            .task {
-                await viewModel.load(quizService: services.quizzes, ownerId: session.currentUser?.id)
-            }
+        }
+        .scrollEdgeEffectHidden(true, for: .top)
+        .appScreenBackground()
+        .appNavigationBar(L("Create Quiz"))
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        // Runs every time the screen appears, so the numbers update after you create a quiz.
+        .task {
+            await viewModel.load(quizService: services.quizzes, ownerId: session.currentUser?.id)
         }
     }
 
@@ -143,7 +144,10 @@ struct CreateQuizHomeView: View {
 }
 
 #Preview {
-    CreateQuizHomeView()
-        .environment(SessionManager.preview)
-        .environment(AppServices.preview)
+    // In the app, MainTabView gives this screen its NavigationStack.
+    NavigationStack {
+        CreateQuizHomeView()
+    }
+    .environment(SessionManager.preview)
+    .environment(AppServices.preview)
 }
