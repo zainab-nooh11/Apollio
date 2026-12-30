@@ -55,6 +55,7 @@ final class JoinChallengeViewModel {
         do {
             let challenge = try await service.join(code: cleanCode, playerName: playerName)
             error = nil
+            code = ""   // So it can't be sent again after coming back.
             return challenge
         } catch let joinError as JoinError {
             error = joinError

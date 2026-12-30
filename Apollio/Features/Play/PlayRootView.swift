@@ -1,8 +1,9 @@
 import SwiftUI
 
 private enum PlayMode: String, CaseIterable, Identifiable {
-    case join = "Join private challenge"
-    case discover = "Discover challenges"
+    case join = "Join by Code"
+    case challenges = "Challenges"
+    case tournaments = "Tournaments"
     var id: String { rawValue }
 }
 
@@ -23,7 +24,7 @@ struct PlayRootView: View {
     var body: some View {
         VStack(spacing: AppSpacing.medium) {
             Picker("Mode", selection: $mode) {
-                ForEach(PlayMode.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(PlayMode.allCases) { Text(L($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, AppSpacing.large)
@@ -35,8 +36,10 @@ struct PlayRootView: View {
                     playerName: playerName
                 ) { selectedChallenge = $0 }
 
-            case .discover:
+            // One case, so switching between them keeps the search and the list while it updates.
+            case .challenges, .tournaments:
                 DiscoverChallengesView(
+                    showsTournaments: mode == .tournaments,
                     service: PlayDependencies.playerService,
                     tournamentService: PlayDependencies.tournamentService,
                     playerName: playerName,
@@ -55,8 +58,8 @@ struct PlayRootView: View {
                 service: service,
                 onExit: { selectedChallenge = nil },
                 onFinished: {
-                    // Back to the challenges, not the code entry. Leaving the join tab also clears its old code.
-                    mode = .discover
+                    // Back to the challenges, not the code entry.
+                    mode = .challenges
                     selectedChallenge = nil
                 }
             )

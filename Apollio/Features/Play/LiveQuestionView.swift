@@ -132,8 +132,9 @@ struct LiveQuestionView: View {
                         .tint(Color.appPrimaryButton)
 
                     Text(question.text)
-                        .font(.appLargeTitle)
+                        .font(.title2.bold())   // same as the host's live question
                         .foregroundStyle(Color.appTextPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
 
                     VStack(spacing: AppSpacing.small + 2) {

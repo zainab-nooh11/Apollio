@@ -84,7 +84,10 @@ struct LeaderboardEntry: Identifiable, Sendable {
 enum JoinError: Error, Equatable {
     case required
     case notFound
+    /// Removed, or not open to players.
     case expired
+    /// Completed: its results stay, but nobody can join.
+    case ended
     case full
     case started
     case hostCannotJoin
@@ -99,6 +102,7 @@ enum JoinError: Error, Equatable {
         case .required:       "Challenge code is required"
         case .notFound:       "We couldn't find a challenge with this code"
         case .expired:        "This challenge is no longer available"
+        case .ended:          "This challenge has already ended."
         case .full:           "This challenge is full"
         case .started:        "This challenge has already started. Only players who joined earlier can return"
         case .hostCannotJoin: "You cannot join a challenge that you are hosting"

@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// "Discover challenges" tab (Figma: ChallengeDiscovery, SearchChallenge, SearchChallenge-NoChallenges).
+/// "Challenges" and "Tournaments" tabs (Figma: ChallengeDiscovery, SearchChallenge, SearchChallenge-NoChallenges).
 struct DiscoverChallengesView: View {
+    /// Lists the tournaments instead of the challenges.
+    let showsTournaments: Bool
     /// Called when the player taps a challenge.
     var onSelect: (Challenge) -> Void
     /// Called when the player taps a tournament.
@@ -9,11 +11,13 @@ struct DiscoverChallengesView: View {
 
     @State private var viewModel: DiscoverChallengesViewModel
 
-    init(service: any PlayerChallengeService,
+    init(showsTournaments: Bool,
+         service: any PlayerChallengeService,
          tournamentService: any TournamentService,
          playerName: String,
          onSelect: @escaping (Challenge) -> Void,
          onSelectTournament: @escaping (Tournament) -> Void) {
+        self.showsTournaments = showsTournaments
         self.onSelect = onSelect
         self.onSelectTournament = onSelectTournament
         _viewModel = State(initialValue: DiscoverChallengesViewModel(
@@ -26,18 +30,22 @@ struct DiscoverChallengesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                Text(L("Search for challenges, explore categories, and find available challenges to join!"))
+                Text(showsTournaments
+                     ? L("Find a tournament to join. The points from all its challenges are added up to find the winner.")
+                     : L("Search for challenges, explore categories, and find available challenges to join!"))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextPrimary)
 
                 AppSearchBar(text: $viewModel.search)
 
-                // Category chips
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: AppSpacing.small) {
-                        ForEach(viewModel.categories, id: \.self) { name in
-                            CategoryChip(title: name, isSelected: viewModel.category == name) {
-                                viewModel.category = name
+                // Category chips. Not for tournaments: one can have several categories.
+                if !showsTournaments {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: AppSpacing.small) {
+                            ForEach(viewModel.categories, id: \.self) { name in
+                                CategoryChip(title: name, isSelected: viewModel.category == name) {
+                                    viewModel.category = name
+                                }
                             }
                         }
                     }
@@ -50,6 +58,8 @@ struct DiscoverChallengesView: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await viewModel.load() }
         .task { await viewModel.load() }
+        // Challenges may have ended since the last load.
+        .onChange(of: showsTournaments) { Task { await viewModel.load(quietly: true) } }
         .alert(L("Couldn't join challenge"), isPresented: $viewModel.showJoinError) {
             Button(L("OK"), role: .cancel) { }
         } message: {
@@ -57,22 +67,34 @@ struct DiscoverChallengesView: View {
         }
     }
 
-    /// Loading, error, empty result or the list of challenges.
+    private var loadFailed: Bool { showsTournaments ? viewModel.tournamentsLoadFailed : viewModel.loadFailed }
+    private var isEmpty: Bool { showsTournaments ? viewModel.tournamentResults.isEmpty : viewModel.results.isEmpty }
+
+    private var emptyMessage: String {
+        if !showsTournaments {
+            return L("We couldn't find any challenges matching your search. Try a different keyword.")
+        }
+        return viewModel.search.isEmpty
+            ? L("Public tournaments will appear here.")
+            : L("We couldn't find any tournaments matching your search. Try a different keyword.")
+    }
+
+    /// Loading, error, empty result or the list of challenges or tournaments.
     @ViewBuilder
     private var content: some View {
         if viewModel.isLoading {
             ProgressView()
                 .frame(maxWidth: .infinity)
                 .padding(.top, AppSpacing.large)
-        } else if viewModel.loadFailed {
+        } else if loadFailed {
             EmptyStateView(systemImage: "wifi.exclamationmark",
-                           title: L("Couldn't load challenges"),
+                           title: showsTournaments ? "Couldn't load tournaments" : L("Couldn't load challenges"),
                            message: L("Check your connection and try again."),
                            actionTitle: L("Try again"),
                            action: { Task { await viewModel.load() } })
                 .frame(maxWidth: .infinity)
                 .padding(.top, AppSpacing.large)
-        } else if viewModel.results.isEmpty && viewModel.tournamentResults.isEmpty {
+        } else if isEmpty {
             // Figma: "No challenges found" state
             VStack(spacing: AppSpacing.small) {
                 // #ICON empty-state icon
@@ -82,26 +104,21 @@ struct DiscoverChallengesView: View {
                     .frame(width: 48, height: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color.appSurface))
 
-                Text(L("No challenges found"))
+                Text(showsTournaments ? L("No tournaments found") : L("No challenges found"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
 
-                Text(L("We couldn't find any challenges matching your search. Try a different keyword."))
+                Text(emptyMessage)
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
             .padding(.top, AppSpacing.large)
+        } else if showsTournaments {
+            tournamentsSection
         } else {
-            VStack(alignment: .leading, spacing: AppSpacing.medium) {
-                if !viewModel.results.isEmpty {
-                    challengesSection
-                }
-                if !viewModel.tournamentResults.isEmpty {
-                    tournamentsSection
-                }
-            }
+            challengesSection
         }
     }
 
