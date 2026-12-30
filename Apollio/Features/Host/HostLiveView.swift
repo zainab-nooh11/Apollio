@@ -51,6 +51,11 @@ struct HostLiveView: View {
         .appNavigationBar(L("Live Challenge"))
         // The game keeps running without the host's screen, so leaving is done with End Challenge.
         .navigationBarBackButtonHidden(true)
+        .toolbar {
+            if showsEndButton {
+                ToolbarItem(placement: .topBarTrailing) { endButton }
+            }
+        }
         .task { await viewModel.run() }
         .onChange(of: viewModel.finishedChallenge) { _, finished in
             if let finished { navigator.replaceTop(with: .results(finished)) }
@@ -93,10 +98,6 @@ struct HostLiveView: View {
 
         if viewModel.isRevealed {
             standingsSection
-        }
-
-        if !viewModel.isReadyToFinish {
-            endButton
         }
     }
 
@@ -204,24 +205,28 @@ struct HostLiveView: View {
         .transition(.opacity)
     }
 
-    /// Figma: red "End challenge" button.
+    /// Hidden while loading, when Finish Challenge ends the game, and when there's nothing left to end.
+    private var showsEndButton: Bool {
+        switch viewModel.loadState {
+        case .loading: false
+        case .ready: !viewModel.isReadyToFinish
+        case .failed: viewModel.challenge.status == .live && !viewModel.isDeleted
+        }
+    }
+
+    /// Red "End Challenge" in the toolbar (Figma has it below the answers). Asks before ending.
     private var endButton: some View {
-        Button(role: .destructive) {
+        Button {
             viewModel.confirmsEnd = true
         } label: {
             ZStack {
                 Text(L("End Challenge")).opacity(viewModel.isEnding ? 0 : 1)
                 if viewModel.isEnding { ProgressView() }
             }
-            .font(.appHeadline)
-            .foregroundStyle(Color.appError)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Capsule().fill(Color.appErrorBackground))
-            .overlay(Capsule().stroke(Color.appError.opacity(0.35), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .tint(Color.appError)
         .disabled(viewModel.isEnding)
-        .padding(.top, AppSpacing.small)
+        .accessibilityLabel(L("End Challenge"))
     }
 
     private func failedState(_ message: String) -> some View {
@@ -229,7 +234,6 @@ struct HostLiveView: View {
             EmptyStateView(systemImage: "exclamationmark.triangle", title: "Can't continue", message: message)
             if viewModel.challenge.status == .live, !viewModel.isDeleted {
                 SecondaryButton(title: L("Try Again")) { viewModel.retry() }
-                endButton
             }
             SecondaryButton(title: L("Back to My Challenges")) { navigator.returnToMyChallenges() }
         }
