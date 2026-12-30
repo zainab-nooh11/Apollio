@@ -118,6 +118,10 @@ struct QuizDetailsView: View {
                 ForEach(draft.categories) { category in
                     Button(category.name) {
                         draft.categoryId = category.id
+                        // The category was the problem: hide the message.
+                        if draft.saveError == "Choose a category" {
+                            draft.saveError = nil
+                        }
                     }
                 }
             } label: {
@@ -170,13 +174,25 @@ struct QuizDetailsView: View {
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
             PrimaryButton(title: draft.isEditing ? "Next: Questions" : "Next: Add questions") {
-                draft.saveError = nil
-                goToQuestions = true
+                goToNextStep()
             }
 
             SecondaryButton(title: L("Save as draft"), isEnabled: !draft.isSaving) {
                 saveDraft()
             }
+        }
+    }
+
+    /// Checks this step before moving on, so a missing title or category is
+    /// shown here instead of only at the end, when publishing.
+    private func goToNextStep() {
+        if draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            draft.saveError = "Add a quiz title"
+        } else if draft.categoryId == nil {
+            draft.saveError = "Choose a category"
+        } else {
+            draft.saveError = nil
+            goToQuestions = true
         }
     }
 
