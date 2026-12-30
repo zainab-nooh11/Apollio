@@ -11,6 +11,8 @@ import SwiftUI
 /// with search, status filters and sorting.
 struct MyQuizzesView: View {
     @Environment(AppServices.self) private var services
+    /// Given by the Create Quiz home screen, passed on to the screens opened here.
+    @Environment(\.backToCreateQuizHome) private var backToCreateQuizHome
 
     @State private var viewModel: MyQuizzesViewModel
     @State private var goToCreate = false
@@ -63,6 +65,7 @@ struct MyQuizzesView: View {
         }
         .navigationDestination(isPresented: $goToCreate) {
             QuizDetailsView()
+                .environment(\.backToCreateQuizHome, backToCreateQuizHome)
         }
         // Runs every time the screen appears, so a quiz you just made shows up.
         .task { await viewModel.load() }
@@ -129,6 +132,7 @@ struct MyQuizzesView: View {
                                     categoryService: services.categories) {
                         showsDeletedToast = true
                     }
+                    .environment(\.backToCreateQuizHome, backToCreateQuizHome)
                 } label: {
                     MyQuizRow(quiz: quiz)
                 }

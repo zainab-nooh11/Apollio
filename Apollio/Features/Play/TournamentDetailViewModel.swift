@@ -64,6 +64,10 @@ final class TournamentDetailViewModel {
             // Someone took the last place. The button shows it once the count is up to date.
             await refresh()
             if !isNextFull { errorMessage = JoinError.full.message }
+        } catch let error as JoinError where error == .ended || error == .expired {
+            // This page was out of date. Once refreshed, the button moves to the next challenge.
+            await refresh()
+            if tournament.nextChallenge?.id == next.id { errorMessage = error.message }
         } catch let error as JoinError {
             errorMessage = error.message
         } catch let error as ServiceError {

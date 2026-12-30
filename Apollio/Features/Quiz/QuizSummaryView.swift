@@ -12,6 +12,8 @@ import SwiftUI
 struct QuizSummaryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppServices.self) private var services
+    /// Given by the Create Quiz home screen, passed on to Edit quiz.
+    @Environment(\.backToCreateQuizHome) private var backToCreateQuizHome
 
     @State private var viewModel: QuizSummaryViewModel
     /// Tells My Quizzes the quiz was deleted, so it can show the toast.
@@ -124,6 +126,7 @@ struct QuizSummaryView: View {
                 NavigationLink {
                     // Opens the creator screens filled with this quiz. Saving updates it.
                     QuizDetailsView(draft: QuizDraft(quiz: quiz))
+                        .environment(\.backToCreateQuizHome, backToCreateQuizHome)
                 } label: {
                     buttonLabel(L("Edit quiz"))
                 }

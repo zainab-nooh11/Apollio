@@ -42,7 +42,7 @@ final class QuizSummaryViewModel {
         }
     }
 
-    /// "Published · Bahrain History · Medium"
+    /// "Published · History · Medium"
     var detailsText: String {
         [statusTitle, categoryName, quiz.difficulty.title]
             .compactMap { $0 }
@@ -54,6 +54,12 @@ final class QuizSummaryViewModel {
     func refresh() async {
         if let latest = try? await quizService.quiz(id: quiz.id) {
             quiz = latest
+        }
+        // Other: show the name the creator typed.
+        if quiz.categoryId == QuizDraft.otherCategoryId,
+           let custom = quiz.customCategory, !custom.isEmpty {
+            categoryName = custom
+            return
         }
         // The quiz only stores the category's id, so look up its name.
         if let categories = try? await categoryService.categories() {

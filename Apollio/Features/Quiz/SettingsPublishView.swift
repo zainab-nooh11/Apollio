@@ -26,9 +26,10 @@ struct SettingsPublishView: View {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
                     title: L("Settings & publish"),
-                    subtitle: L("Final review · Step 4 of 4")
+                    subtitle: finalReviewText
                 )
 
+                // Shows the bar and "STEP 4 OF 4" under it.
                 QuizStepProgress(step: 4)
 
                 if let error = draft.saveError {
@@ -61,10 +62,19 @@ struct SettingsPublishView: View {
         }
         .alert(savedChangesOnly ? "Changes saved" : "Quiz published", isPresented: $showPublished) {
             Button(L("Share quiz")) { goToShare = true }
-            Button(L("Done"), role: .cancel) { }
+            Button(L("Done"), role: .cancel) {
+                // Leave the creator flow and go back to where it was opened.
+                draft.closeCreator?()
+            }
         } message: {
             Text(publishedMessage)
         }
+    }
+
+    /// Subtitle under the title. The step number isn't repeated here because
+    /// QuizStepProgress already shows "STEP 4 OF 4" under the bar.
+    private var finalReviewText: String {
+        Localizer.shared.language == .arabic ? "المراجعة النهائية" : "Final review"
     }
 
     /// The saved quiz, for the share screen (it loads the latest copy from Firebase itself).

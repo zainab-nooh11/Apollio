@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Join private challenge" tab (Figma: JoinChallenge and its error states).
+/// "Join by Code" tab (Figma: JoinChallenge and its error states).
 struct JoinChallengeView: View {
     var onJoined: (Challenge) -> Void
     @State private var viewModel: JoinChallengeViewModel

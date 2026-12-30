@@ -91,9 +91,14 @@ final class HostLiveViewModel {
 
     /// Players still in the game.
     var activePlayers: [ChallengePlayer] { players.filter { !$0.hasLeft } }
-    var answeredCount: Int {
-        let active = Set(activePlayers.map(\.id))
-        return Set(answers.map(\.playerId)).intersection(active).count
+    /// Players still in the game who chose an answer. Shown to the host.
+    var answeredCount: Int { activeCount(in: answers.filter { $0.selectedIndex != nil }) }
+    /// Also counts players whose time ran out: their app saves an answer without an option, so
+    /// there's nothing more to wait for. Used only to decide when to close the question.
+    private var respondedCount: Int { activeCount(in: answers) }
+
+    private func activeCount(in answers: [ChallengeAnswer]) -> Int {
+        Set(answers.map(\.playerId)).intersection(activePlayers.map(\.id)).count
     }
 
     /// "18 of 24 players answered"
@@ -102,12 +107,12 @@ final class HostLiveViewModel {
         return "\(answeredCount) of \(total) player\(total == 1 ? "" : "s") answered"
     }
 
-    /// Every player still in the game has answered. Players who left aren't waited for.
-    var everyoneAnswered: Bool { answeredCount >= activePlayers.count }
+    /// Every player still in the game has answered or run out of time. Players who left aren't waited for.
+    var everyoneAnswered: Bool { respondedCount >= activePlayers.count }
 
     /// Shown in the close confirmation: "2 players haven't answered yet."
     var closeSummary: String {
-        let waiting = max(activePlayers.count - answeredCount, 0)
+        let waiting = max(activePlayers.count - respondedCount, 0)
         return "\(waiting) player\(waiting == 1 ? " hasn't" : "s haven't") answered yet. "
             + "They won't be able to answer this question."
     }

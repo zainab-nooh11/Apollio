@@ -66,6 +66,7 @@ struct TournamentNumberBadge: View {
         Text(number.map(String.init) ?? "")
             .font(.appHeadline.monospacedDigit())
             .foregroundStyle(isHighlighted ? Color.white : Color.appTextPrimary)
+            .minimumScaleFactor(0.5)
             .frame(width: 32, height: 32)
             .background(Circle().fill(isHighlighted ? Color.brandBlue : Color.appFieldFill))
     }

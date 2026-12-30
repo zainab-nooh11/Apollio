@@ -7,29 +7,34 @@
 
 import SwiftUI
 
+/// Small number tile in the Create Quiz header. Same size and style as the
+/// Host Dashboard tiles (Live / Waiting / Completed), so both screens match.
 struct QuizStatCard: View {
     let value: String
     let title: String
     var valueColor: Color = .appTextPrimary
 
     var body: some View {
-        AppCard {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(value)
-                    .font(.title.bold())
-                    .foregroundStyle(valueColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-
-                Text(L(title))
-                    .font(.appFootnote.weight(.medium))
-                    .foregroundStyle(Color.appTextPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.75)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.title2.bold())
+                .monospacedDigit()
+                .foregroundStyle(valueColor)
+                .contentTransition(.numericText())
+            Text(L(title))
+                .font(.appFootnote.weight(.medium))
+                .foregroundStyle(Color.appTextPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: AppRadius.field, style: .continuous).fill(Color.appSurface))
+        .appCardShadow()
+        .animation(.default, value: value)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(value)")
     }
 }
 
