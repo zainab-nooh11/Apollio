@@ -229,6 +229,8 @@ struct LiveQuestionView: View {
                 Text(L(text))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
 
                 Spacer()
 
@@ -242,7 +244,7 @@ struct LiveQuestionView: View {
                 }
             }
             .padding(.horizontal, AppSpacing.medium)
-            .frame(minHeight: 52)
+            .frame(height: 64)
             .background(
                 RoundedRectangle(cornerRadius: AppRadius.field)
                     .fill(

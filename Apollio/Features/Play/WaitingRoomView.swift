@@ -190,9 +190,12 @@ private struct ParticipantRow: View {
                 Text(player.name)
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                 Text(player.isReady ? "Ready to play" : "Joining room…")
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
+                    .lineLimit(1)
             }
 
             Spacer()
@@ -202,6 +205,7 @@ private struct ParticipantRow: View {
                 .foregroundStyle(player.isReady ? Color.brandGreen : Color.appTextSecondary)
         }
         .padding(.vertical, AppSpacing.small)
+        .frame(minHeight: 64, alignment: .center)
         .accessibilityElement(children: .combine)
     }
 }
