@@ -89,7 +89,8 @@ final class LiveQuestionViewModel {
     }
 
     var isTimeWarning: Bool {
-        phase == .answering && hasTimeLimit && seconds > 0 && seconds <= 5
+        (phase == .answering || phase == .submitted) &&
+        hasTimeLimit && seconds > 0 && seconds <= 5
     }
 
     var didTimeOut: Bool {
@@ -261,8 +262,11 @@ final class LiveQuestionViewModel {
 
         if updated.answersOpen {
             if hasSubmittedCurrentQuestion {
+                // The player cannot change the submitted answer, but the shared
+                // question timer continues until the host closes answering.
                 phase = .submitted
-                stopTimer()
+                seconds = remainingSeconds
+                startTimer()
             } else {
                 seconds = remainingSeconds
                 phase = .answering
@@ -426,7 +430,7 @@ final class LiveQuestionViewModel {
             selected = option
             // The host may already have revealed the answer or finished: don't go back.
             if phase == .answering || phase == .waiting { phase = .submitted }
-            stopTimer()
+            // Keep the timer running. The host's answersOpen update is what stops it.
 
         } catch {
             guard currentChallenge.currentQuestionIndex == questionIndex else { return }

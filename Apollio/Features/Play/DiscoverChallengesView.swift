@@ -176,11 +176,15 @@ private struct TournamentRow: View {
                     Text(tournament.name)
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
 
                     // One text, so it wraps like a sentence instead of in columns.
                     Text("\(tournament.challengeCount) \(L("challenges")) · \(tournament.questionCount) \(L("questions"))")
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
 
                     StatusBadge(style: tournament.progressStyle)
                         .padding(.top, 2)
@@ -194,6 +198,7 @@ private struct TournamentRow: View {
                     .foregroundStyle(Color.appTextSecondary)
             }
             .padding(.vertical, AppSpacing.small)
+            .frame(minHeight: 88, alignment: .center)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -229,6 +234,8 @@ private struct ChallengeRow: View {
                     Text(challenge.title)
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
 
                     HStack(spacing: 5) {
                         Text("\(challenge.questionCount) questions")
@@ -242,9 +249,11 @@ private struct ChallengeRow: View {
                     }
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 }
 
-                Spacer()
+                Spacer(minLength: 0)
 
                 if isJoining {
                     ProgressView()
@@ -255,6 +264,7 @@ private struct ChallengeRow: View {
                 }
             }
             .padding(.vertical, AppSpacing.small)
+            .frame(minHeight: 88, alignment: .center)
         }
         // The plain style comes from reportOnLongPress, so a hold doesn't also open the row.
         .disabled(isJoining)
