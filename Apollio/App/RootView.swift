@@ -15,6 +15,9 @@ struct RootView: View {
     @Environment(SessionManager.self) private var session
     @Environment(AppServices.self) private var services
 
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(PlayerPreferenceKey.streakReminders) private var streakReminders = false
+
     @State private var hasFinishedLaunch = false
     @State private var showsAdminFlow = false
     /// After "Login as Player" on the admin screen, open the player Login directly.
@@ -70,6 +73,12 @@ struct RootView: View {
             guard session.currentUser?.role == .admin else { return }
             await services.progress.syncRankingsWithAccountStatus()
         }
+        // Schedules, moves or cancels the streak reminder. Signing out in any way cancels it.
+        .task(id: streakReminderKey) { await updateStreakReminder() }
+        // Notifications may have been allowed in iOS Settings since the last time.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await updateStreakReminder() } }
+        }
         // An admin suspended or removed the account: SessionManager has already signed out.
         .alert(forcedSignOutTitle, isPresented: showsForcedSignOut) {
             Button("Contact Support") {
@@ -87,6 +96,19 @@ struct RootView: View {
             // After signing out, start again from the Welcome screen.
             if isSignedIn { playerStartsAtLogin = false }
         }
+    }
+
+    /// Everything the streak reminder depends on.
+    private var streakReminderKey: String {
+        let user = session.currentUser
+        return "\(session.isRestoring)|\(user?.id ?? "")|\(user?.streak ?? 0)|\(user?.lastPlayedDay ?? 0)"
+            + "|\(streakReminders)|\(Localizer.shared.language)"
+    }
+
+    private func updateStreakReminder() async {
+        // Until the session is restored, nobody looks signed in.
+        guard !session.isRestoring else { return }
+        await StreakReminderService.shared.update(for: session.currentUser)
     }
 
     private var forcedSignOutTitle: String {
