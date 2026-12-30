@@ -281,6 +281,20 @@ actor MockAdminContentService: AdminContentService, UserNoticeService {
     func setReportNotifiesCreator(id: String, notify: Bool) async throws {
         guard let index = reports.firstIndex(where: { $0.id == id }) else { throw AdminContentError.notFound }
         reports[index].notifyCreator = notify
+
+        // Demo: the same message the real version sends (only quizzes and challenges).
+        let report = reports[index]
+        guard report.targetKind == .quiz || report.targetKind == .challenge else { return }
+        let noticeID = "admin-note-\(report.targetKind == .quiz ? "quiz" : "challenge")-\(report.targetID)"
+        notices.removeAll { $0.id == noticeID }
+        if notify {
+            notices.append(UserNotice(
+                id: noticeID, userID: "player-001", userEmail: "player@apollio.com",
+                kind: .warning, channel: .inApp, title: "A message from the admins",
+                message: "Your “\(report.title)” has been changed or removed by the admins.",
+                date: Date(), isRead: false
+            ))
+        }
     }
 
     func submitReport(targetKind: ReportTargetKind, targetID: String, quizID: String?, title: String, reason: String) async throws {
@@ -295,7 +309,7 @@ actor MockAdminContentService: AdminContentService, UserNoticeService {
             reports.append(ManagedReport(
                 id: UUID().uuidString, targetKind: targetKind, targetID: targetID, quizID: quizID,
                 title: title, reason: shortReason, note: reason, source: .players,
-                playerCount: 1, isResolved: false, notifyCreator: true
+                playerCount: 1, isResolved: false, notifyCreator: false
             ))
         }
     }
@@ -348,7 +362,7 @@ actor MockAdminContentService: AdminContentService, UserNoticeService {
         reports.append(ManagedReport(
             id: UUID().uuidString, targetKind: kind, targetID: targetID, quizID: quizID,
             title: title, reason: "offensive word", note: "A word from the bad words list was found",
-            source: .wordFilter, playerCount: 0, isResolved: false, notifyCreator: true
+            source: .wordFilter, playerCount: 0, isResolved: false, notifyCreator: false
         ))
     }
 
@@ -411,15 +425,15 @@ private nonisolated enum MockContentData {
         ManagedReport(id: "r1", targetKind: .question, targetID: "q1-1", quizID: "q1",
                       title: "Which Bahrain fort is a UNESCO site?", reason: "wrong answer",
                       note: "Answer may be wrong", source: .players, playerCount: 2,
-                      isResolved: false, notifyCreator: true),
+                      isResolved: false, notifyCreator: false),
         ManagedReport(id: "r2", targetKind: .quiz, targetID: "q5", quizID: nil,
                       title: "Meme Quiz", reason: "offensive content",
                       note: "Contains offensive content", source: .players, playerCount: 1,
-                      isResolved: false, notifyCreator: true),
+                      isResolved: false, notifyCreator: false),
         ManagedReport(id: "r3", targetKind: .question, targetID: "q1-3", quizID: "q1",
                       title: "What is Bahrain's Capital?", reason: "offensive word",
                       note: "A word from the bad words list was found", source: .wordFilter, playerCount: 0,
-                      isResolved: false, notifyCreator: true),
+                      isResolved: false, notifyCreator: false),
         ManagedReport(id: "r4", targetKind: .challenge, targetID: "c4", quizID: nil,
                       title: "Late Night Trivia", reason: "inappropriate title",
                       note: "The title may be inappropriate", source: .players, playerCount: 3,
