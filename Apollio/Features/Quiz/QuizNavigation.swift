@@ -11,5 +11,13 @@ extension EnvironmentValues {
     /// Goes back to the Create Quiz home screen and closes every screen opened
     /// from it. CreateQuizHomeView sets it; Done after publishing uses it.
     /// nil when the quiz screens are opened from another tab.
-    @Entry var backToCreateQuizHome: (() -> Void)? = nil
+    var backToCreateQuizHome: (() -> Void)? {
+        get { self[BackToCreateQuizHomeKey.self] }
+        set { self[BackToCreateQuizHomeKey.self] = newValue }
+    }
+}
+
+/// Written out instead of using @Entry, which warns about storing a closure.
+private struct BackToCreateQuizHomeKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
 }
