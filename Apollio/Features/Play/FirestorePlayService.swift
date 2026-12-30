@@ -98,7 +98,9 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
                     switch challenge.status {
                     case .waiting, .live:
                         return challenge
-                    case .completed, .removed, .draft:
+                    case .completed:
+                        throw JoinError.ended
+                    case .removed, .draft:
                         throw JoinError.expired
                     }
                 }
@@ -113,7 +115,9 @@ final class FirestorePlayService: PlayerChallengeService, @unchecked Sendable {
             case .live:
                 // New players and players who have left cannot join after the host starts.
                 throw JoinError.started
-            case .completed, .removed, .draft:
+            case .completed:
+                throw JoinError.ended
+            case .removed, .draft:
                 throw JoinError.expired
             case .waiting:
                 break

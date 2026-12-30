@@ -26,6 +26,8 @@ final class ChallengeLobbyViewModel {
 
     /// The tournament challenge to finish before this one, or nil when this one can start.
     private(set) var challengeToFinishFirst: Int?
+    /// Players find it on its tournament's page, not in the list of challenges.
+    private(set) var isInPublicTournament = false
 
     private let service: any ChallengeService
     private let tournaments: any TournamentHostService
@@ -75,7 +77,8 @@ final class ChallengeLobbyViewModel {
     }
 
     var visibilityText: String {
-        challenge.visibility == .public
+        if isInPublicTournament { return "Public · Players can find it in Discover Tournaments." }
+        return challenge.visibility == .public
             ? "Public · Players can also find it in Discover."
             : "Private · Only players with this code can join."
     }
@@ -127,6 +130,10 @@ final class ChallengeLobbyViewModel {
         // Only public challenges can be in a tournament.
         guard challenge.visibility == .public else { return }
         let hosted = try await tournaments.tournaments(hostedBy: challenge.hostId)
+        // Same rule as Discover: hidden and unavailable tournaments aren't listed there.
+        isInPublicTournament = hosted.contains {
+            $0.visibility == .public && !$0.isUnavailable && $0.includes(challengeId: challenge.id)
+        }
         challengeToFinishFirst = hosted.lazy.compactMap { $0.unfinishedNumbers(before: self.challenge.id).first }.first
     }
 

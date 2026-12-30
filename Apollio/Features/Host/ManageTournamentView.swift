@@ -299,13 +299,10 @@ private struct ManagedChallengeRow: View {
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 } else {
-                    HStack(spacing: 6) {
-                        StatusBadge(style: challenge.status.badgeStyle)
-                        if isUpNext {
-                            Text(L("Up next"))
-                                .font(.appFootnote.weight(.semibold))
-                                .foregroundStyle(Color.brandBlueText)
-                        }
+                    // Side by side when both fit on one line; otherwise "Up next" goes below.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 6) { statusAndUpNext }.fixedSize()
+                        VStack(alignment: .leading, spacing: 4) { statusAndUpNext }
                     }
                 }
             }
@@ -320,6 +317,18 @@ private struct ManagedChallengeRow: View {
         .padding(.vertical, AppSpacing.small + 4)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var statusAndUpNext: some View {
+        StatusBadge(style: challenge.status.badgeStyle)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)   // only the largest accessibility sizes need it
+        if isUpNext {
+            Text(L("Up next"))
+                .font(.appFootnote.weight(.semibold))
+                .foregroundStyle(Color.brandBlueText)
+        }
     }
 }
 

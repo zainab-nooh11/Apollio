@@ -192,6 +192,8 @@ private struct TournamentChallengeRow: View {
     /// "After challenge 1", instead of the badge.
     let orderText: String?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var questions: String { "\(challenge.questionCount) \(L(challenge.questionCount == 1 ? "question" : "questions"))" }
 
     var body: some View {
@@ -199,40 +201,75 @@ private struct TournamentChallengeRow: View {
             Text("\(number)")
                 .font(.appHeadline.monospacedDigit())
                 .foregroundStyle(isNext ? Color.white : Color.appTextPrimary)
+                .minimumScaleFactor(0.5)
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(isNext ? Color.brandBlue : Color.appFieldFill))
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(challenge.title)
-                    .font(.appHeadline)
-                    .foregroundStyle(Color.appTextPrimary)
-                    .lineLimit(1)
-                HStack(spacing: 6) {
-                    if orderText == nil { StatusBadge(style: challenge.status.badgeStyle) }
-                    Text([orderText, questions].compactMap { $0 }.joined(separator: " · "))
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appTextSecondary)
+            // At accessibility text sizes the score goes below, so nothing is squeezed.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    details
+                    score(alignment: .leading)
                 }
-            }
-
-            Spacer(minLength: AppSpacing.small)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                if let myScore {
-                    Text(myScore.formatted())
-                        .font(.appHeadline.monospacedDigit())
-                        .foregroundStyle(Color.brandBlueText)
-                    Text(L("Your score"))
-                        .font(.appFootnote)
-                        .foregroundStyle(Color.appTextSecondary)
-                } else if isNext {
-                    Text(L("Up next"))
-                        .font(.appFootnote.weight(.semibold))
-                        .foregroundStyle(Color.brandBlueText)
-                }
+                Spacer(minLength: 0)
+            } else {
+                details
+                Spacer(minLength: AppSpacing.small)
+                score(alignment: .trailing)
+                    .fixedSize()
             }
         }
         .padding(.vertical, AppSpacing.small + 2)
         .accessibilityElement(children: .combine)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(challenge.title)
+                .font(.appHeadline)
+                .foregroundStyle(Color.appTextPrimary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: false, vertical: true)
+            if let orderText {
+                secondaryText("\(orderText) · \(questions)")
+            } else {
+                // Side by side when both fit on one line; otherwise the question count goes below.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) { badgeAndQuestions }.fixedSize()
+                    VStack(alignment: .leading, spacing: 4) { badgeAndQuestions }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var badgeAndQuestions: some View {
+        StatusBadge(style: challenge.status.badgeStyle)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)   // only the largest accessibility sizes need it
+        secondaryText(questions)
+    }
+
+    private func secondaryText(_ text: String) -> some View {
+        Text(text)
+            .font(.appFootnote)
+            .foregroundStyle(Color.appTextSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func score(alignment: HorizontalAlignment) -> some View {
+        if let myScore {
+            VStack(alignment: alignment, spacing: 2) {
+                Text(myScore.formatted())
+                    .font(.appHeadline.monospacedDigit())
+                    .foregroundStyle(Color.brandBlueText)
+                secondaryText(L("Your score"))
+            }
+        } else if isNext {
+            Text(L("Up next"))
+                .font(.appFootnote.weight(.semibold))
+                .foregroundStyle(Color.brandBlueText)
+        }
     }
 }

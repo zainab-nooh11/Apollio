@@ -15,6 +15,7 @@ final class DiscoverChallengesViewModel {
     private(set) var serverCategories: [String] = []
     private(set) var isLoading = true
     private(set) var loadFailed = false
+    private(set) var tournamentsLoadFailed = false
 
     private let service: any PlayerChallengeService
     private let tournamentService: any TournamentService
@@ -44,17 +45,19 @@ final class DiscoverChallengesViewModel {
     }
 
     /// Unavailable tournaments are hidden from Discover, as required by the tournament rules.
+    /// The category isn't used: a tournament can have challenges from several categories.
     var tournamentResults: [Tournament] {
         allTournaments.filter { tournament in
             !tournament.isUnavailable &&
-            (category == "All" || tournament.categoryName == category) &&
             (search.isEmpty || tournament.name.localizedCaseInsensitiveContains(search))
         }
     }
 
-    func load() async {
-        isLoading = true
+    /// `quietly` keeps the current list on screen while it updates.
+    func load(quietly: Bool = false) async {
+        if !quietly { isLoading = true }
         loadFailed = false
+        tournamentsLoadFailed = false
 
         do {
             async let challenges = service.discoverChallenges()
@@ -68,8 +71,12 @@ final class DiscoverChallengesViewModel {
         }
 
         // If this fails, keep the last list, so its challenges don't reappear on their own.
-        if let loaded = try? await tournamentService.tournaments() {
-            allTournaments = loaded.filter { !$0.isUnavailable }
+        do {
+            allTournaments = try await tournamentService.tournaments().filter { !$0.isUnavailable }
+        } catch is CancellationError {
+            // The screen was closed.
+        } catch {
+            tournamentsLoadFailed = allTournaments.isEmpty
         }
         isLoading = false
     }
@@ -86,6 +93,10 @@ final class DiscoverChallengesViewModel {
             return joined
         } catch let error as JoinError {
             joinErrorMessage = error.message
+            showJoinError = true
+            // The list was out of date: the challenge ended, or was removed or deleted.
+            if [.ended, .expired, .notFound].contains(error) { await load(quietly: true) }
+            return nil
         } catch let error as ServiceError {
             joinErrorMessage = error.localizedDescription
         } catch {
