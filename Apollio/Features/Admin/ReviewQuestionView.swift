@@ -21,7 +21,7 @@ struct ReviewQuestionView: View {
         ScrollView {
             VStack(spacing: AppSpacing.medium) {
                 if let quiz = viewModel.quiz, let question = viewModel.question {
-                    AdminSectionTitle("Question")
+                    AdminSectionTitle(L("Question"))
 
                     AppCard {
                         VStack(alignment: .leading, spacing: 8) {
@@ -34,7 +34,7 @@ struct ReviewQuestionView: View {
                         }
                     }
 
-                    AdminSectionTitle("Answers")
+                    AdminSectionTitle(L("Answers"))
                         .padding(.top, AppSpacing.small)
 
                     VStack(spacing: AppSpacing.small) {
