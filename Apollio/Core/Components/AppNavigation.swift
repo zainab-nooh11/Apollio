@@ -28,16 +28,16 @@ struct ScreenHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             if let eyebrow {
-                Text(eyebrow)
+                Text(L(eyebrow))
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(Color.brandBlueText)
             }
-            Text(LocalizedStringKey(title))
+            Text(L(title))
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {
-                Text(LocalizedStringKey(subtitle))
+                Text(L(subtitle))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextPrimary)
                     .padding(.top, 4)
@@ -69,7 +69,7 @@ struct ComingSoonView: View {
 
     var body: some View {
         EmptyStateView(systemImage: "hammer", title: title,
-                       message: "This screen is coming soon.")
+                       message: L("This screen is coming soon."))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .appScreenBackground()
             .appNavigationBar(title)
