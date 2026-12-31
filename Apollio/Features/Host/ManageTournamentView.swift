@@ -62,7 +62,7 @@ struct ManageTournamentView: View {
             Button(L("Cancel"), role: .cancel) {}
             Button(L("Delete"), role: .destructive) { Task { await delete() } }
         } message: {
-            Text("“\(tournament.name)” and its overall leaderboard will be gone for everyone. The challenges and their own results stay.")
+            Text(L("“\(tournament.name)” and its overall leaderboard will be gone for everyone. The challenges and their own results stay."))
         }
         .sheet(isPresented: $viewModel.showsEdit) {
             EditTournamentSheet(viewModel: viewModel) { toastCenter?.show("Tournament updated") }
@@ -138,7 +138,7 @@ struct ManageTournamentView: View {
                 .font(.appLargeTitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
-            Text(tournament.summaryText)
+            Text(L(tournament.summaryText))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
         }
@@ -153,7 +153,7 @@ struct ManageTournamentView: View {
                     Text(L("Tournament unavailable"))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text("Challenges were removed by an administrator and fewer than \(Tournament.challengeLimits.lowerBound) are left, so it can't continue and has no winner.\(tournament.challengeCount > 0 ? " The challenge that's left still works as a normal challenge." : "")")
+                    Text(L("Challenges were removed by an administrator and fewer than \(Tournament.challengeLimits.lowerBound) are left, so it can't continue and has no winner.\(tournament.challengeCount > 0 ? " The challenge that's left still works as a normal challenge." : "")"))
                         .font(.appSubheadline)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -194,7 +194,7 @@ struct ManageTournamentView: View {
                     Text(step.challenge.name)
                         .font(.appTitle)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text(step.place)
+                    Text(L(step.place))
                         .font(.appSubheadline.weight(.semibold))
                         .foregroundStyle(Color.appTextPrimary)
                     Text(L(step.hint))
@@ -295,7 +295,7 @@ private struct ManagedChallengeRow: View {
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)
                 if let orderText {
-                    Text(orderText)
+                    Text(L(orderText))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 } else {
