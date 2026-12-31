@@ -67,7 +67,7 @@ struct HomeView: View {
                 .padding(.top, 2)
                 .accessibilityAddTraits(.isHeader)
 
-            Text(summary.subtitle)
+            Text(L(summary.subtitle))
                 .font(.appFootnote)
                 .foregroundStyle(.white)
                 .padding(.top, 4)
@@ -123,7 +123,7 @@ struct HomeView: View {
         return layout {
             QuizStatCard(value: summary.level.formatted(), title: L("Level"))
             QuizStatCard(value: summary.streak.formatted(), title: L("Day streak"), valueColor: .statusDraftText)
-            QuizStatCard(value: summary.wins.formatted(), title: summary.wins == 1 ? "Win" : "Wins",
+            QuizStatCard(value: summary.wins.formatted(), title: summary.wins == 1 ? L("Win") : L("Wins"),
                          valueColor: .statusLiveText)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -232,7 +232,7 @@ private struct HomeSummary {
     }
 
     var subtitle: String {
-        (firstName.map { "Welcome back, \($0)!" } ?? "Welcome back!") + " Join, host or create."
+        (firstName.map { L("Welcome back, \($0)!") } ?? L("Welcome back!")) + L(" Join, host or create.")
     }
 
     /// "AK" for "Alex Kareem".
