@@ -54,7 +54,7 @@ final class ReviewQuestionViewModel {
             try await service.updateQuiz(updated)
             didDelete = true
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 }
