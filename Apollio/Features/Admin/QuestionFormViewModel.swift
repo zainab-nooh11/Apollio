@@ -92,7 +92,7 @@ final class QuestionFormViewModel {
         questionError = questionText.adminTrimmed.isEmpty ? "Write the question first" : nil
 
         optionErrors = options.enumerated().map { index, text in
-            text.adminTrimmed.isEmpty ? "Option \(Self.letter(index)) can't be empty" : nil
+            text.adminTrimmed.isEmpty ? L("Option \(Self.letter(index)) can't be empty") : nil
         }
 
         if let correctIndex, options.indices.contains(correctIndex) {
@@ -128,7 +128,7 @@ final class QuestionFormViewModel {
             try await service.updateQuiz(quiz)
             didSave = true
         } catch {
-            saveError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            saveError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 }
