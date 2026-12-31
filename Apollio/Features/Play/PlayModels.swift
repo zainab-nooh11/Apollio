@@ -99,7 +99,7 @@ enum JoinError: Error, Equatable {
 
     @MainActor var message: String {
         switch self {
-        case .required:       "Challenge code is required"
+        case .required:       L("Challenge code is required")
         case .notFound:       "We couldn't find a challenge with this code"
         case .expired:        "This challenge is no longer available"
         case .ended:          "This challenge has already ended."
