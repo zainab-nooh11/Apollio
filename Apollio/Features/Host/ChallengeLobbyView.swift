@@ -55,7 +55,7 @@ struct ChallengeLobbyView: View {
                 }
              }
         } message: {
-            Text("\(viewModel.readyCount) of \(viewModel.players.count) players are ready.")
+            Text(L("\(viewModel.readyCount) of \(viewModel.players.count) players are ready."))
         }
     }
 
@@ -128,7 +128,7 @@ struct ChallengeLobbyView: View {
                     .foregroundStyle(Color.appTextPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: AppSpacing.small)
-                Text([viewModel.playerCountText, viewModel.readyText].compactMap { $0 }.joined(separator: " · "))
+                Text(L([viewModel.playerCountText, viewModel.readyText].compactMap { $0 }.joined(separator: " · ")))
                     .font(.appSubheadline.weight(.medium).monospacedDigit())
                     .foregroundStyle(Color.appTextSecondary)
                     .contentTransition(.numericText())
@@ -206,12 +206,12 @@ private struct PlayerRow: View {
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(1)
-                Text(player.isReady ? "Ready to play" : "Getting ready…")
+                Text(player.isReady ? L("Ready to play") : L("Getting ready…"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
             Spacer(minLength: AppSpacing.small)
-            Text(player.isReady ? "Ready" : "Waiting")
+            Text(player.isReady ? L("Ready") : L("Waiting"))
                 .font(.appSubheadline.weight(.medium))
                 .foregroundStyle(player.isReady ? Color.statusLiveText : Color.statusWaitingText)
         }
