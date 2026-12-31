@@ -90,7 +90,7 @@ private struct AchievementTile: View {
         }
         .accessibilityLabel("\(badge.title) badge")
         .accessibilityValue(isEarned ? "Earned. \(badge.requirement)"
-                                     : "Locked. \(badge.requirement). \(stepsDone) of \(badge.goal)")
+                                     : L("Locked. \(badge.requirement). \(stepsDone) of \(badge.goal)"))
         .accessibilityHint(L("Shows how to earn it"))
     }
 
@@ -100,10 +100,10 @@ private struct AchievementTile: View {
             Text(L(badge.title))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
-            Text(badge.requirement)
+            Text(L(badge.requirement))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
-            Text(isEarned ? "Earned" : "\(stepsDone) of \(badge.goal)")
+            Text(isEarned ? L("Earned") : L("\(stepsDone) of \(badge.goal)"))
                 .font(.appFootnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(isEarned ? Color.statusLiveText : Color.brandBlueText)
                 .padding(.top, 2)
