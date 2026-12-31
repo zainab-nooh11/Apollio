@@ -87,7 +87,7 @@ final class MyQuizzesViewModel {
             return ("No quizzes yet", "Create your first quiz and it will show up here.")
         }
         if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return ("No matches", "No quiz title matches “\(searchText)”.")
+            return ("No matches", L("No quiz title matches “\(searchText)”."))
         }
         switch filter {
         case .all:       return ("No quizzes yet", "Create your first quiz and it will show up here.")
