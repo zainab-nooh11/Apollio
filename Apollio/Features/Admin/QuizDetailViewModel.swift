@@ -76,7 +76,7 @@ final class QuizDetailViewModel {
             quiz = updated
             isEditing = false
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 
@@ -91,7 +91,7 @@ final class QuizDetailViewModel {
             try await service.deleteQuiz(id: quizID)
             didDelete = true
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 }
