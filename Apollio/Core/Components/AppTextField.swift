@@ -32,7 +32,7 @@ struct AppTextField: View {
     @State private var restoresNextSecureEdit = false
 
     private var prompt: Text {
-        Text(LocalizedStringKey(placeholder)).foregroundStyle(Color.appPlaceholder)
+        Text(L(placeholder)).foregroundStyle(Color.appPlaceholder)
     }
 
     private var hasError: Bool { errorMessage != nil || isInvalid }
@@ -40,7 +40,7 @@ struct AppTextField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(LocalizedStringKey(title))
+            Text(L(title))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(hasError ? Color.appError : Color.appTextPrimary)
                 .accessibilityHidden(true)   // the field itself is labelled with the title
@@ -48,9 +48,9 @@ struct AppTextField: View {
             HStack(spacing: AppSpacing.small) {
                 Group {
                     if isMasked {
-                        SecureField(title, text: $text, prompt: prompt)
+                        SecureField(L(title), text: $text, prompt: prompt)
                     } else {
-                        TextField(title, text: $text, prompt: prompt)
+                        TextField(L(title), text: $text, prompt: prompt)
                             .keyboardType(keyboard)
                             .textInputAutocapitalization(autocapitalization)
                             .autocorrectionDisabled()
@@ -83,7 +83,7 @@ struct AppTextField: View {
             )
 
             if let errorMessage, !errorMessage.isEmpty {
-                Label(errorMessage, systemImage: "exclamationmark.circle.fill")
+                Label(L(errorMessage), systemImage: "exclamationmark.circle.fill")
                     .labelStyle(ErrorLabelStyle())
                     .padding(.leading, 4)
                     .transition(.opacity)
