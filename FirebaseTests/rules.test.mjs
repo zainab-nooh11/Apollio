@@ -820,6 +820,65 @@ test('admin resolves all open reports about one item together', async () => {
   await assertFails(db('bob').doc('reports/r2').update({ status: 'resolved' }));
 });
 
+// ── Report a problem (Settings): message and up to three pictures, in one batch
+const picture = (bytes) => ({ data: firebase.firestore.Blob.fromUint8Array(new Uint8Array(bytes)) });
+const sendProblem = (uid, { pictures = [], ...extra } = {}) => {
+  const d = db(uid); const b = d.batch();
+  b.set(d.doc('problemReports/p1'), { fromEmail: `${uid}@test.com`, message: 'The app froze', userId: uid ?? 'bob',
+    attachmentCount: pictures.length, createdAt: FV.serverTimestamp(), ...extra });
+  pictures.forEach((bytes, i) => b.set(d.doc(`problemReports/p1/attachments/${i}`), picture(bytes)));
+  return b.commit();
+};
+test('problem report: a player sends a message without pictures', () => assertSucceeds(sendProblem('bob')));
+test('problem report: a player sends three pictures of the largest size', () => assertSucceeds(sendProblem('bob', { pictures: [700000, 700000, 700000] })));
+test('problem report: an admin sends one too', () => assertSucceeds(sendProblem('admin', { pictures: [1000] })));
+test('problem report: signed-out users cannot send', () => assertFails(sendProblem(null)));
+test('problem report: a suspended player cannot send', async () => {
+  await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/bob').update({ status: 'suspended' }));
+  await assertFails(sendProblem('bob'));
+});
+test('problem report: cannot be sent as another player', () => assertFails(sendProblem('bob', { userId: 'alice' })));
+test('problem report: the message is required, up to 5,000 characters', async () => {
+  await assertFails(sendProblem('bob', { message: '' }));
+  await assertFails(sendProblem('bob', { message: 'a'.repeat(5001) }));
+  await assertSucceeds(sendProblem('bob', { message: 'a'.repeat(5000) }));
+});
+test('problem report: extra or missing fields and a made-up time are denied', async () => {
+  await assertFails(sendProblem('bob', { status: 'resolved' }));
+  await assertFails(sendProblem('bob', { createdAt: TS.fromMillis(0) }));
+  await assertFails(db('bob').doc('problemReports/p1').set({ message: 'Hi', userId: 'bob', createdAt: FV.serverTimestamp() }));
+});
+test('problem report: a fourth picture is denied, in the batch or added later', async () => {
+  await assertFails(sendProblem('bob', { pictures: [10, 10, 10, 10] }));
+  await assertFails(sendProblem('bob', { pictures: [10, 10, 10, 10], attachmentCount: 3 }));
+  await assertSucceeds(sendProblem('bob', { pictures: [10, 10, 10] }));
+  for (const n of ['3', '00', 'extra']) await assertFails(db('bob').doc(`problemReports/p1/attachments/${n}`).set(picture(10)));
+});
+test('problem report: a picture that is too large or not a picture is denied', async () => {
+  await assertFails(sendProblem('bob', { pictures: [700001] }));
+  await assertSucceeds(sendProblem('bob'));
+  await assertFails(db('bob').doc('problemReports/p1/attachments/0').set({ data: 'text' }));
+});
+test('problem report: pictures need a report, and only its sender can add them', async () => {
+  await assertFails(db('bob').doc('problemReports/none/attachments/0').set(picture(10)));
+  await sendProblem('alice');
+  await assertFails(db('bob').doc('problemReports/p1/attachments/0').set(picture(10)));
+});
+test('problem report: players cannot read, change or delete reports and pictures, even their own', async () => {
+  await sendProblem('bob', { pictures: [10] });
+  const report = db('bob').doc('problemReports/p1'); const first = report.collection('attachments').doc('0');
+  await assertFails(report.get()); await assertFails(first.get());
+  await assertFails(db('bob').collection('problemReports').get());
+  await assertFails(report.update({ message: 'Changed' })); await assertFails(first.set(picture(20)));
+  await assertFails(report.delete()); await assertFails(first.delete());
+});
+test('problem report: admins read and delete reports and pictures', async () => {
+  await sendProblem('bob', { pictures: [10] });
+  const report = db('admin').doc('problemReports/p1'); const first = report.collection('attachments').doc('0');
+  await assertSucceeds(db('admin').collection('problemReports').get()); await assertSucceeds(first.get());
+  await assertSucceeds(first.delete()); await assertSucceeds(report.delete());
+});
+
 // ───────────── Suspended and removed accounts are blocked ─────────────
 
 const block = (uid, status = 'suspended') => env.withSecurityRulesDisabled((ctx) =>
