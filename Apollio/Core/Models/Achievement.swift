@@ -32,12 +32,12 @@ enum Achievement: String, CaseIterable, Identifiable {
     /// How to earn it.
     var requirement: String {
         switch self {
-        case .firstSteps:     "Finish a challenge"
-        case .onARoll:        "Play 3 days in a row"
-        case .firstLaurel:    "Win a challenge"
-        case .risingScholar:  "Reach level \(goal)"
-        case .weekWarrior:    "Play 7 days in a row"
-        case .laurelChampion: "Win \(goal) challenges"
+        case .firstSteps:     L("Finish a challenge")
+        case .onARoll:        L("Play 3 days in a row")
+        case .firstLaurel:    L("Win a challenge")
+        case .risingScholar:  L("Reach level \(goal)")
+        case .weekWarrior:    L("Play 7 days in a row")
+        case .laurelChampion: L("Win \(goal) challenges")
         }
     }
 
