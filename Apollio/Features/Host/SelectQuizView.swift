@@ -54,10 +54,10 @@ struct SelectQuizView: View {
                 ScreenHeader(title: L("Choose your quiz"), subtitle: L("Pick a published quiz for your challenge."))
 
                 AppSearchBar(text: $viewModel.searchText,
-                             placeholder: viewModel.source == .mine ? "Search my quizzes" : "Search public quizzes")
+                             placeholder: viewModel.source == .mine ? L("Search my quizzes") : L("Search public quizzes"))
 
                 Picker(L("Quizzes"), selection: $viewModel.source) {
-                    ForEach(SelectQuizViewModel.Source.allCases) { Text($0.title).tag($0) }
+                    ForEach(SelectQuizViewModel.Source.allCases) { Text(L($0.title)).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .controlSize(.large)
@@ -149,7 +149,7 @@ struct SelectQuizView: View {
     private var emptyState: some View {
         if viewModel.isSearching {
             EmptyStateView(systemImage: "magnifyingglass", title: "No quizzes found",
-                           message: "No quizzes match “\(InputValidator.trimmed(viewModel.searchText))”. Try a different name.")
+                           message: L("No quizzes match “\(InputValidator.trimmed(viewModel.searchText))”. Try a different name."))
         } else if viewModel.source == .mine {
             EmptyStateView(systemImage: "book",
                            title: L("No quizzes to host yet"),
