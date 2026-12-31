@@ -60,27 +60,27 @@ enum AuthError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .invalidCredentials:    "The email or password is incorrect."
-        case .emailAlreadyInUse:     "This email is already registered"
-        case .usernameTaken:         "That username is already taken"
-        case .weakPassword:          "Use at least \(InputValidator.minimumPasswordLength) characters with a number"
-        case .wrongPassword:         "That password is incorrect."
-        case .tooManyAttempts:       "Too many attempts. Please wait a moment and try again."
-        case .useAdministratorLogin: "This is an administrator account. Use Administrator Login instead."
-        case .notAnAdministrator:    "This account doesn't have administrator access."
+        case .invalidCredentials:    L("The email or password is incorrect.")
+        case .emailAlreadyInUse:     L("This email is already registered")
+        case .usernameTaken:         L("That username is already taken")
+        case .weakPassword:          L("Use at least \(InputValidator.minimumPasswordLength) characters with a number")
+        case .wrongPassword:         L("That password is incorrect.")
+        case .tooManyAttempts:       L("Too many attempts. Please wait a moment and try again.")
+        case .useAdministratorLogin: L("This is an administrator account. Use Administrator Login instead.")
+        case .notAnAdministrator:    L("This account doesn't have administrator access.")
         case .accountSuspended(let reason):
-            "Your account has been suspended." + Self.reasonText(reason)
+            L("Your account has been suspended.") + Self.reasonText(reason)
         case .accountRemoved(let reason):
-            "This account is no longer available." + Self.reasonText(reason)
-        case .profileNotFound:       "We couldn't load your account details. Please try again."
-        case .network:               "Check your internet connection and try again."
-        case .unknown:               "Something went wrong. Please try again."
+            L("This account is no longer available.") + Self.reasonText(reason)
+        case .profileNotFound:       L("We couldn't load your account details. Please try again.")
+        case .network:               L("Check your internet connection and try again.")
+        case .unknown:               L("Something went wrong. Please try again.")
         }
     }
 
     /// " Reason: …" with the admin's reason, or nothing when there's none.
     private static func reasonText(_ reason: String?) -> String {
         guard let reason = reason?.trimmingCharacters(in: .whitespacesAndNewlines), !reason.isEmpty else { return "" }
-        return " Reason: \(reason)" + (reason.last.map { ".!?".contains($0) } == true ? "" : ".")
+        return L(" Reason: \(reason)") + (reason.last.map { ".!?".contains($0) } == true ? "" : ".")
     }
 }
