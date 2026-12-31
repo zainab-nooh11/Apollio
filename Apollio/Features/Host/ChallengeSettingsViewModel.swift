@@ -43,7 +43,7 @@ final class ChallengeSettingsViewModel {
 
     var isBusy: Bool { activeAction != nil }
     var isEditingDraft: Bool { !challenge.isNew }
-    var playerRangeText: String { "\(Challenge.playerLimits.lowerBound)–\(Challenge.playerLimits.upperBound) players, not counting you" }
+    var playerRangeText: String { L("\(Challenge.playerLimits.lowerBound)–\(Challenge.playerLimits.upperBound) players, not counting you") }
 
     /// "Bahrain History · 12 questions · 20 s per question"
     /// "12 questions · 20s each" (the category is shown on its own line).
@@ -106,9 +106,9 @@ final class ChallengeSettingsViewModel {
 
     static func nameMessage(for value: String) -> String? {
         let name = InputValidator.trimmed(value)
-        if name.isEmpty { return "Challenge name is required" }
+        if name.isEmpty { return L("Challenge name is required") }
         if name.count > Challenge.maximumNameLength {
-            return "Use \(Challenge.maximumNameLength) characters or fewer"
+            return L("Use \(Challenge.maximumNameLength) characters or fewer")
         }
         return nil
     }
