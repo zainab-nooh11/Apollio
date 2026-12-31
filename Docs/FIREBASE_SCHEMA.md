@@ -77,7 +77,7 @@ The player's history, one document per finished challenge: `name`, `categoryName
 - **Level:** 100 XP each.
 - **Streak:** finishing a challenge on consecutive days, in Bahrain time. Missing a whole day resets it. Show `user.currentStreak()`, not `streak`.
 - **Claiming** (`ProgressService.claimResults`): the player's app finds finished challenges by `playerIds`, then writes the `plays/` document and the new totals in one transaction. The rules check both against the results, so XP can't be invented or added twice. Home and Profile do this when they open, so nothing is lost if the app was closed.
-- **Badges** (`Achievement`): First Steps (1 challenge), On a Roll (3-day streak), First Laurel (1 win), Rising Scholar (level 5), Week Warrior (7-day streak), Laurel Champion (5 wins). Worked out from these totals; nothing extra is stored.
+- **Badges** (`Achievement`): First Steps (1 challenge), On a Roll (3-day streak), First Laurel (1 win), Rising Scholar (level 5), Week Warrior (7-day streak), Laurel Champion (5 wins). Worked out from these totals; nothing extra is stored. Three Bahrain badges: Bahrain Explorer (1 finished), Heritage Keeper (5 finished) and Pride of Bahrain (1 win), counted from the player's finished challenges whose `categoryId` is `bahrain-history`, `bahrain-culture` or a category with `isBahrain` set. Renaming a category doesn't affect them.
 - Challenges completed before 20 Dec 2026 have no `playerIds`, so they don't count.
 
 ### `rankings/{uid}` (`PlayerRanking`)
@@ -190,6 +190,20 @@ Fields: `quizId`, `ownerId`. The code is 6 characters, letters and digits with a
 `ReportService.submit` saves the report and raises the target's `reportCount` in one batch. Only admins read and resolve reports. To resolve every open report about one item, query `targetId` and `status == "open"` and update them in one batch (at most 500).
 
 **AI reports** (`source: "ai"`) come from the creator's own app checking their own content: `reporterId` is their UID, and the rules allow them only for a `quiz` or `question` in a quiz they own (the quiz can be saved in the same batch).
+
+### `problemReports/{id}` (Settings → Report a problem)
+
+| Field | Type | Notes |
+|---|---|---|
+| fromEmail | string | Shown to the admins. Not checked against the account, so use `userId` to know who sent it |
+| message | string | Required, at most 5,000 characters |
+| userId | string | The sender's UID. Rule: must be the signed-in user |
+| attachmentCount | int | 0–3 |
+| createdAt | timestamp | Server time |
+
+**`problemReports/{id}/attachments/{n}`**: one picture each, field `data` (bytes, at most 700,000). Rule: `n` is `0`, `1` or `2`, so a report has at most three.
+
+Saved in one batch with the report. Any active player or admin can send one; nobody can edit it. Only admins read and delete. Deleting a report doesn't delete its `attachments/`, so delete those too. There's no admin screen yet: read them in the Firebase console.
 
 ### `config/badWords`
 

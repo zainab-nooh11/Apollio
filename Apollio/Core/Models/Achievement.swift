@@ -8,13 +8,15 @@
 import Foundation
 
 /// Achievement badges (Feature 10): three tracks, each with an easy badge and a harder one, for
-/// learning, playing daily and winning. Laurels were the winner's prize in Apollo's games.
+/// learning, playing daily and winning, then one Bahrain badge for each track. Laurels were the winner's prize in Apollo's games.
 /// Worked out from the player's saved totals, so nothing extra is stored, and a badge is never lost
-/// (streak badges use the longest streak).
+/// (streak badges use the longest streak). The Bahrain badges are counted from the player's
+/// finished challenges (ProgressService.bahrainProgress).
 enum Achievement: String, CaseIterable, Identifiable {
     // The easier row first, so each pair lines up in a three-column grid.
     case firstSteps, onARoll, firstLaurel
     case risingScholar, weekWarrior, laurelChampion
+    case pearlDiver, treeOfLife, dhowCaptain
 
     var id: String { rawValue }
 
@@ -26,6 +28,9 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .risingScholar:  "Rising Scholar"
         case .weekWarrior:    "Week Warrior"
         case .laurelChampion: "Laurel Champion"
+        case .pearlDiver:     "Bahrain Explorer"
+        case .treeOfLife:     "Heritage Keeper"
+        case .dhowCaptain:    "Pride of Bahrain"
         }
     }
 
@@ -38,6 +43,9 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .risingScholar:  L("Reach level \(goal)")
         case .weekWarrior:    L("Play 7 days in a row")
         case .laurelChampion: L("Win \(goal) challenges")
+        case .pearlDiver:     L("Finish a Bahrain challenge")
+        case .treeOfLife:     L("Finish \(goal) Bahrain challenges")
+        case .dhowCaptain:    L("Win a Bahrain challenge")
         }
     }
 
@@ -49,15 +57,18 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .risingScholar:  "building.columns.fill"
         case .weekWarrior:    "shield.lefthalf.filled"
         case .laurelChampion: "crown.fill"
+        case .pearlDiver:     "water.waves"
+        case .treeOfLife:     "tree.fill"   // the badge draws TreeOfLifeIcon instead
+        case .dhowCaptain:    "trophy"   // outlined, so it differs from First Laurel
         }
     }
 
     var goal: Int {
         switch self {
-        case .firstSteps, .firstLaurel: 1
+        case .firstSteps, .firstLaurel, .pearlDiver, .dhowCaptain: 1
         case .onARoll: 3
         case .weekWarrior: 7
-        case .risingScholar, .laurelChampion: 5
+        case .risingScholar, .laurelChampion, .treeOfLife: 5
         }
     }
 
@@ -67,6 +78,8 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .onARoll, .weekWarrior:         (user.longestStreak ?? 0) >= goal
         case .firstLaurel, .laurelChampion:  user.stats.challengesWon >= goal
         case .risingScholar:                 user.level >= goal
+        case .pearlDiver, .treeOfLife:       (user.bahrain?.finished ?? 0) >= goal
+        case .dhowCaptain:                   (user.bahrain?.won ?? 0) >= goal
         }
     }
 
@@ -78,6 +91,8 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .onARoll, .weekWarrior: user.currentStreak()
         case .firstLaurel, .laurelChampion: user.stats.challengesWon
         case .risingScholar: user.level
+        case .pearlDiver, .treeOfLife: user.bahrain?.finished ?? 0
+        case .dhowCaptain: user.bahrain?.won ?? 0
         }
         return min(steps, goal)
     }
@@ -85,4 +100,10 @@ enum Achievement: String, CaseIterable, Identifiable {
     static func earned(by user: AppUser) -> [Achievement] {
         allCases.filter { $0.isEarned(by: user) }
     }
+}
+
+/// Finished challenges in Bahrain-focused categories, for the Bahrain badges. Counted, not stored.
+struct BahrainProgress: Hashable, Sendable {
+    var finished = 0
+    var won = 0
 }

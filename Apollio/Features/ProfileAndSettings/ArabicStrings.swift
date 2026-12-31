@@ -69,6 +69,13 @@ enum ArabicStrings {
         "Daily nudge to keep your streak": "تنبيه يومي للحفاظ على سلسلتك",
         "Challenge invites": "دعوات التحدي",
         "When a friend invites you": "عندما يدعوك صديق",
+        // Bahrain badges (Profile)
+        "Bahrain Explorer": "مستكشف البحرين",
+        "Heritage Keeper": "حارس التراث",
+        "Pride of Bahrain": "فخر البحرين",
+        "Finish a Bahrain challenge": "أكمل تحديًا عن البحرين",
+        "Finish 5 Bahrain challenges": "أكمل 5 تحديات عن البحرين",
+        "Win a Bahrain challenge": "افز بتحدٍّ عن البحرين",
         "Privacy & appearance": "الخصوصية والمظهر",
         "Appearance": "المظهر",
         "Join by Code": "انضم برمز",

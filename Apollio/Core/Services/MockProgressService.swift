@@ -16,6 +16,10 @@ final class MockProgressService: ProgressService {
         userId == "player-001" ? Array(PlayRecord.samples.prefix(limit)) : []
     }
 
+    func bahrainProgress(for user: AppUser) async throws -> BahrainProgress {
+        user.id == "player-001" ? BahrainProgress(finished: 1, won: 1) : BahrainProgress()   // As in PlayRecord.samples.
+    }
+
     func publishRanking(userId: String) async throws {}
 
     func topPlayers(limit: Int) async throws -> [PlayerRanking] {

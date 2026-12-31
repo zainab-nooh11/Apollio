@@ -15,6 +15,8 @@ protocol ProgressService: AnyObject {
     func claimResults(for user: AppUser) async throws -> AppUser?
     /// The player's finished challenges, newest first.
     func plays(userId: String, limit: Int) async throws -> [PlayRecord]
+    /// The player's finished and won challenges in Bahrain-focused categories (Bahrain badges).
+    func bahrainProgress(for user: AppUser) async throws -> BahrainProgress
 
     // Global Rankings
     /// Copies the player's saved name and XP to the public rankings, if they changed.
