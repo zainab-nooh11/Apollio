@@ -68,7 +68,7 @@ struct AdminSectionTitle: View {
     }
 
     var body: some View {
-        Text(title.uppercased())
+        Text(L(title).uppercased())
             .font(.appTitle)
             .foregroundStyle(Color.appTextPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
