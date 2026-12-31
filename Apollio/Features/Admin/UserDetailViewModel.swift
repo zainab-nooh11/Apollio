@@ -69,7 +69,7 @@ final class UserDetailViewModel {
 
         guard !message.isEmpty else {
             // An alert closes by itself when a button is tapped, so open it again with the error.
-            warnError = "You need to write something first"
+            warnError = L("You need to write something first")
             Task {
                 try? await Task.sleep(for: .milliseconds(400))
                 isShowingWarnAlert = true
@@ -80,9 +80,9 @@ final class UserDetailViewModel {
         do {
             try await service.sendWarning(userID: userID, message: message)
             warnError = nil
-            infoMessage = "Your warning was sent to \(user?.name ?? "the user")."
+            infoMessage = L("Your warning was sent to \(user?.name ?? "the user").")
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 
@@ -116,10 +116,10 @@ final class UserDetailViewModel {
             )
             await load()
             infoMessage = suspended
-                ? "\(user.name) is now suspended. They got a message, and they can't play or create quizzes until you unsuspend them."
-                : "\(user.name) can play and create quizzes again. They got a message about it."
+                ? L("\(user.name) is now suspended. They got a message, and they can't play or create quizzes until you unsuspend them.")
+                : L("\(user.name) can play and create quizzes again. They got a message about it.")
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 
@@ -141,7 +141,7 @@ final class UserDetailViewModel {
             try await service.removeUser(userID: userID, reason: cleanReason.isEmpty ? nil : cleanReason)
             didRemove = true
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 }
