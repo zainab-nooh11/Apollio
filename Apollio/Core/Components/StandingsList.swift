@@ -23,7 +23,7 @@ struct StandingsList: View {
     /// The standings after a question: points gained and how each player answered.
     init(standings: [PlayerStanding], currentPlayerID: String? = nil) {
         rows = standings.map { StandingRow(standing: $0, isMe: $0.id == currentPlayerID) }
-        emptyMessage = "No players to rank yet."
+        emptyMessage = L("No players to rank yet.")
     }
 
     /// The final results: how many questions each player got right.
@@ -35,7 +35,7 @@ struct StandingsList: View {
     /// The global Rankings: total XP and level.
     init(rankings: [RankedPlayer], currentPlayerID: String? = nil) {
         rows = rankings.map { StandingRow(ranking: $0, isMe: $0.id == currentPlayerID) }
-        emptyMessage = "No players to rank yet."
+        emptyMessage = L("No players to rank yet.")
     }
 
     var body: some View {
@@ -90,24 +90,24 @@ struct StandingRow: View, Identifiable {
         let outcome: String
         switch standing.lastOutcome {
         case .correct:
-            outcome = "correct"
+            outcome = L("correct")
             icon = ("checkmark.circle.fill", .brandGreen)
         case .wrong:
-            outcome = "wrong"
+            outcome = L("wrong")
             icon = ("xmark.circle.fill", .appError)
         case .noAnswer:
-            outcome = "no answer"
+            outcome = L("no answer")
             icon = ("minus.circle", .appTextSecondary)
         }
         id = standing.id
         rank = standing.rank
         name = standing.name
         score = standing.score
-        detail = standing.hasLeft ? "Left · \(outcome)" : outcome.capitalized
+        detail = standing.hasLeft ? L("Left · \(outcome)") : outcome.capitalized
         gained = standing.lastPoints
         hasLeft = standing.hasLeft
         self.isMe = isMe
-        spokenDetail = "last question \(outcome), plus \(standing.lastPoints)\(standing.hasLeft ? ", left the challenge" : "")"
+        spokenDetail = L("last question \(outcome), plus \(standing.lastPoints)\(standing.hasLeft ? ", left the challenge" : "")")
     }
 
     init(result: PlayerResult, questionCount: Int, isMe: Bool = false) {
@@ -115,12 +115,12 @@ struct StandingRow: View, Identifiable {
         rank = result.rank
         name = result.name
         score = result.score
-        detail = "\(result.correctCount)/\(questionCount) correct"
+        detail = L("\(result.correctCount)/\(questionCount) correct")
         icon = nil
         gained = 0
         hasLeft = false
         self.isMe = isMe
-        spokenDetail = "\(result.correctCount) of \(questionCount) correct"
+        spokenDetail = L("\(result.correctCount) of \(questionCount) correct")
     }
 
     init(ranking: RankedPlayer, isMe: Bool = false) {
@@ -128,12 +128,12 @@ struct StandingRow: View, Identifiable {
         rank = ranking.rank
         name = ranking.player.name
         score = ranking.player.xp
-        detail = "Level \(ranking.player.level)"
+        detail = L("Level \(ranking.player.level)")
         icon = nil
         gained = 0
         hasLeft = false
         self.isMe = isMe
-        spokenDetail = "level \(ranking.player.level)"
+        spokenDetail = L("level \(ranking.player.level)")
         showsXP = true
     }
 
@@ -168,7 +168,7 @@ struct StandingRow: View, Identifiable {
             }
             Spacer(minLength: AppSpacing.small)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(showsXP ? "\(score.formatted()) XP" : score.formatted())
+                Text(showsXP ? L("\(score.formatted()) XP") : score.formatted())
                     .font(.appHeadline.monospacedDigit())
                     .foregroundStyle(Color.brandBlueText)
                 if gained > 0 {
