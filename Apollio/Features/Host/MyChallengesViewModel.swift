@@ -75,8 +75,8 @@ final class MyChallengesViewModel {
         guard hasLoaded else { return nil }
         let count = visibleChallenges.count
         switch scope {
-        case .drafts: return "\(count) draft\(count == 1 ? "" : "s") · Not opened to players yet"
-        case .all:    return "\(count) challenge\(count == 1 ? "" : "s")"
+        case .drafts: return L("\(count) draft\(count == 1 ? "" : "s") · Not opened to players yet")
+        case .all:    return L("\(count) challenge\(count == 1 ? "" : "s")")
         }
     }
 
@@ -103,11 +103,11 @@ final class MyChallengesViewModel {
     func deleteWarning(for challenge: Challenge) -> String {
         switch challenge.status {
         case .waiting:
-            "“\(challenge.name)” will close for everyone in the lobby and its code will stop working. The quiz isn't affected."
+            L("“\(challenge.name)” will close for everyone in the lobby and its code will stop working. The quiz isn't affected.")
         case .live:
-            "“\(challenge.name)” will stop for everyone and no results will be saved. To keep the results, open it and tap End Challenge instead."
+            L("“\(challenge.name)” will stop for everyone and no results will be saved. To keep the results, open it and tap End Challenge instead.")
         default:
-            "“\(challenge.name)” will be deleted. The quiz isn't affected."
+            L("“\(challenge.name)” will be deleted. The quiz isn't affected.")
         }
     }
 
@@ -133,7 +133,7 @@ final class MyChallengesViewModel {
     }
 
     var blockedMessage: String {
-        "“\(blockedChallengeName)” is part of the tournament “\(blockingTournament?.name ?? "")”, and its points count towards the overall leaderboard. Delete the tournament first, then you can delete this challenge."
+        L("“\(blockedChallengeName)” is part of the tournament “\(blockingTournament?.name ?? "")”, and its points count towards the overall leaderboard. Delete the tournament first, then you can delete this challenge.")
     }
 
     /// False when a tournament still uses the challenge, or when that couldn't be checked.
@@ -153,7 +153,7 @@ final class MyChallengesViewModel {
             blockingTournament = blocking
         } catch is CancellationError {
         } catch {
-            errorMessage = "We couldn't check whether this challenge is in a tournament, so it wasn't deleted. \(error.localizedDescription)"
+            errorMessage = L("We couldn't check whether this challenge is in a tournament, so it wasn't deleted. \(error.localizedDescription)")
         }
         return false
     }
