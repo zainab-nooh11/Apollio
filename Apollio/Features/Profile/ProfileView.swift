@@ -76,7 +76,7 @@ struct ProfileView: View {
             get: { viewModel.photoError != nil }, set: { if !$0 { viewModel.photoError = nil } })) {
             Button(L("OK"), role: .cancel) {}
         } message: {
-            Text(viewModel.photoError ?? "")
+            Text(L(viewModel.photoError ?? ""))
         }
         .alert(L("Couldn't log out"), isPresented: $logOutFailed) {
             Button(L("OK"), role: .cancel) {}
@@ -99,7 +99,7 @@ struct ProfileView: View {
                             .font(.appTitle)
                             .foregroundStyle(Color.appTextPrimary)
                             .accessibilityAddTraits(.isHeader)
-                        Text("@\(user.username) · Level \(user.level)")
+                        Text(L("@\(user.username) · Level \(user.level)"))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                         Label("\(user.currentStreak()) day streak", systemImage: "flame")
@@ -123,9 +123,9 @@ struct ProfileView: View {
             ProgressView(value: Double(user.xpInLevel), total: Double(PlayerProgress.xpPerLevel))
                 .tint(Color.brandGold)
             HStack {
-                Text("\(user.xp.formatted()) XP")
+                Text(L("\(user.xp.formatted()) XP"))
                 Spacer()
-                Text("\(user.xpToNextLevel) XP to Level \(user.level + 1)")
+                Text(L("\(user.xpToNextLevel) XP to Level \(user.level + 1)"))
             }
             .font(.appFootnote.monospacedDigit())
             .foregroundStyle(Color.appTextSecondary)
@@ -209,7 +209,7 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: AppSpacing.small + 4) {
             HStack(alignment: .firstTextBaseline) {
                 HostSectionTitle(title: L("Badges"))
-                Text("\(Achievement.earned(by: user).count) of \(Achievement.allCases.count)")
+                Text(L("\(Achievement.earned(by: user).count) of \(Achievement.allCases.count)"))
                     .font(.appSubheadline)
                     .foregroundStyle(Color.appTextSecondary)
                     .fixedSize()
