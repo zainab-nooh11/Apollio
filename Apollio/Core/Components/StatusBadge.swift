@@ -23,7 +23,7 @@ struct StatusBadge: View {
             case .notStarted: L("Not started")
             case .inProgress: L("In progress")
             case .finished:   L("Finished")
-            default:          String(describing: self).capitalized
+            default:          L(String(describing: self).capitalized)
             }
         }
 
