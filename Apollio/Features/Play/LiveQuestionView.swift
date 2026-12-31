@@ -110,7 +110,7 @@ struct LiveQuestionView: View {
 
                     HStack {
                         Text(
-                            "QUESTION \(viewModel.index + 1) OF \(viewModel.total)"
+                            L("QUESTION \(viewModel.index + 1) OF \(viewModel.total)")
                         )
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(Color.brandBlueText)
@@ -170,7 +170,7 @@ struct LiveQuestionView: View {
                 Text(L("Challenge finished"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(viewModel.errorMessage ?? "Your final result isn't available yet.")
+                Text(viewModel.errorMessage ?? L("Your final result isn't available yet."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appError)
             }
@@ -291,7 +291,7 @@ struct LiveQuestionView: View {
 
         case .submitted:
             VStack(alignment: .leading, spacing: AppSpacing.small) {
-                Text(viewModel.didTimeOut ? "Time's up! No answer was submitted." : "Answer submitted!")
+                Text(viewModel.didTimeOut ? L("Time's up! No answer was submitted.") : L("Answer submitted!"))
                     .font(.appHeadline)
                     .foregroundStyle(viewModel.didTimeOut ? Color.appError : Color.brandGreen)
 
@@ -312,7 +312,7 @@ struct LiveQuestionView: View {
              .finished where viewModel.isRevealed && viewModel.isSavingResult:
             VStack(alignment: .leading, spacing: 4) {
                 if let isCorrect = viewModel.selectedAnswerIsCorrect {
-                    Text(isCorrect ? "Correct answer!" : "Incorrect answer.")
+                    Text(isCorrect ? L("Correct answer!") : L("Incorrect answer."))
                         .font(.appHeadline)
                         .foregroundStyle(isCorrect ? Color.brandGreen : Color.appError)
                 } else if viewModel.answerWasRejected {
@@ -321,7 +321,7 @@ struct LiveQuestionView: View {
                         .foregroundStyle(Color.appError)
                 } else {
                     // Without a time limit, the host closed the question.
-                    Text(viewModel.hasTimeLimit ? "Time's up! No answer was submitted." : "Question closed. No answer was submitted.")
+                    Text(viewModel.hasTimeLimit ? L("Time's up! No answer was submitted.") : L("Question closed. No answer was submitted."))
                         .font(.appHeadline)
                         .foregroundStyle(Color.appError)
                 }
@@ -339,7 +339,7 @@ struct LiveQuestionView: View {
                 Text(L("Challenge finished"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(viewModel.errorMessage ?? "Your final result isn't available yet. Please contact the host if this continues.")
+                Text(viewModel.errorMessage ?? L("Your final result isn't available yet. Please contact the host if this continues."))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appError)
             }
