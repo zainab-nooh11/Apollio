@@ -58,7 +58,7 @@ struct AuthFormView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth,
                            regularMaxHeight: AppLayout.maxRegularContentHeight) {
             VStack(spacing: AppSpacing.large) {
-                ScreenHeader(title: isLogin ? "Log in to your account" : "Create your account")
+                ScreenHeader(title: isLogin ? L("Log in to your account") : L("Create your account"))
 
                 VStack(spacing: AppSpacing.small) {
                     formCard
@@ -94,10 +94,10 @@ struct AuthFormView: View {
                 }
 
                 VStack(spacing: AppSpacing.small) {
-                    PrimaryButton(title: isLogin ? "Login" : "Create account", action: submit)
+                    PrimaryButton(title: isLogin ? L("Login") : L("Create account"), action: submit)
 
                     AppLinkButton(prefix: isLogin ? L("Don’t have an account?") : L("Already have an account?"),
-                                  title: isLogin ? "Sign Up" : "Login",
+                                  title: isLogin ? L("Sign Up") : L("Login"),
                                   action: switchMode)
                 }
 
@@ -112,7 +112,7 @@ struct AuthFormView: View {
         }
         .appScreenBackground()
         .appNavigationBar(isLogin ? "Login" : "Sign Up")
-        .loadingOverlay(isLoading, message: isLogin ? "Checking your details…" : "Creating your account…")
+        .loadingOverlay(isLoading, message: isLogin ? L("Checking your details…") : L("Creating your account…"))
         .contactSupport($supportRequest)
     }
 
@@ -134,7 +134,7 @@ struct AuthFormView: View {
                 }
 
                 AppTextField(title: L("Email address"),
-                             placeholder: isLogin ? "Enter email address" : "Enter your email address",
+                             placeholder: isLogin ? L("Enter email address") : L("Enter your email address"),
                              text: isLogin ? $loginViewModel.email : $signUpViewModel.email,
                              errorMessage: isLogin ? loginViewModel.emailError : signUpViewModel.emailError,
                              isInvalid: isLogin && loginViewModel.highlightsFields,
@@ -149,7 +149,7 @@ struct AuthFormView: View {
                     .onSubmit { focusedField = .password }
 
                 AppTextField(title: L("Password"),
-                             placeholder: isLogin ? "Enter password" : "Enter your password",
+                             placeholder: isLogin ? L("Enter password") : L("Enter your password"),
                              text: isLogin ? $loginViewModel.password : $signUpViewModel.password,
                              isSecure: true,
                              errorMessage: isLogin ? loginViewModel.passwordError : signUpViewModel.passwordError,
