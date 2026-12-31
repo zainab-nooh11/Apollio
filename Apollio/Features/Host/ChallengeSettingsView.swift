@@ -34,7 +34,7 @@ struct ChallengeSettingsView: View {
                     ScreenHeader(title: L("Set up your challenge"),
                                  subtitle: L("Players can join it once you add it. You start it later from your tournament."))
                 } else {
-                    ScreenHeader(title: viewModel.isEditingDraft ? "Edit your draft" : "Set up your challenge",
+                    ScreenHeader(title: viewModel.isEditingDraft ? L("Edit your draft") : L("Set up your challenge"),
                                  subtitle: L("Name it, choose who can join, and open the lobby when you're ready."))
                 }
 
@@ -170,8 +170,8 @@ struct ChallengeSettingsView: View {
                 }
             }
             Text(viewModel.visibility == .public
-                 ? "Anyone can find and join it in Discover."
-                 : "Only players with the challenge code can join.")
+                 ? L("Anyone can find and join it in Discover.")
+                 : L("Only players with the challenge code can join."))
                 .font(.appFootnote)
                 .foregroundStyle(Color.appTextSecondary)
                 .padding(.leading, 4)
@@ -221,7 +221,7 @@ struct ChallengeSettingsView: View {
                           isEnabled: !viewModel.isBusy) {
                 Task { await perform(.openLobby) }
             }
-            SecondaryButton(title: viewModel.activeAction == .saveDraft ? "Saving…" : "Save Draft",
+            SecondaryButton(title: viewModel.activeAction == .saveDraft ? L("Saving…") : L("Save Draft"),
                             isEnabled: !viewModel.isBusy) {
                 Task { await perform(.saveDraft) }
             }
