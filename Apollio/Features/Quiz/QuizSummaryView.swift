@@ -69,7 +69,7 @@ struct QuizSummaryView: View {
                 }
             }
         } message: {
-            Text("This will permanently delete “\(quiz.title)”. This can't be undone.")
+            Text(L("This will permanently delete “\(quiz.title)”. This can't be undone."))
         }
     }
 
