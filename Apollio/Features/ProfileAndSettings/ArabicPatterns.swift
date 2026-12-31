@@ -36,6 +36,8 @@ enum ArabicPatterns {
         ("Still in %@?", "هل ما زلت في {1}؟", "T"),
         ("There's no email app set up on this device. Write to %@ from any email app.", "لا يوجد تطبيق بريد إلكتروني على هذا الجهاز. اكتب إلى {1} من أي تطبيق بريد إلكتروني.", "T"),
         ("Left · %@", "غادر · {1:t}", "T"),
+        ("last question %@, plus %@, left the challenge", "السؤال الأخير {1:t}، بزيادة {2}، غادر التحدي", "TN"),
+        ("last question %@, plus %@", "السؤال الأخير {1:t}، بزيادة {2}", "TN"),
         ("last question %@", "السؤال الأخير {1:t}", "T"),
         ("%@/%@ correct", "{1}/{2} صحيحة", "NN"),
         ("%@ of %@ correct", "{1} من {2} صحيحة", "NN"),
@@ -79,9 +81,9 @@ enum ArabicPatterns {
         ("Open (%@)", "مفتوحة ({1})", "N"),
         ("%@ quiz uses it. Move it to another category first or it will get deleted.", "يستخدم هذه الفئة {1}. انقله إلى فئة أخرى أولًا وإلا سيتم حذفه.", "N"),
         ("%@ quizzes use it. Move them to another category first or they will get deleted.", "تستخدم هذه الفئة {1}. انقلها إلى فئة أخرى أولًا وإلا سيتم حذفها.", "N"),
-        ("Option %@", "الخيار {1}", "N"),
-        ("Option %@ can't be empty", "لا يمكن ترك الخيار {1} فارغًا", "N"),
-        ("Enter option %@", "أدخل الخيار {1}", "N"),
+        ("Option %@", "الخيار {1}", "T"),
+        ("Option %@ can't be empty", "لا يمكن ترك الخيار {1} فارغًا", "T"),
+        ("Enter option %@", "أدخل الخيار {1}", "T"),
         ("Delete this %@?", "حذف {1:t}؟", "T"),
         ("Quiz: %@", "الاختبار: {1}", "T"),
         ("Your warning was sent to %@.", "تم إرسال تحذيرك إلى {1}.", "T"),
@@ -182,6 +184,15 @@ enum ArabicPatterns {
         return result.sorted { $0.weight > $1.weight }
     }()
 
+    /// The dictionary again, with the capital letters ignored.
+    private static let lowerCased: [String: String] = {
+        var map: [String: String] = [:]
+        for (key, value) in ArabicStrings.translations where map[key.lowercased()] == nil {
+            map[key.lowercased()] = value
+        }
+        return map
+    }()
+
     /// English with changing parts → Arabic. Returns the text unchanged when nothing matches.
     static func translate(_ text: String, depth: Int = 0) -> String {
         if let exact = ArabicStrings.translations[text] { return exact }
@@ -213,6 +224,9 @@ enum ArabicPatterns {
         if sentences.count > 1 {
             return sentences.map { translate($0, depth: depth + 1) }.joined(separator: " ")
         }
+
+        // Same words, different capital letters ("Outdated information" / "Outdated Information").
+        if let match = lowerCased[text.lowercased()] { return match }
 
         // A sentence that only differs by its last full stop.
         if text.hasSuffix(".") {
