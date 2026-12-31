@@ -24,7 +24,7 @@ struct QuizStepProgress: View {
             }
             .frame(height: 4)
 
-            Text("STEP \(step) OF \(total)")
+            Text(L("STEP \(step) OF \(total)"))
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color.brandBlueText)
         }
