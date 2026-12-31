@@ -70,10 +70,10 @@ enum AdminAuthError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidCredentials: "The email or password is incorrect."
-        case .notAnAdministrator: "This account doesn't have administrator access."
-        case .wrongPassword:      "That password is incorrect."
-        case .network:            "Check your internet connection and try again."
+        case .invalidCredentials: L("The email or password is incorrect.")
+        case .notAnAdministrator: L("This account doesn't have administrator access.")
+        case .wrongPassword:      L("That password is incorrect.")
+        case .network:            L("Check your internet connection and try again.")
         }
     }
 }
