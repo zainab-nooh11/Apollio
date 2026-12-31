@@ -19,7 +19,7 @@ struct ChallengeResultsView: View {
 
     private var completedText: String {
         let date = (challenge.endedAt ?? challenge.createdAt).map {
-            "Completed \($0.formatted(date: .abbreviated, time: .omitted))"
+            L("Completed \($0.formatted(date: .abbreviated, time: .omitted))")
         } ?? "Completed"
         return "\(date) · \(challenge.visibility.title)"
     }
@@ -92,7 +92,7 @@ struct ChallengeResultsView: View {
                 .lineLimit(3)
                 .minimumScaleFactor(0.85)
                 .accessibilityAddTraits(.isHeader)
-            Text(completedText)
+            Text(L(completedText))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
             StatusBadge(style: .completed)
@@ -146,7 +146,7 @@ private struct LeaderboardRow: View {
                 Text(result.name)
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
-                Text("\(result.correctCount)/\(questionCount) correct")
+                Text(L("\(result.correctCount)/\(questionCount) correct"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
