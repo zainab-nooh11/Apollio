@@ -74,7 +74,7 @@ final class CategoryFormViewModel {
 
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else {
-            nameError = "Category name is required"
+            nameError = L("Category name is required")
             return
         }
 
@@ -101,7 +101,7 @@ final class CategoryFormViewModel {
         } catch AdminContentError.duplicateName {
             nameError = AdminContentError.duplicateName.errorDescription
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 
@@ -116,7 +116,7 @@ final class CategoryFormViewModel {
             try await service.deleteCategory(id: categoryID)
             didFinish = true
         } catch {
-            actionError = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            actionError = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 }
