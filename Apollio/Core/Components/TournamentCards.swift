@@ -46,7 +46,7 @@ extension Tournament {
     /// "1 of 3 challenges completed"
     var progressText: String {
         challengeCount == 1
-            ? "\(completedCount) of 1 challenge completed"
+            ? L("\(completedCount) of 1 challenge completed")
             : String(format: L("%1$d of %2$d challenges completed"), completedCount, challengeCount)
     }
 
