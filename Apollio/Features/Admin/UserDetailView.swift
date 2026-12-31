@@ -44,7 +44,7 @@ struct UserDetailView: View {
             Button(L("Cancel"), role: .cancel) { viewModel.cancelWarning() }
             Button(L("Send")) { Task { await viewModel.sendWarning() } }
         } message: {
-            Text(viewModel.warnError ?? "Write a warning message for the user")
+            Text(L(viewModel.warnError ?? L("Write a warning message for the user")))
         }
         // "Warning sent", "User suspended"...
         .alert(L("Done"), isPresented: Binding(
@@ -53,7 +53,7 @@ struct UserDetailView: View {
         )) {
             Button(L("OK")) {}
         } message: {
-            Text(viewModel.infoMessage ?? "")
+            Text(L(viewModel.infoMessage ?? ""))
         }
         // Suspend: the player gets a message and can't play or create quizzes until unsuspended.
         .alert(L("Suspend this player?"), isPresented: $viewModel.isShowingSuspendAlert) {
