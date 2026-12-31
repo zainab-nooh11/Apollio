@@ -17,7 +17,7 @@ struct AppToast: View {
                 .font(.title3)
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(Color.appPrimaryButtonText, Color.statusLive)
-            Text(LocalizedStringKey(message))
+            Text(L(message))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.white)
         }
