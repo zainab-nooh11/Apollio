@@ -364,6 +364,36 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // ───────────── Report a problem (Settings) ─────────────
+
+    // problemReports/{id}: the message from "Report a problem". Anyone signed in can send one,
+    // only admins read them. Every picture is its own small document in attachments/ so the
+    // report stays under the 1 MB document limit. Both are saved in one batch.
+    match /problemReports/{reportId} {
+      allow create: if isActive() && isRegistered()
+        && request.resource.data.keys().hasOnly(['fromEmail', 'message', 'userId', 'attachmentCount', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.fromEmail is string
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 5000
+        && request.resource.data.attachmentCount is int
+        && request.resource.data.attachmentCount >= 0 && request.resource.data.attachmentCount <= 3
+        && request.resource.data.createdAt == request.time;
+      allow read, delete: if isAdmin();
+
+      match /attachments/{n} {
+        // At most three pictures: 0, 1 and 2, as the app names them.
+        allow create: if isActive() && isRegistered()
+          && n in ['0', '1', '2']
+          && getAfter(/databases/$(database)/documents/problemReports/$(reportId)).data.userId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() <= 700000;
+        allow read, delete: if isAdmin();
+      }
+    }
+
     // ───────────── Challenges (Features 2–4, 8, 11–12) ─────────────
     // The host's device runs the game and scores it (decision 3). Players only join,
     // get ready, leave and send one answer per question while it's open.
