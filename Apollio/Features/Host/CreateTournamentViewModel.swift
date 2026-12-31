@@ -136,7 +136,7 @@ final class CreateTournamentViewModel {
 
     private var selectionMessage: String? {
         selectedIDs.count < Tournament.challengeLimits.lowerBound
-            ? "Choose at least \(Tournament.challengeLimits.lowerBound) challenges" : nil
+            ? L("Choose at least \(Tournament.challengeLimits.lowerBound) challenges") : nil
     }
 
     /// Validates the form, then asks for confirmation.
