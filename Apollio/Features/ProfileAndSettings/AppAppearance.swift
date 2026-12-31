@@ -121,7 +121,8 @@ final class Localizer {
 
     func translate(_ text: String) -> String {
         guard language == .arabic else { return text }
-        return ArabicStrings.translations[text] ?? text
+        // Exact text first, then texts with numbers or names in them (ArabicPatterns).
+        return ArabicStrings.translations[text] ?? ArabicPatterns.translate(text)
     }
 }
 
