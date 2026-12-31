@@ -50,7 +50,7 @@ struct ReviewReportView: View {
         .appNavigationBar(L("Review Report"))
         .task { await viewModel.load() }
         .confirmationDialog(
-            "Delete this \(viewModel.report?.targetKind.title.lowercased() ?? "item")?",
+            L("Delete this \(viewModel.report?.targetKind.title.lowercased() ?? "item")?"),
             isPresented: $viewModel.isConfirmingDelete,
             titleVisibility: .visible
         ) {
@@ -77,7 +77,7 @@ struct ReviewReportView: View {
                 Text(masked(question.text))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(masked("Quiz: \(quiz.title) · \(quiz.category)"))
+                Text(masked(L("Quiz: \(quiz.title) · \(quiz.category)")))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
             }
