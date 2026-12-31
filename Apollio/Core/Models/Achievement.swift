@@ -28,9 +28,9 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .risingScholar:  "Rising Scholar"
         case .weekWarrior:    "Week Warrior"
         case .laurelChampion: "Laurel Champion"
-        case .pearlDiver:     "Pearl Diver"
-        case .treeOfLife:     "Tree of Life"
-        case .dhowCaptain:    "Dhow Captain"
+        case .pearlDiver:     "Bahrain Explorer"
+        case .treeOfLife:     "Heritage Keeper"
+        case .dhowCaptain:    "Pride of Bahrain"
         }
     }
 
@@ -58,8 +58,8 @@ enum Achievement: String, CaseIterable, Identifiable {
         case .weekWarrior:    "shield.lefthalf.filled"
         case .laurelChampion: "crown.fill"
         case .pearlDiver:     "water.waves"
-        case .treeOfLife:     "tree.fill"
-        case .dhowCaptain:    "sailboat.fill"
+        case .treeOfLife:     "tree.fill"   // the badge draws TreeOfLifeIcon instead
+        case .dhowCaptain:    "trophy"   // outlined, so it differs from First Laurel
         }
     }
 
