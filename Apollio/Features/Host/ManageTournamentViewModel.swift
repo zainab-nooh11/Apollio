@@ -53,7 +53,7 @@ final class ManageTournamentViewModel {
             return (challenge, place, "This challenge is being played.", "Return to Live Challenge")
         }
         return (challenge, place,
-                "Players join this challenge's lobby. Start it once at least \(Challenge.minimumReadyPlayersToStart) are ready.",
+                L("Players join this challenge's lobby. Start it once at least \(Challenge.minimumReadyPlayersToStart) are ready."),
                 "Open Lobby")
     }
 
