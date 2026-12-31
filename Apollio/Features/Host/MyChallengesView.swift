@@ -24,7 +24,7 @@ struct MyChallengesView: View {
 
                 if viewModel.scope == .all {
                     Picker(L("Show"), selection: $viewModel.filter) {
-                        ForEach(MyChallengesViewModel.Filter.allCases) { Text($0.title).tag($0) }
+                        ForEach(MyChallengesViewModel.Filter.allCases) { Text(L($0.title)).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .controlSize(.large)
@@ -71,7 +71,7 @@ struct MyChallengesView: View {
             Text(L(viewModel.blockedMessage))
         }
         .loadingOverlay(viewModel.isDeleting || viewModel.isCheckingTournaments,
-                        message: viewModel.isDeleting ? "Deleting…" : "Checking…")
+                        message: viewModel.isDeleting ? L("Deleting…") : "Checking…")
         .appToast(viewModel.deletedMessage ?? "", isPresented: $viewModel.showsDeletedToast)
     }
 
@@ -196,11 +196,11 @@ private struct ChallengeCard: View {
                             .font(.appHeadline)
                             .foregroundStyle(Color.appTextPrimary)
                             .multilineTextAlignment(.leading)
-                        Text(challenge.summaryText)
+                        Text(L(challenge.summaryText))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                         if let created = challenge.createdText {
-                            Text(created)
+                            Text(L(created))
                                 .font(.appFootnote)
                                 .foregroundStyle(Color.appTextSecondary)
                         }
