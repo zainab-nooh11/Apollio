@@ -63,7 +63,7 @@ struct DiscoverChallengesView: View {
         .alert(L("Couldn't join challenge"), isPresented: $viewModel.showJoinError) {
             Button(L("OK"), role: .cancel) { }
         } message: {
-            Text(viewModel.joinErrorMessage ?? "Please try again.")
+            Text(L(viewModel.joinErrorMessage ?? L("Please try again.")))
         }
     }
 
@@ -108,7 +108,7 @@ struct DiscoverChallengesView: View {
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
 
-                Text(emptyMessage)
+                Text(L(emptyMessage))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.center)
@@ -255,14 +255,14 @@ private struct ChallengeRow: View {
                         .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
 
                     HStack(spacing: 5) {
-                        Text("\(challenge.questionCount) questions")
+                        Text(L("\(challenge.questionCount) questions"))
                         Text("·")
                         // Older challenges have no difficulty.
                         if let difficulty = challenge.difficulty {
                             Text(L(difficulty.title))
                             Text("·")
                         }
-                        Text("\(challenge.players)/\(challenge.maxPlayers) players")
+                        Text(L("\(challenge.players)/\(challenge.maxPlayers) players"))
                     }
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
