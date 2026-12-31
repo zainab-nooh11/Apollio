@@ -18,6 +18,9 @@ struct QuizCategory: Identifiable, Hashable, Codable, Sendable {
     var isVisible = true
     /// Bahrain-focused categories (history, culture, landmarks).
     var isBahrain = false
+
+    /// The Bahrain categories in FIREBASE_SCHEMA.md. They count for badges even if one is deleted.
+    static let bahrainIds: Set<String> = ["bahrain-history", "bahrain-culture"]
 }
 
 extension QuizCategory {

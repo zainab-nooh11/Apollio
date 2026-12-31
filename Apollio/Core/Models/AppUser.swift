@@ -59,6 +59,8 @@ struct AppUser: Identifiable, Hashable, Codable, Sendable {
     var challengesPlayed: Int?
     /// Profile picture: a small JPEG (see ProfilePhoto), nil for none.
     var photo: Data?
+    /// For the Bahrain badges. Counted by ProgressService and never saved; nil until loaded.
+    var bahrain: BahrainProgress?
     var reportCount = 0
     /// Set by the server when the account is created.
     var createdAt: Date?

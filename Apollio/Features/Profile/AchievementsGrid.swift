@@ -9,7 +9,8 @@ import SwiftUI
 
 /// The player's badges as collectible medals, three per row, with no card behind them. Each track
 /// has its own brand colour: blue for learning, gold for daily play, green for winning. The harder
-/// badge of each track wears a laurel wreath. Locked medals are grey, with a thin ring that fills
+/// badges wear a laurel wreath. The Bahrain badges are red and white, with two flags crossed behind.
+/// Locked medals are grey, with a thin ring that fills
 /// as the player gets closer. Tap a medal to see how to earn it. A badge earned since the last
 /// visit unlocks with a small animation once it's on screen.
 struct AchievementsGrid: View {
@@ -29,7 +30,7 @@ struct AchievementsGrid: View {
     private var earned: [Achievement] { Achievement.earned(by: user) }
     private var seen: Set<String> { Set(seenBadges.split(separator: ",").map(String.init)) }
 
-    /// Three columns line up each track's two badges; fewer at larger text sizes.
+    /// Three columns line up each track's badges; fewer at larger text sizes.
     private var columns: [GridItem] {
         let count = dynamicTypeSize.isAccessibilitySize ? 1 : (dynamicTypeSize > .large ? 2 : 3)
         return Array(repeating: GridItem(.flexible(), spacing: AppSpacing.small, alignment: .top), count: count)
@@ -54,7 +55,7 @@ struct AchievementsGrid: View {
     private func unlockNewBadges() {
         guard isVisible, earned.contains(where: { !seen.contains($0.rawValue) }) else { return }
         withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .spring(duration: 0.6, bounce: 0.4)) {
-            seenBadges = earned.map(\.rawValue).joined(separator: ",")
+            seenBadges = seen.union(earned.map(\.rawValue)).sorted().joined(separator: ",")
         }
     }
 }
@@ -88,9 +89,9 @@ private struct AchievementTile: View {
         .popover(isPresented: $showsDetails) {
             details.presentationCompactAdaptation(.popover)
         }
-        .accessibilityLabel("\(badge.title) badge")
-        .accessibilityValue(isEarned ? "Earned. \(badge.requirement)"
-                                     : "Locked. \(badge.requirement). \(stepsDone) of \(badge.goal)")
+        .accessibilityLabel("\(L(badge.title)) badge")
+        .accessibilityValue(isEarned ? "Earned. \(L(badge.requirement))"
+                                     : "Locked. \(L(badge.requirement)). \(stepsDone) of \(badge.goal)")
         .accessibilityHint(L("Shows how to earn it"))
     }
 
@@ -100,7 +101,7 @@ private struct AchievementTile: View {
             Text(L(badge.title))
                 .font(.appHeadline)
                 .foregroundStyle(Color.appTextPrimary)
-            Text(badge.requirement)
+            Text(L(badge.requirement))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
             Text(isEarned ? "Earned" : "\(stepsDone) of \(badge.goal)")
@@ -124,6 +125,7 @@ private struct AchievementMedal: View {
     let progress: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @ScaledMetric(relativeTo: .title) private var size: CGFloat = 64
 
     var body: some View {
@@ -134,9 +136,10 @@ private struct AchievementMedal: View {
                     laurel("laurel.trailing")
                 }
             }
+            if badge.isBahraini { flags }
             medal
         }
-        // Same width with or without laurels, so the names line up.
+        // Same width with or without laurels or flags, so the names line up.
         .frame(width: size * 1.6, height: size + 8)
         // One pop when it unlocks.
         .phaseAnimator([1.0, 1.15, 1.0], trigger: isEarned) { medal, scale in
@@ -148,10 +151,10 @@ private struct AchievementMedal: View {
         ZStack {
             if isEarned {
                 // Rim, then a darker face so the white symbol stands out in light and dark mode.
-                Circle().fill(LinearGradient(colors: [badge.tint.mix(with: .white, by: 0.35), badge.tint.mix(with: .black, by: 0.2)],
+                Circle().fill(LinearGradient(colors: badge.rimColors,
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                 Circle()
-                    .fill(LinearGradient(colors: [badge.tint.mix(with: .black, by: 0.1), badge.tint.mix(with: .black, by: 0.45)],
+                    .fill(LinearGradient(colors: badge.faceColors,
                                          startPoint: .top, endPoint: .bottom))
                     .padding(size * 0.08)
                 Circle()
@@ -163,16 +166,15 @@ private struct AchievementMedal: View {
                 // Progress so far, as a thin ring.
                 Circle()
                     .trim(from: 0, to: progress)
-                    .stroke(badge.ringTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .stroke(ringTint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .padding(1.5)
             }
-            Image(systemName: badge.systemImage)
-                .font(.system(size: size * 0.36, weight: .semibold))
+            symbol
                 .foregroundStyle(isEarned ? Color.white : Color.appTextSecondary.opacity(0.7))
         }
         .frame(width: size, height: size)
-        .shadow(color: isEarned ? badge.tint.opacity(0.35) : .clear, radius: 6, y: 3)
+        .shadow(color: isEarned && !badge.isBahraini ? badge.tint.opacity(0.35) : .clear, radius: 6, y: 3)
         .overlay(alignment: .bottomTrailing) {
             if !isEarned {
                 Image(systemName: "lock.fill")
@@ -187,6 +189,39 @@ private struct AchievementMedal: View {
         .accessibilityHidden(true)
     }
 
+    /// The badge's SF Symbol. The Tree of Life has its own drawing, because no symbol looks like it.
+    @ViewBuilder
+    private var symbol: some View {
+        if badge == .treeOfLife {
+            TreeOfLifeIcon()
+                .frame(width: size * 0.4 * TreeOfLifeIcon.aspectRatio, height: size * 0.4)
+        } else {
+            Image(systemName: badge.systemImage)
+                .font(.system(size: size * 0.36, weight: .semibold))
+        }
+    }
+
+    /// Lighter in dark mode for blue and red, so the thin line shows.
+    private var ringTint: Color {
+        guard badge.isBahraini else { return badge.ringTint }
+        return colorScheme == .dark ? badge.tint.mix(with: .white, by: 0.4) : badge.tint
+    }
+
+    /// Flags crossed behind the medal, grey until the badge is earned. The medal's glow goes behind
+    /// them, so it doesn't tint the white cloth.
+    private var flags: some View {
+        ZStack {
+            if isEarned {
+                Circle().fill(badge.tint)
+                    .frame(width: size, height: size)
+                    .shadow(color: badge.tint.opacity(0.35), radius: 6, y: 3)
+            }
+            BahrainFlagPair(size: size)
+                .grayscale(isEarned ? 0 : 1)
+                .opacity(isEarned ? 1 : 0.5)
+        }
+    }
+
     private func laurel(_ name: String) -> some View {
         Image(systemName: name)
             .font(.system(size: size * 0.8))
@@ -199,20 +234,37 @@ private extension Achievement {
     /// Progress ring on a locked badge. The blue is lighter in dark mode so the thin line shows.
     var ringTint: Color { tint == .brandBlue ? .appPrimaryButton : tint.opacity(0.8) }
 
-    /// One brand colour per track.
-    var tint: Color {
+    /// The three Bahrain badges.
+    var isBahraini: Bool {
         switch self {
-        case .firstSteps, .risingScholar:   .brandBlue
-        case .onARoll, .weekWarrior:        .brandGold
-        case .firstLaurel, .laurelChampion: .brandGreen
+        case .pearlDiver, .treeOfLife, .dhowCaptain: true
+        default: false
         }
     }
 
-    /// The harder badge of each track.
+    /// The earned medal: a bright rim around a darker face, or a white rim around flag red.
+    var rimColors: [Color] {
+        isBahraini ? [.white, Color(white: 0.86)] : [tint.mix(with: .white, by: 0.35), tint.mix(with: .black, by: 0.2)]
+    }
+    var faceColors: [Color] {
+        isBahraini ? [tint, tint.mix(with: .black, by: 0.25)] : [tint.mix(with: .black, by: 0.1), tint.mix(with: .black, by: 0.45)]
+    }
+
+    /// One brand colour per track, and flag red for Bahrain.
+    var tint: Color {
+        switch self {
+        case .firstSteps, .risingScholar:    .brandBlue
+        case .onARoll, .weekWarrior:         .brandGold
+        case .firstLaurel, .laurelChampion: .brandGreen
+        case .pearlDiver, .treeOfLife, .dhowCaptain: .bahrainRed
+        }
+    }
+
+    /// The harder original badges. The Bahrain badges have flags instead.
     var hasLaurels: Bool {
         switch self {
         case .risingScholar, .weekWarrior, .laurelChampion: true
-        case .firstSteps, .onARoll, .firstLaurel: false
+        case .firstSteps, .onARoll, .firstLaurel, .pearlDiver, .treeOfLife, .dhowCaptain: false
         }
     }
 }
@@ -232,6 +284,7 @@ private struct AchievementsPreview: View {
                     user.longestStreak = 4
                     user.stats.challengesWon = 5
                     user.xp = 200
+                    user.bahrain = BahrainProgress(finished: 5, won: 1)
                 }
             }
             .padding(AppSpacing.large)

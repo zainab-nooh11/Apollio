@@ -54,6 +54,17 @@ extension AppUser {
         return PlayerProgress.day(of: date) - lastPlayedDay <= 1 ? streak : 0
     }
 
+    /// When to remind the player: the next 7 PM on the phone's clock that falls on a day they
+    /// haven't played yet and still have a streak to lose. nil when there isn't one.
+    func streakReminderDate(after now: Date = .now, calendar: Calendar = .current) -> Date? {
+        guard let lastPlayedDay else { return nil }
+        // Played today: tomorrow. The third day covers time zones far from Bahrain's.
+        return (0...2).lazy
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: now) }
+            .compactMap { calendar.date(bySettingHour: 19, minute: 0, second: 0, of: $0) }
+            .first { $0 > now && PlayerProgress.day(of: $0) > lastPlayedDay && self.currentStreak(on: $0) > 0 }
+    }
+
     /// XP earned since the current level began, out of PlayerProgress.xpPerLevel.
     var xpInLevel: Int { xp % PlayerProgress.xpPerLevel }
     var xpToNextLevel: Int { PlayerProgress.xpPerLevel - xpInLevel }
@@ -66,5 +77,6 @@ extension AppUser {
         lastPlayedDay = newer.lastPlayedDay
         challengesPlayed = newer.challengesPlayed
         stats = newer.stats
+        bahrain = newer.bahrain ?? bahrain
     }
 }
