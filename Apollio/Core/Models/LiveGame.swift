@@ -101,7 +101,7 @@ extension Challenge {
 
     /// "Question 3 of 10"
     var questionProgressText: String {
-        "Question \(max(currentQuestionIndex, 0) + 1) of \(questionCount)"
+        L("Question \(max(currentQuestionIndex, 0) + 1) of \(questionCount)")
     }
 
     /// Standings in display order: best rank first, then by name.
