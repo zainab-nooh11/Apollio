@@ -149,7 +149,7 @@ struct ManagedQuiz: Identifiable, Hashable, Sendable {
 
     /// "1 question", "12 questions"
     var questionCountText: String {
-        "\(questions.count) question\(questions.count == 1 ? "" : "s")"
+        L("\(questions.count) question\(questions.count == 1 ? "" : "s")")
     }
 }
 
@@ -289,10 +289,10 @@ struct ManagedReport: Identifiable, Hashable, Sendable {
     var listSubtitle: String {
         switch source {
         case .wordFilter:
-            return "\(targetKind.title) · caught by the word filter: \(reason)"
+            return L("\(targetKind.title) · caught by the word filter: \(reason)")
         case .players:
             let who = playerCount > 1 ? "\(playerCount) players: " : ""
-            return "\(targetKind.title) · \(who)\(reason)"
+            return L("\(targetKind.title) · \(who)\(reason)")
         }
     }
 
@@ -329,7 +329,7 @@ enum AdminContentError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notFound:      "That item no longer exists."
+        case .notFound:      L("That item no longer exists.")
         case .duplicateName: "A category with this name already exists."
         }
     }
