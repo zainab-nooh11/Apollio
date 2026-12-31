@@ -10,7 +10,7 @@ import SwiftUI
 extension View {
     /// Native inline title with the glass back button (Figma: Toolbar - Top).
     func appNavigationBar(_ title: String) -> some View {
-        navigationTitle(title)
+        navigationTitle(L(title))
             .navigationBarTitleDisplayMode(.inline)
     }
 }
