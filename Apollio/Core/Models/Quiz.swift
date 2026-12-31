@@ -61,11 +61,11 @@ struct Quiz: Identifiable, Hashable, Codable, Sendable {
 
     /// "1 question", "12 questions"
     var questionCountText: String {
-        "\(questions.count) question\(questions.count == 1 ? "" : "s")"
+        L("\(questions.count) question\(questions.count == 1 ? "" : "s")")
     }
 
     /// "20 seconds" or "No time limit"
     var timeText: String {
-        secondsPerQuestion.map { "\($0) seconds" } ?? "No time limit"
+        secondsPerQuestion.map { L("\($0) seconds") } ?? "No time limit"
     }
 }
