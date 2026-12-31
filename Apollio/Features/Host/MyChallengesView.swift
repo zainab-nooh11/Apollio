@@ -49,6 +49,11 @@ struct MyChallengesView: View {
             }
         }
         .task { await viewModel.load() }
+        // Reloads on the way back from a challenge, when .task may not run again.
+        .onChange(of: navigator.path) { _, path in
+            guard path.last == .myChallenges else { return }
+            Task { await viewModel.load() }
+        }
         .refreshable { await viewModel.load() }
         .confirmationDialog(L("Delete this challenge?"),
                             isPresented: Binding(get: { viewModel.challengeToDelete != nil },

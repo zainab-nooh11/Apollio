@@ -57,6 +57,11 @@ struct ManageTournamentView: View {
         }
         // Runs again when returning from a lobby or results, so the next challenge is current.
         .task { await viewModel.load() }
+        // Reloads on the way back from a challenge, when .task may not run again.
+        .onChange(of: navigator.path) { _, path in
+            guard case .tournament(let open)? = path.last, open.id == viewModel.tournament.id else { return }
+            Task { await viewModel.load() }
+        }
         .refreshable { await viewModel.load() }
         .alert(L("Delete this tournament?"), isPresented: $viewModel.confirmsDelete) {
             Button(L("Cancel"), role: .cancel) {}
