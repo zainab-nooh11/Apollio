@@ -43,9 +43,9 @@ final class PlayHistoryViewModel {
     /// "New badge: First Laurel", "Level 3 reached!" or "+60 XP earned".
     static func message(from old: AppUser, to new: AppUser) -> String? {
         if let badge = Achievement.earned(by: new).last(where: { !$0.isEarned(by: old) }) {
-            return "New badge: \(badge.title)"
+            return L("New badge: \(badge.title)")
         }
-        if new.level > old.level { return "Level \(new.level) reached!" }
-        return new.xp > old.xp ? "+\(new.xp - old.xp) XP earned" : nil
+        if new.level > old.level { return L("Level \(new.level) reached!") }
+        return new.xp > old.xp ? L("+\(new.xp - old.xp) XP earned") : nil
     }
 }
