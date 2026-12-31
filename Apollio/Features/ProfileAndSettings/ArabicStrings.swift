@@ -1013,5 +1013,6 @@ enum ArabicStrings {
         "Medium": "متوسط",
         "When a challenge starts": "عند بدء التحدي",
         "Play a sound": "تشغيل صوت",
+        "That category doesn't exist. Type the name of an existing category.": "هذه الفئة غير موجودة. اكتب اسم فئة موجودة.",
     ]
 }

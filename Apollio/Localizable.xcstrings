@@ -11396,6 +11396,17 @@
           }
         }
       }
+    },
+    "That category doesn't exist. Type the name of an existing category.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه الفئة غير موجودة. اكتب اسم فئة موجودة."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

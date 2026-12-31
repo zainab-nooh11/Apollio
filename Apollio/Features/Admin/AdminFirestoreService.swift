@@ -203,6 +203,19 @@ final class FirestoreAdminContentService: AdminContentService {
             guard var quiz = try await quizService.quiz(id: edited.id) else { throw ServiceError.notFound }
             let oldQuestions = Dictionary(quiz.questions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             quiz.title = edited.title
+
+            // The category is typed by name: find the real category and save its id.
+            let categories = (try? await categoryService.categories()) ?? []
+            let currentName = categories.first(where: { $0.id == quiz.categoryId })?.name ?? quiz.categoryId
+            var newCategoryName = currentName
+            if edited.category.caseInsensitiveCompare(currentName) != .orderedSame {
+                guard let match = categories.first(where: { $0.name.caseInsensitiveCompare(edited.category) == .orderedSame }) else {
+                    throw AdminEditError.unknownCategory
+                }
+                quiz.categoryId = match.id
+                newCategoryName = match.name
+            }
+
             quiz.questions = edited.questions.map { question in
                 var saved = oldQuestions[question.id] ?? Question(
                     id: question.id,
@@ -217,6 +230,17 @@ final class FirestoreAdminContentService: AdminContentService {
                 return saved
             }
             try await quizService.update(quiz)
+
+            // Challenges keep their own copy of the quiz name and category, so the players see the change too.
+            // (Needs the rule in "Rules to add - admin edits".) If the rule isn't published yet, the quiz itself is still saved.
+            if let linked = try? await db.collection("challenges").whereField("quizId", isEqualTo: edited.id).getDocuments(),
+               !linked.documents.isEmpty {
+                try? await FirestoreCoding.update(
+                    linked.documents.map(\.reference),
+                    with: ["quizTitle": quiz.title, "categoryId": quiz.categoryId, "categoryName": newCategoryName],
+                    in: db
+                )
+            }
         }
         lastActions[edited.id] = "edited"
     }
@@ -586,6 +610,18 @@ final class FirestoreAdminContentService: AdminContentService {
         case .question:  return .question
         case .challenge: return .challenge
         case .user:      return .user
+        }
+    }
+}
+
+
+/// Reasons an admin edit can't be saved.
+nonisolated enum AdminEditError: LocalizedError {
+    case unknownCategory
+
+    var errorDescription: String? {
+        switch self {
+        case .unknownCategory: "That category doesn't exist. Type the name of an existing category."
         }
     }
 }
