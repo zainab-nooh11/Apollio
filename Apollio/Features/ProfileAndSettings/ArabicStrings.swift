@@ -1011,5 +1011,7 @@ enum ArabicStrings {
         "Add, edit, delete or redo each one.": "أضف أو عدّل أو احذف أو أعد كل سؤال.",
         "Hard": "صعب",
         "Medium": "متوسط",
+        "When a challenge starts": "عند بدء التحدي",
+        "Play a sound": "تشغيل صوت",
     ]
 }

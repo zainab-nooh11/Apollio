@@ -19,8 +19,6 @@ struct PlayerSettingsView<ChangeEmail: View, ChangePassword: View, ReportProblem
     private let deleteAccount: () -> DeleteAccount
 
     @State private var isConfirmingLogOut = false
-    @State private var showsNotificationsOff = false
-    @Environment(\.openURL) private var openURL
 
     @AppStorage(PlayerPreferenceKey.soundEffects) private var soundEffects = true
     @AppStorage(PlayerPreferenceKey.streakReminders) private var streakReminders = false
@@ -66,23 +64,6 @@ struct PlayerSettingsView<ChangeEmail: View, ChangePassword: View, ReportProblem
         .appNavigationBar(L("Settings"))
         .confirmationDialog(L("Log out of Apollio?"), isPresented: $isConfirmingLogOut, titleVisibility: .visible) {
             Button(L("Log Out"), role: .destructive, action: onLogOut)
-        }
-        // RootView schedules and cancels the reminder. Here: ask iOS for permission when it's turned on.
-        .onChange(of: streakReminders) { _, isOn in
-            guard isOn else { return }
-            Task {
-                guard await !StreakReminderService.shared.requestPermission() else { return }
-                streakReminders = false
-                showsNotificationsOff = true
-            }
-        }
-        .alert(L("Notifications are off"), isPresented: $showsNotificationsOff) {
-            Button(L("Open Settings")) {
-                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-            }
-            Button(L("Cancel"), role: .cancel) { }
-        } message: {
-            Text(L("To get streak reminders, allow notifications for Apollio, then turn them on here again."))
         }
     }
 
@@ -156,7 +137,7 @@ struct PlayerSettingsView<ChangeEmail: View, ChangePassword: View, ReportProblem
                 .padding(.top, AppSpacing.small)
 
             AdminListCard {
-                AdminToggleRow(title: L("Sound effects"), subtitle: L("Answers and countdown"), isOn: $soundEffects)
+                AdminToggleRow(title: L("When a challenge starts"), subtitle: L("Play a sound"), isOn: $soundEffects)
             }
         }
     }
