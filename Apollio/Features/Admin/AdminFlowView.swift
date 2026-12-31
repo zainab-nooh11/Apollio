@@ -47,14 +47,14 @@ struct AdminFlowView: View {
         authService: any AdminAuthService = MockAdminAuthService(),
         statsService: (any AdminStatsService)? = nil,
         contentService: (any AdminContentService)? = nil,
-        settingsService: any AdminSettingsService = MockAdminSettingsService(),
+        settingsService: (any AdminSettingsService)? = nil,
         initialAdmin: AdminUser? = nil,
         onLoginAsPlayer: @escaping () -> Void = {}
     ) {
         _session = State(initialValue: AdminSession(authService: authService, initialAdmin: initialAdmin))
         self.statsService = statsService ?? AdminServiceFactory.stats()
         self.contentService = contentService ?? AdminServiceFactory.content()
-        self.settingsService = settingsService
+        self.settingsService = settingsService ?? AdminSettingsServiceFactory.make()
         self.onLoginAsPlayer = onLoginAsPlayer
     }
 
