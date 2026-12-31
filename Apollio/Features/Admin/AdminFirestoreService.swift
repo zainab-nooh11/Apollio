@@ -12,7 +12,7 @@ import FirebaseFirestore
 // The real (Firebase) versions of the admin services.
 // This is the ONLY admin file that imports Firebase. The screens never see it:
 // they talk to the AdminContentService / AdminStatsService protocols, exactly like with the demo versions.
-// Data follows FIREBASE_SCHEMA.md:
+// Firestore data:
 //   users/{uid}                    status, statusReason, reportCount ...
 //   users/{uid}/warnings/{id}      messages from the admins
 //   quizzes/{id}                   status = draft / published / removed

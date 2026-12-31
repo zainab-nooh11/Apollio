@@ -52,7 +52,7 @@ struct Quiz: Identifiable, Hashable, Codable, Sendable {
     var questions: [Question] = []
     /// Quiz sharing code (Feature 16). Different from challenge join codes.
     var shareCode: String?
-    /// Updated by the app; see FIREBASE_SCHEMA.md.
+    /// Updated by the app.
     var playCount = 0
     var reportCount = 0
     /// Set by the server.

@@ -60,8 +60,6 @@ Apollio/
 └── Features/    One folder for each area, such as Auth, Host, Play and Quiz
 ```
 
-The data structure is described in the [Firebase schema](Docs/FIREBASE_SCHEMA.md).
-
 ## Security and testing
 
 - [Firestore rules](firestore.rules) control who can read and change data.

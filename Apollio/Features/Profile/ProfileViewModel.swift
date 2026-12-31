@@ -9,7 +9,7 @@ import Foundation
 import Observation
 
 /// Statistics for ProfileView. The name, level and streak come from SessionManager's current user;
-/// the created totals are counted in Firestore, so they're always right (FIREBASE_SCHEMA.md, users/).
+/// the created totals are counted in Firestore, so they're always right.
 @Observable
 final class ProfileViewModel {
     /// Nil until loaded.

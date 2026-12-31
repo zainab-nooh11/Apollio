@@ -9,7 +9,7 @@ import Foundation
 
 /// A multiplayer session that uses a quiz. One shared model for the host (Features 2–4),
 /// players (Features 11–12) and admins (Feature 8).
-/// Firestore: challenges/{id}. Field meanings: Docs/FIREBASE_SCHEMA.md.
+/// Firestore: challenges/{id}.
 /// The full question list is never stored here: the host keeps it on their device.
 struct Challenge: Identifiable, Hashable, Codable, Sendable {
     enum Status: String, Codable, CaseIterable, Sendable {
