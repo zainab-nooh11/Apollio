@@ -139,7 +139,7 @@ final class LiveQuestionViewModel {
     }
 
     var standingsTitle: String {
-        "Standings after question \(index + 1)"
+        L("Standings after question \(index + 1)")
     }
 
     var isFinished: Bool {
@@ -320,7 +320,7 @@ final class LiveQuestionViewModel {
                 shouldReturnToPlay = true
                 stop()
             } else {
-                errorMessage = "Couldn't restore your saved answer."
+                errorMessage = L("Couldn't restore your saved answer.")
             }
         }
     }
@@ -435,7 +435,7 @@ final class LiveQuestionViewModel {
         } catch {
             guard currentChallenge.currentQuestionIndex == questionIndex else { return }
             submitFailed = true
-            errorMessage = "Couldn't submit your answer. Please try again."
+            errorMessage = L("Couldn't submit your answer. Please try again.")
         }
     }
 
@@ -455,7 +455,7 @@ final class LiveQuestionViewModel {
         do {
             try await service.leave(currentChallenge)
         } catch {
-            errorMessage = "Couldn't update your leave status."
+            errorMessage = L("Couldn't update your leave status.")
         }
 
         stop()
@@ -466,7 +466,7 @@ final class LiveQuestionViewModel {
     private func createFinalResult() {
 
         guard let result = currentChallenge.results?[service.playerID] else {
-            errorMessage = "Your final result isn't available yet."
+            errorMessage = L("Your final result isn't available yet.")
             return
         }
 
