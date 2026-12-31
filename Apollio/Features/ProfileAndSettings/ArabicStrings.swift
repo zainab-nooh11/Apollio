@@ -845,7 +845,7 @@ enum ArabicStrings {
         "Opens Play": "يفتح صفحة اللعب",
         "Check your connection and try again.": "تحقق من اتصالك وحاول مرة أخرى.",
         "Test your knowledge, challenge others, and climb the leaderboard!": "اختبر معرفتك وتحدَّ الآخرين وتسلّق لوحة المتصدرين!",
-        "What would you like to do?": "ماذا تريد أن تفعل؟"
+        "What would you like to do?": "ماذا تريد أن تفعل؟",
         // MARK: Whole-app pass (December 30)
         "Account overview": "نظرة عامة على الحساب",
         "Answers": "الإجابات",
