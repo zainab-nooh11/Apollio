@@ -45,7 +45,7 @@ struct AddEditQuestionView: View {
         AdaptiveScrollView(maxWidth: AppLayout.maxFormWidth) {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
-                    title: isEditing ? "Edit question" : "Write your question"
+                    title: isEditing ? L("Edit question") : L("Write your question")
                 )
 
                 QuizStepProgress(step: 2)
@@ -99,8 +99,8 @@ struct AddEditQuestionView: View {
                 ForEach(options.indices, id: \.self) { index in
                     HStack(alignment: .top, spacing: 10) {
                         AppTextField(
-                            title: "Option \(letters[index])",
-                            placeholder: "Enter option \(letters[index])",
+                            title: L("Option \(letters[index])"),
+                            placeholder: L("Enter option \(letters[index])"),
                             text: $options[index],
                             errorMessage: optionError(at: index),
                             autocapitalization: .sentences
@@ -113,7 +113,7 @@ struct AddEditQuestionView: View {
                 }
 
                 if let correctError {
-                    Text(correctError)
+                    Text(L(correctError))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appError)
                 }
@@ -142,7 +142,7 @@ struct AddEditQuestionView: View {
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: isEditing ? "Save changes" : "Add question") {
+            PrimaryButton(title: isEditing ? L("Save changes") : L("Add question")) {
                 saveQuestion()
             }
 
