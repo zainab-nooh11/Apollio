@@ -56,7 +56,7 @@ private struct QuizQuestionRow: View {
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(1)
-                Text("Correct answer · \(question.correctAnswer ?? "Not chosen")")
+                Text(L("Correct answer · \(question.correctAnswer ?? "Not chosen")"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .lineLimit(1)
