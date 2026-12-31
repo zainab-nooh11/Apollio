@@ -76,7 +76,7 @@ private struct ReportOnLongPressModifier: ViewModifier {
                 )) {
                     Button(L("OK")) {}
                 } message: {
-                    Text(errorMessage ?? "")
+                    Text(L(errorMessage ?? ""))
                 }
         } else {
             content.buttonStyle(.plain)
@@ -97,7 +97,7 @@ private struct ReportOnLongPressModifier: ViewModifier {
             isShowingThanks = true
         } catch {
             try? await Task.sleep(for: .milliseconds(400))
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? "Something went wrong. Please try again."
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? L("Something went wrong. Please try again.")
         }
     }
 }
