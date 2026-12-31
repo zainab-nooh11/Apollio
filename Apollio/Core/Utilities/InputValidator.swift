@@ -27,8 +27,8 @@ enum InputValidator {
     /// Standard email field message (Figma wording), or nil when the email is valid.
     static func emailMessage(for value: String) -> String? {
         let email = trimmed(value)
-        if email.isEmpty { return "Email address is required" }
-        if !isValidEmail(email) { return "Enter a valid email address" }
+        if email.isEmpty { return L("Email address is required") }
+        if !isValidEmail(email) { return L("Enter a valid email address") }
         return nil
     }
 
@@ -38,8 +38,8 @@ enum InputValidator {
     /// Full name message (Figma wording), or nil when the name is valid.
     static func fullNameMessage(for value: String) -> String? {
         let name = trimmed(value)
-        if name.isEmpty { return "Full name is required" }
-        if name.count > maximumNameLength { return "Use \(maximumNameLength) characters or fewer" }
+        if name.isEmpty { return L("Full name is required") }
+        if name.count > maximumNameLength { return L("Use \(maximumNameLength) characters or fewer") }
         return nil
     }
 
@@ -53,10 +53,10 @@ enum InputValidator {
     /// Whether it's free is checked when saving.
     static func usernameMessage(for value: String) -> String? {
         let name = normalizedUsername(value)
-        if name.isEmpty { return "Username is required" }
+        if name.isEmpty { return L("Username is required") }
         let pattern = #/[a-z0-9._]{3,20}/#
         if (try? pattern.wholeMatch(in: name)) == nil {
-            return "Use 3–20 letters, numbers, dots or underscores"
+            return L("Use 3–20 letters, numbers, dots or underscores")
         }
         return nil
     }
