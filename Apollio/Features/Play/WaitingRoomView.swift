@@ -44,7 +44,7 @@ struct WaitingRoomView: View {
                     }
                 }
 
-                Text("Players · \(viewModel.readyCount)/\(viewModel.participants.count) ready")
+                Text(L("Players · \(viewModel.readyCount)/\(viewModel.participants.count) ready"))
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
 
@@ -109,7 +109,7 @@ struct WaitingRoomView: View {
         .alert(L("Challenge unavailable"), isPresented: $showDeletedAlert) {
             Button(L("Back to Play"), role: .cancel) { onReturnToPlay() }
         } message: {
-            Text(viewModel.errorMessage ?? "The host deleted this challenge.")
+            Text(L(viewModel.errorMessage ?? L("The host deleted this challenge.")))
         }
         .onAppear { viewModel.start() }
         .onDisappear {
@@ -192,7 +192,7 @@ private struct ParticipantRow: View {
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                Text(player.isReady ? "Ready to play" : "Joining room…")
+                Text(player.isReady ? L("Ready to play") : L("Joining room…"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
                     .lineLimit(1)
@@ -200,7 +200,7 @@ private struct ParticipantRow: View {
 
             Spacer()
 
-            Text(player.isReady ? "Ready" : "Waiting")
+            Text(player.isReady ? L("Ready") : L("Waiting"))
                 .font(.appFootnote)
                 .foregroundStyle(player.isReady ? Color.brandGreen : Color.appTextSecondary)
         }
