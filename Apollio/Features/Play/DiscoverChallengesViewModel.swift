@@ -100,7 +100,7 @@ final class DiscoverChallengesViewModel {
         } catch let error as ServiceError {
             joinErrorMessage = error.localizedDescription
         } catch {
-            joinErrorMessage = "Couldn't join this challenge. Please try again."
+            joinErrorMessage = L("Couldn't join this challenge. Please try again.")
         }
 
         showJoinError = true
