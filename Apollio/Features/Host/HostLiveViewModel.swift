@@ -74,7 +74,7 @@ final class HostLiveViewModel {
     }
 
     /// "QUESTION 3 OF 10"
-    var progressText: String { "QUESTION \(max(questionIndex, 0) + 1) OF \(questionCount)" }
+    var progressText: String { L("QUESTION \(max(questionIndex, 0) + 1) OF \(questionCount)") }
 
     var progress: Double {
         questionCount == 0 ? 0 : Double(max(questionIndex, 0) + 1) / Double(questionCount)
@@ -104,7 +104,7 @@ final class HostLiveViewModel {
     /// "18 of 24 players answered"
     var answeredText: String {
         let total = activePlayers.count
-        return "\(answeredCount) of \(total) player\(total == 1 ? "" : "s") answered"
+        return L("\(answeredCount) of \(total) player\(total == 1 ? "" : "s") answered")
     }
 
     /// Every player still in the game has answered or run out of time. Players who left aren't waited for.
@@ -113,14 +113,14 @@ final class HostLiveViewModel {
     /// Shown in the close confirmation: "2 players haven't answered yet."
     var closeSummary: String {
         let waiting = max(activePlayers.count - respondedCount, 0)
-        return "\(waiting) player\(waiting == 1 ? " hasn't" : "s haven't") answered yet. "
-            + "They won't be able to answer this question."
+        return L("\(waiting) player\(waiting == 1 ? " hasn't" : "s haven't") answered yet. ")
+            + L("They won't be able to answer this question.")
     }
 
     /// "2 players left the challenge", or nil.
     var leftText: String? {
         let left = players.count - activePlayers.count
-        return left == 0 ? nil : "\(left) player\(left == 1 ? "" : "s") left the challenge"
+        return left == 0 ? nil : L("\(left) player\(left == 1 ? "" : "s") left the challenge")
     }
 
     /// How many players picked each option (shown once the answer is revealed).
@@ -131,7 +131,7 @@ final class HostLiveViewModel {
     var standings: [PlayerStanding] { challenge.rankedStandings }
 
     /// "Standings after question 3"
-    var standingsTitle: String { "Standings after question \(questionIndex + 1)" }
+    var standingsTitle: String { L("Standings after question \(questionIndex + 1)") }
 
     var nextButtonTitle: String { challenge.isOnLastQuestion ? "Finish Challenge" : "Next Question" }
 
@@ -150,7 +150,7 @@ final class HostLiveViewModel {
     /// Shown in the end confirmation.
     var endSummary: String {
         guard questionIndex >= 0 else { return "Players will be taken directly to results." }
-        return "Players will be taken directly to results. \(challenge.questionProgressText) · \(answeredText)."
+        return L("Players will be taken directly to results. \(challenge.questionProgressText) · \(answeredText).")
     }
 
     // MARK: Running the game
