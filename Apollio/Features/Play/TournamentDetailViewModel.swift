@@ -46,7 +46,7 @@ final class TournamentDetailViewModel {
         if isUnavailable { return "Tournament unavailable" }
         if isNextFull { return L("Challenge full") }
         guard let number = tournament.nextChallengeNumber else { return "Tournament finished" }
-        return "Play challenge \(number)"
+        return L("Play challenge \(number)")
     }
 
     /// Joins first; the returned challenge is the only one allowed to open ChallengeFlowView.
