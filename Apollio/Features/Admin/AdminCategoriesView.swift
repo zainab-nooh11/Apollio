@@ -77,7 +77,7 @@ private struct CategoryRow: View {
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)
-                Text(category.usageText)
+                Text(L(category.usageText))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)
