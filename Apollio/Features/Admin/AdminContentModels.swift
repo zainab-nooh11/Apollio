@@ -329,7 +329,7 @@ enum AdminContentError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .notFound:      L("That item no longer exists.")
+        case .notFound:      "That item no longer exists."
         case .duplicateName: "A category with this name already exists."
         }
     }
