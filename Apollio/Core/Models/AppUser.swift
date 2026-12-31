@@ -17,7 +17,7 @@ enum UserRole: String, Codable, Sendable {
 
 /// The signed-in user, shared by every feature.
 /// Stored in Firestore as users/{uid}: the document ID is the Firebase Auth UID,
-/// so `id` itself is not saved as a field. See FIREBASE_SCHEMA.md.
+/// so `id` itself is not saved as a field.
 struct AppUser: Identifiable, Hashable, Codable, Sendable {
     /// Account state, set by administrators.
     /// `removed` is a soft delete: the app can't delete another person's

@@ -9,8 +9,7 @@ import Foundation
 
 // Shared live-game state (Features 4 and 12). The host's device runs the game and is the only
 // writer of the challenge document while it's live; every device (host and players) follows
-// that document, so all screens show the same question and phase. Flow and rules:
-// Docs/FIREBASE_SCHEMA.md, "Live game flow".
+// that document, so all screens show the same question and phase.
 
 /// One player's running total in `Challenge.standings`, written by the host after each question.
 struct PlayerStanding: Identifiable, Hashable, Codable, Sendable {

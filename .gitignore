@@ -63,3 +63,6 @@ fastlane/test_output
 
 ## Firebase (shared privately with the team; the repository is public)
 GoogleService-Info.plist
+
+# macOS
+.DS_Store

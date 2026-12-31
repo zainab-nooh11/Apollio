@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Apollio Firestore security rules. Field names and meanings: Docs/FIREBASE_SCHEMA.md.
+// Apollio Firestore security rules.
 // Publish: Firebase console → Firestore Database → Rules → paste this file → Publish.
 // Anything not matched below is denied. Change this file only through Zainab.
 service cloud.firestore {
