@@ -26,7 +26,7 @@ final class MyTournamentsViewModel {
     /// "2 tournaments"
     var subtitle: String? {
         guard hasLoaded else { return nil }
-        return "\(tournaments.count) tournament\(tournaments.count == 1 ? "" : "s")"
+        return L("\(tournaments.count) tournament\(tournaments.count == 1 ? "" : "s")")
     }
 
     func load() async {

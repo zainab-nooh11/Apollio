@@ -104,7 +104,7 @@ private struct AchievementTile: View {
             Text(L(badge.requirement))
                 .font(.appSubheadline)
                 .foregroundStyle(Color.appTextSecondary)
-            Text(isEarned ? "Earned" : "\(stepsDone) of \(badge.goal)")
+            Text(isEarned ? L("Earned") : L("\(stepsDone) of \(badge.goal)"))
                 .font(.appFootnote.weight(.semibold).monospacedDigit())
                 .foregroundStyle(isEarned ? Color.statusLiveText : Color.brandBlueText)
                 .padding(.top, 2)

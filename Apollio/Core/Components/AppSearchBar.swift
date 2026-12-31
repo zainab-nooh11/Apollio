@@ -10,12 +10,12 @@ import SwiftUI
 /// Search field and category chip used on Select Quiz, Join Challenge, and the admin lists.
 struct AppSearchBar: View {
     @Binding var text: String
-    var placeholder = "Search"
+    var placeholder = L("Search")
 
     var body: some View {
         HStack(spacing: AppSpacing.small) {
             Image(systemName: "magnifyingglass").foregroundStyle(Color.appTextSecondary)
-            TextField(placeholder, text: $text)
+            TextField(L(placeholder), text: $text)
                 .font(.appBody)
                 .autocorrectionDisabled()
             if !text.isEmpty {

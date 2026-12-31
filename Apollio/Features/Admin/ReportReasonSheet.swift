@@ -62,7 +62,7 @@ struct ReportReasonSheet: View {
                             onSelect(reason)
                             dismiss()
                         } label: {
-                            Text(reason)
+                            Text(L(reason))
                                 .font(.appBody)
                                 .foregroundStyle(Color.appTextPrimary)
                                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)

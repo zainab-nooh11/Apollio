@@ -14,7 +14,7 @@ final class SelectQuizViewModel {
     enum Source: String, CaseIterable, Identifiable {
         case mine, `public`
         var id: Self { self }
-        var title: String { self == .mine ? "My Quizzes" : "Public Quizzes" }
+        var title: String { self == .mine ? L("My Quizzes") : L("Public Quizzes") }
     }
 
     var source: Source = .mine

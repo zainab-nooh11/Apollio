@@ -32,7 +32,7 @@ final class AdminSettingsViewModel {
             default:      return "\(count) كلمة"
             }
         }
-        return "\(count) word\(count == 1 ? "" : "s")"
+        return L("\(count) word\(count == 1 ? "" : "s")")
     }
 
     func load() async {

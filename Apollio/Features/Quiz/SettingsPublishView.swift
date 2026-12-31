@@ -49,7 +49,7 @@ struct SettingsPublishView: View {
                 .frame(maxWidth: AppLayout.maxFormWidth)
                 .frame(maxWidth: .infinity)
         }
-        .loadingOverlay(draft.isSaving, message: isPublishing ? "Publishing your quiz…" : "Saving your draft…")
+        .loadingOverlay(draft.isSaving, message: isPublishing ? L("Publishing your quiz…") : L("Saving your draft…"))
         .appToast("Draft saved", isPresented: $showDraftSaved)
         .appScreenBackground()
         .appNavigationBar(draft.isEditing ? "Edit Quiz" : "Create Custom Quiz")
@@ -67,7 +67,7 @@ struct SettingsPublishView: View {
                 draft.closeCreator?()
             }
         } message: {
-            Text(publishedMessage)
+            Text(L(publishedMessage))
         }
     }
 
@@ -133,7 +133,7 @@ struct SettingsPublishView: View {
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: draft.status == .published ? "Save changes" : "Publish quiz",
+            PrimaryButton(title: draft.status == .published ? L("Save changes") : L("Publish quiz"),
                           isEnabled: !draft.isSaving) {
                 save(publish: true)
             }

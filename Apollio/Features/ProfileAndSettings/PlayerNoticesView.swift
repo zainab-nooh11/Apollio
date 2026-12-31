@@ -98,12 +98,12 @@ private struct NoticeCard: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     // The small label ("A warning from the admins")
-                    Text(titleText)
+                    Text(L(titleText))
                         .font(.appFootnote.weight(.semibold))
                         .foregroundStyle(Color.appTextSecondary)
                         .multilineTextAlignment(.leading)
                     // The message itself is the important part, so it is the biggest text
-                    Text(messageText)
+                    Text(L(messageText))
                         .font(.appBody)
                         .foregroundStyle(isNew ? Color.appTextPrimary : Color.appTextSecondary)
                         .multilineTextAlignment(.leading)

@@ -23,7 +23,7 @@ struct AdminReportsView: View {
 
                 Picker(L("Show"), selection: $viewModel.tab) {
                     ForEach(ReportTab.allCases) { tab in
-                        Text(viewModel.title(for: tab)).tag(tab)
+                        Text(L(viewModel.title(for: tab))).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -100,7 +100,7 @@ private struct ReportRow: View {
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)
-                Text(report.listSubtitle)
+                Text(L(report.listSubtitle))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)

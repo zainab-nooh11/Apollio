@@ -90,10 +90,10 @@ private struct TournamentCard: View {
                         Text(tournament.name)
                             .font(.appHeadline)
                             .foregroundStyle(Color.appTextPrimary)
-                        Text(tournament.summaryText)
+                        Text(L(tournament.summaryText))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
-                        Text(tournament.progressText)
+                        Text(L(tournament.progressText))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }
@@ -105,7 +105,7 @@ private struct TournamentCard: View {
                 Divider()
 
                 HStack {
-                    Text(tournament.statusText)
+                    Text(L(tournament.statusText))
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: AppSpacing.small)
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold))

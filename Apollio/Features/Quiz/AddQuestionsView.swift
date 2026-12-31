@@ -19,7 +19,7 @@ struct AddQuestionsView: View {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
                     title: L("Add questions"),
-                    subtitle: "\(draft.countText) · Step 2 of 4"
+                    subtitle: L("\(draft.countText) · Step 2 of 4")
                 )
 
                 if draft.questions.isEmpty {

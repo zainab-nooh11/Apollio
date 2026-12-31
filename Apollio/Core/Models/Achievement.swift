@@ -37,15 +37,15 @@ enum Achievement: String, CaseIterable, Identifiable {
     /// How to earn it.
     var requirement: String {
         switch self {
-        case .firstSteps:     "Finish a challenge"
-        case .onARoll:        "Play 3 days in a row"
-        case .firstLaurel:    "Win a challenge"
-        case .risingScholar:  "Reach level \(goal)"
-        case .weekWarrior:    "Play 7 days in a row"
-        case .laurelChampion: "Win \(goal) challenges"
-        case .pearlDiver:     "Finish a Bahrain challenge"
-        case .treeOfLife:     "Finish \(goal) Bahrain challenges"
-        case .dhowCaptain:    "Win a Bahrain challenge"
+        case .firstSteps:     L("Finish a challenge")
+        case .onARoll:        L("Play 3 days in a row")
+        case .firstLaurel:    L("Win a challenge")
+        case .risingScholar:  L("Reach level \(goal)")
+        case .weekWarrior:    L("Play 7 days in a row")
+        case .laurelChampion: L("Win \(goal) challenges")
+        case .pearlDiver:     L("Finish a Bahrain challenge")
+        case .treeOfLife:     L("Finish \(goal) Bahrain challenges")
+        case .dhowCaptain:    L("Win a Bahrain challenge")
         }
     }
 

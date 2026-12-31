@@ -39,9 +39,9 @@ final class AdminLoginViewModel {
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
 
         if trimmedEmail.isEmpty {
-            emailError = "Email address is required"
+            emailError = L("Email address is required")
         } else if !Self.isValidEmail(trimmedEmail) {
-            emailError = "Enter a valid email address"
+            emailError = L("Enter a valid email address")
         } else {
             emailError = nil
         }
@@ -69,7 +69,7 @@ final class AdminLoginViewModel {
             onSuccess(admin)
         } catch {
             authError = (error as? LocalizedError)?.errorDescription
-                ?? "Something went wrong. Please try again."
+                ?? L("Something went wrong. Please try again.")
         }
     }
 

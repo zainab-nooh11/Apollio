@@ -20,7 +20,7 @@ struct ReviewGeneratedQuestionsView: View {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
                     title: L("Review generated questions"),
-                    subtitle: "\(questions.count) generated · Add, edit, delete or redo each one."
+                    subtitle: L("\(questions.count) generated · Add, edit, delete or redo each one.")
                 )
 
                 if let message = viewModel.errorMessage {
@@ -71,7 +71,7 @@ struct ReviewGeneratedQuestionsView: View {
 
     private var continueTitle: String {
         let count = viewModel.selectedCount
-        return count == 0 ? "Continue" : "Continue · Add \(count) \(count == 1 ? "question" : "questions")"
+        return count == 0 ? L("Continue") : L("Continue · Add \(count) \(count == 1 ? "question" : "questions")")
     }
 }
 
@@ -102,7 +102,7 @@ private struct GeneratedQuestionCard<EditDestination: View>: View {
                         Text("\(numberText) · \(question.text)")
                             .font(.appSubheadline.weight(.semibold))
                             .foregroundStyle(Color.appTextPrimary)
-                        Text("\(typeText) · Answer: \(question.correctAnswer ?? "—")")
+                        Text(L("\(typeText) · Answer: \(question.correctAnswer ?? "—")"))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }

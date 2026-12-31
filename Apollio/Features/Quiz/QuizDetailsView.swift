@@ -189,7 +189,7 @@ struct QuizDetailsView: View {
 
     private var actionButtons: some View {
         VStack(spacing: AppSpacing.small) {
-            PrimaryButton(title: draft.isEditing ? "Next: Questions" : "Next: Add questions") {
+            PrimaryButton(title: draft.isEditing ? L("Next: Questions") : L("Next: Add questions")) {
                 goToNextStep()
             }
 

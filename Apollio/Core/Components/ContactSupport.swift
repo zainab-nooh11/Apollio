@@ -36,7 +36,7 @@ private struct ContactSupportModifier: ViewModifier {
                 Button("Copy Email") { UIPasteboard.general.string = SupportEmail.address }
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("There's no email app set up on this device. Write to \(SupportEmail.address) from any email app.")
+                Text(L("There's no email app set up on this device. Write to \(SupportEmail.address) from any email app."))
             }
     }
 }

@@ -38,7 +38,7 @@ struct StatCard: View {
                     // Long values such as "100 / 100" shrink instead of wrapping.
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text(LocalizedStringKey(label)).font(.appFootnote).foregroundStyle(Color.appTextSecondary)
+                Text(L(label)).font(.appFootnote).foregroundStyle(Color.appTextSecondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

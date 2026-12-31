@@ -19,16 +19,16 @@ struct PlayRecordRow: View {
                     .font(.appHeadline)
                     .foregroundStyle(Color.appTextPrimary)
                     .lineLimit(2)
-                Text("\(play.correctCount) of \(play.questionCount) correct · \(play.playedAt.formatted(.dateTime.day().month()))")
+                Text(L("\(play.correctCount) of \(play.questionCount) correct · \(play.playedAt.formatted(.dateTime.day().month()))"))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextSecondary)
             }
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 4) {
-                Text("#\(play.rank) of \(play.playerCount)")
+                Text(L("#\(play.rank) of \(play.playerCount)"))
                     .font(.appSubheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(Color.appTextPrimary)
-                Text("+\(play.xpEarned) XP")
+                Text(L("+\(play.xpEarned) XP"))
                     .font(.appFootnote.weight(.medium).monospacedDigit())
                     .foregroundStyle(Color.brandBlueText)
             }

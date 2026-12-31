@@ -80,7 +80,7 @@ final class GenerateWithAIViewModel {
             selectedIDs = Set(questions.map(\.id))
             goToReview = true
         } catch {
-            errorMessage = "Couldn't generate questions. \(error.localizedDescription)"
+            errorMessage = L("Couldn't generate questions. \(error.localizedDescription)")
         }
         isGenerating = false
     }
@@ -106,7 +106,7 @@ final class GenerateWithAIViewModel {
                 }
             }
         } catch {
-            errorMessage = "Couldn't redo the question. \(error.localizedDescription)"
+            errorMessage = L("Couldn't redo the question. \(error.localizedDescription)")
         }
         redoingID = nil
     }

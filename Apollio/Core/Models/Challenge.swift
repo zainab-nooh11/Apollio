@@ -84,7 +84,7 @@ struct Challenge: Identifiable, Hashable, Codable, Sendable {
 
     /// "12 questions"
     var questionCountText: String {
-        "\(questionCount) question\(questionCount == 1 ? "" : "s")"
+        L("\(questionCount) question\(questionCount == 1 ? "" : "s")")
     }
 }
 

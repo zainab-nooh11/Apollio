@@ -115,7 +115,7 @@ struct ChangeProfilePictureSheet: View {
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
                 if let note {
-                    Text(note)
+                    Text(L(note))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }

@@ -59,7 +59,7 @@ private struct WarningMessagesButton: View {
                         Text(L("Warning Messages from Admin"))
                             .font(.appHeadline)
                             .foregroundStyle(Color.appTextPrimary)
-                        Text(subtitle)
+                        Text(L(subtitle))
                             .font(.appFootnote)
                             .foregroundStyle(Color.appTextSecondary)
                     }

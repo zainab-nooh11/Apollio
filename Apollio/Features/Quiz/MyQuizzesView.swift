@@ -152,12 +152,12 @@ private struct MyQuizRow: View {
     private var detailsText: String {
         switch quiz.status {
         case .published:
-            return "\(quiz.questionCountText) · \(quiz.playCount) \(quiz.playCount == 1 ? "play" : "plays")"
+            return L("\(quiz.questionCountText) · \(quiz.playCount) \(quiz.playCount == 1 ? "play" : "plays")")
         case .draft:
             guard let updatedAt = quiz.updatedAt else { return quiz.questionCountText }
-            return "\(quiz.questionCountText) · Edited \(updatedAt.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))"
+            return L("\(quiz.questionCountText) · Edited \(updatedAt.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))")
         case .removed:
-            return "\(quiz.questionCountText) · Removed by an administrator"
+            return L("\(quiz.questionCountText) · Removed by an administrator")
         }
     }
 

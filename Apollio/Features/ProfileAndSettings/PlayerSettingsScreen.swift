@@ -26,7 +26,7 @@ struct PlayerSettingsScreen: View {
             },
             reportProblem: {
                 ReportProblemView(
-                    viewModel: ReportProblemViewModel(fromEmail: email, service: DemoProblemReportService()),
+                    viewModel: ReportProblemViewModel(fromEmail: email, service: AdminSettingsServiceFactory.make()),
                     eyebrow: L("PLAYER")
                 )
             },
@@ -35,13 +35,6 @@ struct PlayerSettingsScreen: View {
                 DeleteAccountView(viewModel: DeleteAccountViewModel(authService: account, onDeleted: {}))
             }
         )
-    }
-}
-
-/// Pretends to send the message. Replace with the real service (Firebase) later.
-private struct DemoProblemReportService: ProblemReportService {
-    func sendProblemReport(from email: String, message: String, attachments: [Data]) async throws {
-        try await Task.sleep(for: .milliseconds(500))
     }
 }
 

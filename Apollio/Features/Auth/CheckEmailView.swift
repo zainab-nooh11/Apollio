@@ -63,7 +63,7 @@ struct CheckEmailView: View {
                 .foregroundStyle(Color.appTextPrimary)
                 .accessibilityAddTraits(.isHeader)
 
-            Text("We've sent a password reset link to\n**\(viewModel.email)**")
+            Text(L("We've sent a password reset link to\n**\(viewModel.email)**"))
                 .font(.appBody)
                 .foregroundStyle(Color.appTextPrimary)
 
@@ -80,7 +80,7 @@ struct CheckEmailView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let seconds = viewModel.secondsUntilResend(at: context.date)
             PrimaryButton(
-                title: seconds > 0 ? "Resend email in \(seconds)s" : "Resend email",
+                title: seconds > 0 ? L("Resend email in \(seconds)s") : L("Resend email"),
                 isLoading: viewModel.isResending,
                 isEnabled: seconds == 0
             ) {

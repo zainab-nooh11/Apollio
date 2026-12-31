@@ -40,7 +40,7 @@ final class ProfileViewModel {
             // The screen was closed while loading.
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = "Couldn't load your statistics. Pull down to try again."
+            errorMessage = L("Couldn't load your statistics. Pull down to try again.")
         }
     }
 
@@ -54,7 +54,7 @@ final class ProfileViewModel {
         if let data {
             photo = ProfilePhoto.compressed(data)
             guard photo != nil else {
-                photoError = "That picture can't be used. Please choose another one."
+                photoError = L("That picture can't be used. Please choose another one.")
                 return false
             }
         }

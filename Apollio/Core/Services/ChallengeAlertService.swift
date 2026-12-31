@@ -67,8 +67,8 @@ final class LocalChallengeAlertService: ChallengeAlertService {
         guard let name = waitingName else { return }
         waitingName = nil
         if isInBackground {
-            post(title: "Challenge started!",
-                 body: "\(name) has begun. Open Apollio to answer the first question.")
+            post(title: L("Challenge started!"),
+                 body: L("\(name) has begun. Open Apollio to answer the first question."))
         } else {
             if UserDefaults.standard.object(forKey: PlayerPreferenceKey.soundEffects) as? Bool ?? true {
                 AudioServicesPlaySystemSound(Self.startSound)
@@ -89,11 +89,11 @@ final class LocalChallengeAlertService: ChallengeAlertService {
         isInBackground = true
         guard let name = waitingName else { return }
         // Keeps the waiting room's listener running for the time iOS allows.
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Waiting for challenge start") { [weak self] in
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: L("Waiting for challenge start")) { [weak self] in
             self?.endBackgroundTask()
         }
-        schedule(title: "Still in \(name)?",
-                 body: "The host can start any moment. Come back to Apollio so you don't miss it.",
+        schedule(title: L("Still in \(name)?"),
+                 body: L("The host can start any moment. Come back to Apollio so you don't miss it."),
                  after: Self.reminderDelay)
     }
 

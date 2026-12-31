@@ -141,6 +141,6 @@ extension Challenge {
 
     /// "Created Nov 12, 2026"
     var createdText: String? {
-        createdAt.map { "Created \($0.formatted(date: .abbreviated, time: .omitted))" }
+        createdAt.map { L("Created \($0.formatted(date: .abbreviated, time: .omitted))") }
     }
 }

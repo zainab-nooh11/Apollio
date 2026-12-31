@@ -46,7 +46,7 @@ struct AdminProfileView: View {
                         .accessibilityLabel(L("Change profile picture"))
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(viewModel.savedProfile?.fullName ?? "Admin")
+                            Text(viewModel.savedProfile?.fullName ?? L("Admin"))
                                 .font(.appHeadline)
                                 .foregroundStyle(Color.appTextPrimary)
                             Text("@\(viewModel.savedProfile?.username ?? "admin")")

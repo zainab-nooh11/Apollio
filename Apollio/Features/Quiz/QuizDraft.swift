@@ -83,12 +83,12 @@ final class QuizDraft {
 
     var countText: String {
         let count = questions.count
-        return "\(count) \(count == 1 ? "question" : "questions") added"
+        return L("\(count) \(count == 1 ? "question" : "questions") added")
     }
 
     /// "20 seconds" or "No time limit"
     var timeText: String {
-        secondsPerQuestion.map { "\($0) seconds" } ?? "No time limit"
+        secondsPerQuestion.map { L("\($0) seconds") } ?? "No time limit"
     }
 
     /// Name of the chosen category, for showing in the picker.
@@ -166,7 +166,7 @@ final class QuizDraft {
             return "Add at least one question"
         }
         if let index = questions.firstIndex(where: { !$0.isComplete }) {
-            return "Question \(index + 1) is incomplete"
+            return L("Question \(index + 1) is incomplete")
         }
         return nil
     }
@@ -184,7 +184,7 @@ final class QuizDraft {
             return false
         }
         guard let owner else {
-            saveError = "Please sign in again to save your quiz."
+            saveError = L("Please sign in again to save your quiz.")
             return false
         }
 

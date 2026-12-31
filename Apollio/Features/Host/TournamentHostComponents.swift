@@ -98,17 +98,17 @@ extension Tournament {
 
     /// "3 challenges · Public"
     var summaryText: String {
-        "\(challengeCount) challenge\(challengeCount == 1 ? "" : "s") · \(visibility.tournamentTitle)"
+        L("\(challengeCount) challenge\(challengeCount == 1 ? "" : "s") · \(visibility.tournamentTitle)")
     }
 
     /// "Winner: Lina M.", "Next: Challenge 2 · Forts of Bahrain" or "Live now: Challenge 1 · …".
     var statusText: String {
-        if isUnavailable { return "Fewer than \(Self.challengeLimits.lowerBound) challenges left" }
+        if isUnavailable { return L("Fewer than \(Self.challengeLimits.lowerBound) challenges left") }
         if isComplete {
-            guard !winners.isEmpty else { return "Finished without a winner" }
-            return "\(winners.count == 1 ? "Winner" : "Winners"): \(winners.map(\.name).joined(separator: ", "))"
+            guard !winners.isEmpty else { return L("Finished without a winner") }
+            return L("\(winners.count == 1 ? "Winner" : "Winners"): \(winners.map(\.name).joined(separator: ", "))")
         }
         guard let current = currentChallenge, let number = number(of: current) else { return progressText }
-        return "\(current.status == .live ? "Live now" : "Next"): Challenge \(number) · \(current.name)"
+        return L("\(current.status == .live ? "Live now" : "Next"): Challenge \(number) · \(current.name)")
     }
 }

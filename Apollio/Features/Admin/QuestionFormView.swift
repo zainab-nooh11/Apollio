@@ -44,8 +44,8 @@ struct QuestionFormView: View {
 
                         ForEach(viewModel.options.indices, id: \.self) { index in
                             AppTextField(
-                                title: "Option \(QuestionFormViewModel.letter(index))",
-                                placeholder: "Option \(index + 1)",
+                                title: L("Option \(QuestionFormViewModel.letter(index))"),
+                                placeholder: L("Option \(index + 1)"),
                                 text: $viewModel.options[index],
                                 errorMessage: viewModel.optionErrors.indices.contains(index) ? viewModel.optionErrors[index] : nil,
                                 autocapitalization: .sentences
@@ -135,7 +135,7 @@ struct QuestionFormView: View {
             .accessibilityValue(viewModel.correctLetter ?? "None chosen")
 
             if let correctError = viewModel.correctError {
-                Text(correctError)
+                Text(L(correctError))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Color.appError)
                     .padding(.leading, AppSpacing.medium)

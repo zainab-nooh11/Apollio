@@ -54,7 +54,7 @@ extension Tournament {
     static func nameMessage(for value: String) -> String? {
         let name = InputValidator.trimmed(value)
         if name.isEmpty { return "Tournament name is required" }
-        if name.count > maximumNameLength { return "Use \(maximumNameLength) characters or fewer" }
+        if name.count > maximumNameLength { return L("Use \(maximumNameLength) characters or fewer") }
         return nil
     }
 

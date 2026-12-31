@@ -124,7 +124,7 @@ final class FinalLeaderboardViewModel {
     var rank: Int? { leaderboard.first { $0.id == playerID }?.rank }
 
     var title: String {
-        rank.map { "You placed #\($0)" } ?? "Final results"
+        rank.map { L("You placed #\($0)") } ?? L("Final results")
     }
 
     func load() async {

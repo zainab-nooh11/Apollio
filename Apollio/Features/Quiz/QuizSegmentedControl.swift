@@ -28,7 +28,7 @@ struct QuizSegmentedControl<Value: Hashable>: View {
                             selection = option
                         }
                     } label: {
-                        Text(label(option))
+                        Text(L(label(option)))
                             .font(.appFootnote.weight(.medium))
                             .foregroundStyle(Color.appTextPrimary)
                             .frame(maxWidth: .infinity, minHeight: 34)

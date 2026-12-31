@@ -286,7 +286,7 @@ private struct HostOptionRow: View {
         .accessibilityLabel([
             "\(letter), \(text)",
             isCorrect ? "correct answer" : nil,
-            pickCount.map { "\($0) player\($0 == 1 ? "" : "s")" }
+            pickCount.map { L("\($0) player\($0 == 1 ? "" : "s")") }
         ].compactMap { $0 }.joined(separator: ", "))
     }
 }

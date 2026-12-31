@@ -84,7 +84,7 @@ private struct QuizRow: View {
                 Text(masked(quiz.title))
                     .font(.appBody)
                     .foregroundStyle(Color.appTextPrimary)
-                Text(masked("\(quiz.category) · \(quiz.creatorName) · \(quiz.questionCountText)"))
+                Text(masked(L("\(quiz.category) · \(quiz.creatorName) · \(quiz.questionCountText)")))
                     .font(.appFootnote)
                     .foregroundStyle(Color.appTextPrimary)
                     .multilineTextAlignment(.leading)

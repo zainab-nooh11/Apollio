@@ -48,7 +48,7 @@ final class ChallengeLobbyViewModel {
     var playerCountText: String { "\(joinedCount)/\(challenge.maxPlayers)" }
 
     /// "2 ready", shown next to the count once players have joined.
-    var readyText: String? { players.isEmpty ? nil : "\(readyCount) ready" }
+    var readyText: String? { players.isEmpty ? nil : L("\(readyCount) ready") }
 
     /// At least 2 players are Ready, however many have joined (the rules check this too).
     var hasEnoughReadyPlayers: Bool { readyCount >= Challenge.minimumReadyPlayersToStart }
@@ -63,10 +63,10 @@ final class ChallengeLobbyViewModel {
         }
         if !hasEnoughReadyPlayers {
             let missing = Challenge.minimumReadyPlayersToStart - readyCount
-            return "Waiting for \(missing) more player\(missing == 1 ? "" : "s") to be ready. At least \(Challenge.minimumReadyPlayersToStart) ready players are needed."
+            return L("Waiting for \(missing) more player\(missing == 1 ? "" : "s") to be ready. At least \(Challenge.minimumReadyPlayersToStart) ready players are needed.")
         }
         if notReadyCount > 0 {
-            return "\(notReadyCount) player\(notReadyCount == 1 ? " isn't" : "s aren't") ready yet. You can still start."
+            return L("\(notReadyCount) player\(notReadyCount == 1 ? " isn't" : "s aren't") ready yet. You can still start.")
         }
         return L("Everyone is ready.")
     }
@@ -84,7 +84,7 @@ final class ChallengeLobbyViewModel {
     }
 
     var shareMessage: String {
-        "Join my Apollio challenge “\(challenge.name)” with the code \(challenge.displayCode)."
+        L("Join my Apollio challenge “\(challenge.name)” with the code \(challenge.displayCode).")
     }
 
     // MARK: Actions
@@ -162,7 +162,7 @@ final class ChallengeLobbyViewModel {
             startedChallenge = try await service.start(challenge, readyPlayerIDs: readyIDs)
         } catch ServiceError.permissionDenied {
             // e.g. a ready player left or changed their mind just before Start.
-            errorMessage = "At least \(Challenge.minimumReadyPlayersToStart) players must be ready to start."
+            errorMessage = L("At least \(Challenge.minimumReadyPlayersToStart) players must be ready to start.")
         } catch {
             errorMessage = error.localizedDescription
         }

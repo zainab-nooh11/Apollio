@@ -29,7 +29,7 @@ struct TournamentDetailView: View {
             VStack(alignment: .leading, spacing: AppSpacing.medium) {
                 ScreenHeader(
                     title: tournament.name,
-                    subtitle: "\(tournament.challengeCount) challenges · \(tournament.questionCount) questions · Hosted by \(tournament.hostName)"
+                    subtitle: L("\(tournament.challengeCount) challenges · \(tournament.questionCount) questions · Hosted by \(tournament.hostName)")
                 )
 
                 if tournament.isUnavailable {
@@ -105,7 +105,7 @@ struct TournamentDetailView: View {
             ChallengeFlowView(
                 challenge: challenge,
                 service: playService,
-                finishedButtonTitle: "Back to Tournament",
+                finishedButtonTitle: L("Back to Tournament"),
                 onExit: returnToTournament,
                 onFinished: returnToTournament
             )
@@ -141,7 +141,7 @@ struct TournamentDetailView: View {
     private var winnerCard: some View {
         let winners = tournament.winners
         let iWon = winners.contains { $0.id == viewModel.playerID }
-        let names = winners.map { $0.id == viewModel.playerID ? "\($0.name) (You)" : $0.name }.joined(separator: ", ")
+        let names = winners.map { $0.id == viewModel.playerID ? L("\($0.name) (You)") : $0.name }.joined(separator: ", ")
 
         return AppCard {
             HStack(spacing: AppSpacing.medium) {
@@ -155,7 +155,7 @@ struct TournamentDetailView: View {
                     Text(iWon ? L("You won the tournament!") : names)
                         .font(.appHeadline)
                         .foregroundStyle(Color.appTextPrimary)
-                    Text(tournament.winnerText(points: winners.first?.score ?? 0))
+                    Text(L(tournament.winnerText(points: winners.first?.score ?? 0)))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                 }
@@ -251,7 +251,7 @@ private struct TournamentChallengeRow: View {
     }
 
     private func secondaryText(_ text: String) -> some View {
-        Text(text)
+        Text(L(text))
             .font(.appFootnote)
             .foregroundStyle(Color.appTextSecondary)
             .fixedSize(horizontal: false, vertical: true)

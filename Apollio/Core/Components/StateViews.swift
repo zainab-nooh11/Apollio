@@ -20,8 +20,8 @@ struct EmptyStateView: View {
             Image(systemName: systemImage)
                 .font(.system(size: 48))
                 .foregroundStyle(Color.brandGold)
-            Text(LocalizedStringKey(title)).font(.appTitle).foregroundStyle(Color.appTextPrimary)
-            Text(LocalizedStringKey(message))
+            Text(L(title)).font(.appTitle).foregroundStyle(Color.appTextPrimary)
+            Text(L(message))
                 .font(.appBody)
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.center)
@@ -41,7 +41,7 @@ struct ErrorBanner: View {
     let message: String
 
     var body: some View {
-        Label(message, systemImage: "exclamationmark.circle.fill")
+        Label(L(message), systemImage: "exclamationmark.circle.fill")
             .font(.appSubheadline)
             .foregroundStyle(Color.appError)
             .padding(AppSpacing.medium)
@@ -72,7 +72,7 @@ private struct LoadingOverlayModifier: ViewModifier {
                                 .controlSize(.large)
                                 .tint(Color.brandBlueText)
                             if let message {
-                                Text(LocalizedStringKey(message))
+                                Text(L(message))
                                     .font(.appHeadline)
                                     .foregroundStyle(Color.appTextPrimary)
                                     .multilineTextAlignment(.center)

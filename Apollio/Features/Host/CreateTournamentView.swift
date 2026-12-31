@@ -188,11 +188,11 @@ private struct TournamentChoiceRow: View {
                     Text(challenge.name)
                         .font(.appHeadline)
                         .foregroundStyle(disabledReason == nil ? Color.appTextPrimary : Color.appTextSecondary)
-                    Text([challenge.quizTitle, questionCount].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text(L([challenge.quizTitle, questionCount].filter { !$0.isEmpty }.joined(separator: " · ")))
                         .font(.appFootnote)
                         .foregroundStyle(Color.appTextSecondary)
                     if let disabledReason {
-                        Text(disabledReason)
+                        Text(L(disabledReason))
                             .font(.appFootnote.weight(.semibold))
                             .foregroundStyle(Color.appTextPrimary)
                     }
